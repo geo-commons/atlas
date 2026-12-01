@@ -146,12 +146,20 @@ def get_audit_event_group_data(event_data):
 
 
 def update_audit_event_group(group, audit_event):
-    """Merge an event's timestamp, action, and changes into its group."""
+    """Merge an event, giving deletion of the grouped object priority."""
     group.event_date = max(group.event_date, audit_event.event_date)
-    group.action_id = get_group_action_id(group.action_id, audit_event.action_id)
     group.details = "\n\n".join(filter(None, [group.details, audit_event.details]))
     group.changes = [*group.changes, *audit_event.changes]
-    group.save(update_fields=["event_date", "action_id", "details", "changes"])
+    group.action_id = get_group_action_id(group.action_id, audit_event.action_id)
+
+    # A relationship event is grouped under its parent object, so its source
+    # model differs from the group's subject model. On cascade deletion these
+    # relationship events arrive first. The parent's own deletion must win.
+    if audit_event.action_id == "-" and audit_event.source_model == group.subject_model:
+        group.action_id = "-"
+        group.admin_url = None
+
+    group.save(update_fields=["event_date", "action_id", "details", "changes", "admin_url"])
 
 
 def get_group_action_id(current_action_id, new_action_id):

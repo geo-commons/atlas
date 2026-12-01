@@ -231,6 +231,51 @@ class AuditLogViewSetTests(TestCase):
         self.assertIn("Kaartlaag toegevoegd\nRoad works", entries[0]["details"])
         self.assertEqual(entries[0]["summary"], "2 wijzigingen")
 
+    def test_deleting_map_with_relations_marks_group_as_deleted(self):
+        """A map deletion overrides earlier relation changes in the same request."""
+        map_instance = Map.objects.create(title="Test map", slug="test-map")
+        category = Category.objects.create(title="Road works")
+        layer = Layer.objects.create(title="Road works")
+        map_category = MapCategory.objects.create(map=map_instance, category=category)
+        MapLayer.objects.create(map=map_instance, layer=layer, map_category=map_category, settings={})
+        map_id = map_instance.id
+
+        request = self.factory.delete(f"/atlas/api/v1/maps/{map_id}/")
+        request.user = self.admin_user
+        AuditEventRequestMiddleware(lambda request: None)(request)
+
+        HistoricalRecords.context.request = request
+        try:
+            map_instance.delete()
+        finally:
+            del HistoricalRecords.context.request
+
+        group = AuditEventGroup.objects.get(
+            request_id=request.audit_event_request_id,
+            subject_model="webservice.map",
+            object_id=map_id,
+        )
+        event_sources = list(AuditEvent.objects.filter(group=group).order_by("id").values_list("source_model", flat=True))
+        self.assertIn(event_sources[0], {"webservice.maplayer", "webservice.mapcategory"})
+        self.assertEqual(event_sources[-1], "webservice.map")
+        self.assertEqual(group.action_id, "-")
+        self.assertIsNone(group.admin_url)
+        self.assertIn("Kaartlaag verwijderd\nRoad works", group.details)
+        self.assertIn("Categorie verwijderd\nRoad works", group.details)
+        self.assertIn("Object verwijderd", group.details)
+
+        list_request = self.factory.get(
+            "/atlas/api/v1/audit-logs/",
+            {"model": "webservice.map", "object_id": map_id, "action": "-"},
+        )
+        force_authenticate(list_request, user=self.admin_user)
+        response = AuditLogViewSet.as_view({"get": "list"})(list_request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["action"], "Verwijderd")
+        self.assertIsNone(response.data["results"][0]["admin_url"])
+
     def test_map_serializer_removes_layer_audit_entry(self):
         """Remove a layer through the map serializer and log that removal."""
         map_instance = Map.objects.create(title="Test map", slug="test-map")
