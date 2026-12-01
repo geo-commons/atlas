@@ -6,8 +6,8 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("user_management", "0014_historicalatlasuser_atlas_groups"),
-        ("webservice", "0165_group_audit_events"),
+        ("user_management", "0015_historicalatlasgroup_historicalatlasuser_and_more"),
+        ("webservice", "0165_merge_20261124_1152"),
     ]
 
     operations = [

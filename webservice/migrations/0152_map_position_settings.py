@@ -28,7 +28,6 @@ class Migration(migrations.Migration):
     dependencies = [
         ('constance', '0003_drop_pickle'),
         ('webservice', '0151_map_is_main'),
-        ('constance', '0003_drop_pickle'),
     ]
 
     operations = [
