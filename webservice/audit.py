@@ -38,13 +38,7 @@ class AuditLogViewSet(ReadOnlyModelViewSet):
     filter_backends = [django_filters.rest_framework.DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = AuditEventFilter
     search_fields = ["subject_label", "object_label", "actor_label", "details"]
-    ordering_fields = [
-        ("event_date", "date"),
-        ("subject_label", "model"),
-        ("object_label", "object"),
-        ("action_id", "action"),
-        ("actor_label", "actor"),
-    ]
+    ordering_fields = ["event_date"]
     ordering = ["-event_date", "-id"]
 
     def get_queryset(self):

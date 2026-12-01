@@ -22,6 +22,7 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
 
 <template>
   <button
+    v-if="props.header.sortable !== false"
     v-tippy="{ placement: 'bottom' }"
     aria-label="Sorteer kolom"
     content="Sorteer"
@@ -54,4 +55,5 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
       </span>
     </span>
   </button>
+  <span v-else class="tw-inline-flex tw-min-h-8 tw-items-center">{{ props.header.header }}</span>
 </template>

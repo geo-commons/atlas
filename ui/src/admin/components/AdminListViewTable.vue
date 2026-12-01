@@ -15,6 +15,7 @@ export type TableHeader = {
   header: string;
   key: string;
   overrideKeyForFilter?: string;
+  sortable?: boolean;
   enableLink: boolean;
   linkUrlKey?: string;
   isArrayWithKey?: string;
