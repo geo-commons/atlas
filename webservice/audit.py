@@ -60,7 +60,11 @@ class AuditLogViewSet(GenericViewSet):
         events = self.get_queryset()
         actors = {
             event["actor_id"]: event["actor_label"]
-            for event in events.exclude(actor_id__isnull=True).values("actor_id", "actor_label").distinct()
+            for event in
+                events.exclude(actor_id__isnull=True)
+                .order_by("actor_id", "-event_date", "-id")
+                .values("actor_id", "actor_label")
+                .distinct("actor_id")
         }
 
         return Response(
