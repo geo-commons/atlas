@@ -471,12 +471,12 @@
         </div>
       </div>
     </div>
-    <div class="config-btn-wrapper">
-      <AdminObjectHistory
-        v-if="historyModel && historyObjectId"
-        :model-label="historyModel"
-        :object-id="historyObjectId"
-      />
+    <div
+      class="config-btn-wrapper tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-flex sm:tw-flex-wrap sm:tw-items-center sm:tw-justify-end [&_.p-button]:tw-w-full sm:[&_.p-button]:tw-w-auto [&_.p-button-label]:tw-whitespace-normal"
+    >
+      <div v-if="historyModel && historyObjectId" class="sm:tw-mr-auto">
+        <AdminObjectHistory :model-label="historyModel" :object-id="historyObjectId" />
+      </div>
       <Button
         v-if="!disableCreateAndUpdate"
         text
@@ -897,9 +897,6 @@ h3 {
 }
 
 .config-btn-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
   padding: 1rem 0;
   position: sticky;
   bottom: 0;

@@ -60,7 +60,7 @@ watch(
 </script>
 
 <template>
-  <Button label="Historie" icon="pi pi-history" severity="secondary" outlined type="button" @click="openHistory" />
+  <Button label="Historie" icon="pi pi-history" outlined type="button" @click="openHistory" />
 
   <Drawer v-model:visible="isOpen" position="right" header="Wijzigingsgeschiedenis" :style="{ width: '480px' }">
     <p v-if="isLoading && !entries.length">Historie laden…</p>
