@@ -292,6 +292,11 @@ def get_audit_content(history_record, source_instance=None):
     return "\n".join(format_change(change) for change in changes), [get_change_detail(change) for change in changes]
 
 
+def get_relation_action_content(action_label, object_label):
+    """Keep the action and object label separate for display."""
+    return f"{action_label}\n{object_label}", [{"field": action_label, "value": object_label}]
+
+
 def get_map_layer_audit_content(history_record, source_instance):
     """Describe a map-layer relationship change in terms of its map and layer."""
     layer_name = get_related_object_label(
@@ -302,11 +307,9 @@ def get_map_layer_audit_content(history_record, source_instance):
         history_record.history_date,
     )
     if history_record.history_type == "+":
-        details = f"Kaartlaag toegevoegd\n{layer_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Kaartlaag aan de kaart toegevoegd", layer_name)
     if history_record.history_type == "-":
-        details = f"Kaartlaag verwijderd\n{layer_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Kaartlaag van de kaart verwijderd", layer_name)
 
     changes = get_changes(history_record)
     if not changes:
@@ -329,11 +332,9 @@ def get_map_category_audit_content(history_record, source_instance):
         history_record.history_date,
     )
     if history_record.history_type == "+":
-        details = f"Categorie toegevoegd\n{category_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Categorie aan de kaart toegevoegd", category_name)
     if history_record.history_type == "-":
-        details = f"Categorie verwijderd\n{category_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Categorie van de kaart verwijderd", category_name)
 
     changes = get_changes(history_record)
     if not changes:
@@ -356,11 +357,9 @@ def get_table_relation_audit_content(history_record, source_instance):
         history_record.history_date,
     )
     if history_record.history_type == "+":
-        details = f"Gerelateerde tabel toegevoegd\n{table_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Gerelateerde tabel toegevoegd", table_name)
     if history_record.history_type == "-":
-        details = f"Gerelateerde tabel verwijderd\n{table_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Gerelateerde tabel verwijderd", table_name)
 
     changes = get_changes(history_record)
     if not changes:
@@ -381,11 +380,9 @@ def get_layer_relation_audit_content(history_record, source_instance):
         history_record.history_date,
     )
     if history_record.history_type == "+":
-        details = f"Tabel gekoppeld\n{table_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Tabel gekoppeld", table_name)
     if history_record.history_type == "-":
-        details = f"Tabel ontkoppeld\n{table_name}"
-        return details, [{"value": details}]
+        return get_relation_action_content("Tabel ontkoppeld", table_name)
 
     changes = get_changes(history_record)
     if not changes:

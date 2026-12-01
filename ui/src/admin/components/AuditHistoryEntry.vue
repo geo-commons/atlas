@@ -67,7 +67,7 @@ const details = computed<IAuditDetail[]>(() =>
           <span class="history-change-arrow">→</span>
           <span>{{ detail.newValue }}</span>
         </p>
-        <p v-else class="history-change-value tw-break-all tw-whitespace-pre-wrap">{{ detail.value }}</p>
+        <p v-else class="history-change-value tw-break-words tw-whitespace-pre-wrap">{{ detail.value }}</p>
       </template>
     </Card>
   </div>

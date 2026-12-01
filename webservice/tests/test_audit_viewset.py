@@ -115,7 +115,8 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(entry["object"], "Test map")
         self.assertEqual(entry["admin_url"], f"/maps/update/{map_instance.id}")
         self.assertEqual(entry["action"], "Gewijzigd")
-        self.assertEqual(entry["details"], "Kaartlaag toegevoegd\nRoad works")
+        self.assertEqual(entry["details"], "Kaartlaag aan de kaart toegevoegd\nRoad works")
+        self.assertEqual(entry["changes"], [{"field": "Kaartlaag aan de kaart toegevoegd", "value": "Road works"}])
 
     def test_unique_fields_only_contains_user_facing_model_labels(self):
         """Return readable filter labels and hide internal relation model names."""
@@ -141,14 +142,18 @@ class AuditLogViewSetTests(TestCase):
 
         request = self.factory.get(
             "/atlas/api/v1/audit-logs/",
-            {"model": "webservice.map", "object_id": map_instance.id, "search": "Categorie toegevoegd"},
+            {"model": "webservice.map", "object_id": map_instance.id, "search": "Categorie aan de kaart toegevoegd"},
         )
         force_authenticate(request, user=self.admin_user)
         response = AuditLogViewSet.as_view({"get": "list"})(request)
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 1)
-        self.assertEqual(response.data["results"][0]["details"], "Categorie toegevoegd\nRoad works")
+        self.assertEqual(response.data["results"][0]["details"], "Categorie aan de kaart toegevoegd\nRoad works")
+        self.assertEqual(
+            response.data["results"][0]["changes"],
+            [{"field": "Categorie aan de kaart toegevoegd", "value": "Road works"}],
+        )
 
     def test_uses_category_names_and_friendly_labels_for_map_layer_changes(self):
         """Show category names and readable labels when a map layer changes."""
@@ -196,8 +201,8 @@ class AuditLogViewSetTests(TestCase):
         entries = self.get_map_audit_entries(map_instance)
         details = {entry["details"] for entry in entries}
 
-        self.assertIn("Categorie toegevoegd\nRoad works", details)
-        self.assertIn("Kaartlaag toegevoegd\nRoad works", details)
+        self.assertIn("Categorie aan de kaart toegevoegd\nRoad works", details)
+        self.assertIn("Kaartlaag aan de kaart toegevoegd\nRoad works", details)
 
     def test_map_mutations_in_one_request_are_grouped(self):
         """Save a category and layer in one map request as one audit entry."""
@@ -227,8 +232,8 @@ class AuditLogViewSetTests(TestCase):
         entries = self.get_map_audit_entries(map_instance)
 
         self.assertEqual(len(entries), 1)
-        self.assertIn("Categorie toegevoegd\nRoad works", entries[0]["details"])
-        self.assertIn("Kaartlaag toegevoegd\nRoad works", entries[0]["details"])
+        self.assertIn("Categorie aan de kaart toegevoegd\nRoad works", entries[0]["details"])
+        self.assertIn("Kaartlaag aan de kaart toegevoegd\nRoad works", entries[0]["details"])
         self.assertEqual(entries[0]["summary"], "2 wijzigingen")
 
     def test_deleting_map_with_relations_marks_group_as_deleted(self):
@@ -260,8 +265,10 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(event_sources[-1], "webservice.map")
         self.assertEqual(group.action_id, "-")
         self.assertIsNone(group.admin_url)
-        self.assertIn("Kaartlaag verwijderd\nRoad works", group.details)
-        self.assertIn("Categorie verwijderd\nRoad works", group.details)
+        self.assertIn("Kaartlaag van de kaart verwijderd\nRoad works", group.details)
+        self.assertIn("Categorie van de kaart verwijderd\nRoad works", group.details)
+        self.assertIn({"field": "Kaartlaag van de kaart verwijderd", "value": "Road works"}, group.changes)
+        self.assertIn({"field": "Categorie van de kaart verwijderd", "value": "Road works"}, group.changes)
         self.assertIn("Object verwijderd", group.details)
 
         list_request = self.factory.get(
@@ -298,7 +305,7 @@ class AuditLogViewSetTests(TestCase):
 
         details = {entry["details"] for entry in self.get_map_audit_entries(map_instance)}
 
-        self.assertIn("Kaartlaag verwijderd\nRoad works", details)
+        self.assertIn("Kaartlaag van de kaart verwijderd\nRoad works", details)
 
     def test_map_serializer_removes_category_audit_entry(self):
         """Remove a category through the map serializer and log that removal."""
@@ -320,7 +327,7 @@ class AuditLogViewSetTests(TestCase):
 
         details = {entry["details"] for entry in self.get_map_audit_entries(map_instance)}
 
-        self.assertIn("Categorie verwijderd\nRoad works", details)
+        self.assertIn("Categorie van de kaart verwijderd\nRoad works", details)
 
     def test_map_serializer_only_logs_changed_map_fields(self):
         """Update one map field and do not log fields with the same value."""
@@ -356,7 +363,7 @@ class AuditLogViewSetTests(TestCase):
         audit_event = AuditEvent.objects.get(source_model="webservice.maplayer")
 
         self.assertEqual(audit_event.object_label, "Test map")
-        self.assertEqual(audit_event.details, "Kaartlaag toegevoegd\nOriginal layer")
+        self.assertEqual(audit_event.details, "Kaartlaag aan de kaart toegevoegd\nOriginal layer")
 
     def test_assigns_a_group_identifier_to_every_request(self):
         """Give each request a different id so events cannot cross group."""
@@ -465,6 +472,7 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(audit_event.group.action_id, "~")
         self.assertEqual(audit_event.group.admin_url, f"/tables/update/{table.id}")
         self.assertEqual(audit_event.details, "Gerelateerde tabel toegevoegd\nRelated table")
+        self.assertEqual(audit_event.changes, [{"field": "Gerelateerde tabel toegevoegd", "value": "Related table"}])
 
         relation.delete()
         removal_event = AuditEvent.objects.filter(source_model="table.tabletotable").latest("id")
@@ -473,6 +481,7 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(removal_event.group.action_id, "~")
         self.assertEqual(removal_event.group.admin_url, f"/tables/update/{table.id}")
         self.assertEqual(removal_event.details, "Gerelateerde tabel verwijderd\nRelated table")
+        self.assertEqual(removal_event.changes, [{"field": "Gerelateerde tabel verwijderd", "value": "Related table"}])
 
     def test_table_relationship_update_is_logged_once_with_its_changed_field(self):
         """Change one relation field and create one event with that field."""
@@ -511,11 +520,13 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(events.first().action_id, "~")
         self.assertEqual(events.first().group.admin_url, f"/layers/update/{layer.id}")
         self.assertEqual(events.first().details, "Tabel gekoppeld\nRelated table")
+        self.assertEqual(events.first().changes, [{"field": "Tabel gekoppeld", "value": "Related table"}])
         self.assertEqual(events.last().action_id, "~")
         self.assertEqual(events.last().group.action_id, "~")
         self.assertEqual(events.last().group.admin_url, f"/layers/update/{layer.id}")
         self.assertEqual(AuditLogViewSet.get_summary(events.last().group), "1 wijziging")
         self.assertEqual(events.last().details, "Tabel ontkoppeld\nRelated table")
+        self.assertEqual(events.last().changes, [{"field": "Tabel ontkoppeld", "value": "Related table"}])
 
     def test_filters_multiple_object_ids(self):
         """Filter changed sources by multiple object ids, model, action, and actor."""
