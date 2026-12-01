@@ -26,7 +26,7 @@ const tableHeaders: TableHeader[] = [
   { header: "Object", key: "object", sortable: false, enableLink: true, linkUrlKey: "admin_url" },
   { header: "Actie", key: "action", sortable: false, enableLink: false, tagActionIdKey: "action_id" },
   { header: "Uitgevoerd door", key: "actor", sortable: false, enableLink: false },
-  { header: "Details", key: "summary", sortable: false, enableLink: false },
+  { header: "Details", key: "summary", sortable: false, enableLink: false, showAuditDetails: true },
 ];
 
 const tableFilters = computed<TableFilter[]>(() => [

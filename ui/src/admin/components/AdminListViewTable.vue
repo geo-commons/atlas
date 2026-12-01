@@ -7,6 +7,7 @@ import AdminListViewTableHeader, { TableHeaderRef } from "@/admin/components/Adm
 import { Ref, ref, watch } from "vue";
 import { PaginationRef } from "@/admin/components/AdminListViewPaginator.vue";
 import AdminListViewTableValue from "@/admin/components/AdminListViewTableValue.vue";
+import AuditLogEntryDetails from "@/admin/components/AuditLogEntryDetails.vue";
 import { getAuditActionIndicator } from "@/admin/utils/audit-event";
 import Tag from "primevue/tag";
 
@@ -21,6 +22,7 @@ export type TableHeader = {
   isArrayWithKey?: string;
   mapValues?: { [key: string]: any };
   tagActionIdKey?: string;
+  showAuditDetails?: boolean;
 };
 
 type AdminListViewProps = {
@@ -164,8 +166,9 @@ defineExpose({ resetSelection });
           </td>
 
           <td v-for="header in tableHeaders" :key="header.key" class="first:tw-pl-4">
+            <AuditLogEntryDetails v-if="header.showAuditDetails" :entry="row" />
             <Tag
-              v-if="header.tagActionIdKey"
+              v-else-if="header.tagActionIdKey"
               :value="getAuditActionIndicator(getValue(row, header.tagActionIdKey)).label"
               :severity="getAuditActionIndicator(getValue(row, header.tagActionIdKey)).severity"
               :icon="getAuditActionIndicator(getValue(row, header.tagActionIdKey)).icon"
