@@ -2,7 +2,7 @@ import django_filters
 from rest_framework import filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.viewsets import ReadOnlyModelViewSet
+from rest_framework.viewsets import GenericViewSet
 
 from webservice.audit_events import (
     ACTION_LABELS,
@@ -30,7 +30,7 @@ class AuditEventFilter(django_filters.FilterSet):
         fields = []
 
 
-class AuditLogViewSet(ReadOnlyModelViewSet):
+class AuditLogViewSet(GenericViewSet):
     """List grouped audit events for Atlas administrators."""
 
     permission_classes = [IsAtlasAdmin]
