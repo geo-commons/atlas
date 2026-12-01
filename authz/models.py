@@ -6,7 +6,8 @@ from utils.tools import is_internal
 
 class Authorization(models.Model):
     history = HistoricalRecords(m2m_fields=("atlas_groups", "atlas_write_groups"))
-    source = models.ForeignKey('webservice.Source', on_delete=models.CASCADE)
+
+    source = models.ForeignKey('webservice.Source', on_delete=models.PROTECT)
     ordering = models.PositiveIntegerField('Sortering',
                                            default=0, editable=True, db_index=True)
 
@@ -32,13 +33,16 @@ class Authorization(models.Model):
     response_filter = models.TextField(
         null=True, blank=True, help_text='Voeg een jq filter toe om een data response te filteren, in het geval van WMS GetFeatureInfo, WFS GetFeature en REST')
 
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
+
     class Meta:
         verbose_name = 'Autorisatie'
         verbose_name_plural = 'Autorisaties'
         ordering = ('source', 'resource', 'ordering')
 
     def __str__(self):
-        return self.resource
+        return self.resource or self.description or f'Authorization {self.pk}'
 
     def is_accessible_by(self, user, request):
         if not is_internal(request):

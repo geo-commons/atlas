@@ -1,7 +1,7 @@
 <template>
   <div v-if="loading">laden...</div>
   <vee-form
-    v-if="!loading"
+    v-else
     v-slot="{ values }"
     ref="formRef"
     :initial-values="initialValues"
@@ -203,20 +203,42 @@
                     :rules="getRules(question)"
                     :disabled="question.disabled"
                   >
-                    <Select
-                      :model-value="value"
-                      :options="question.options"
-                      option-label="label"
-                      option-value="id"
-                      :disabled="question.disabled"
-                      :placeholder="`Selecteer een ${question.placeholder}`"
-                      filter
-                      :filter-placeholder="`Zoek een ${question.placeholder}`"
-                      fluid
-                      show-clear
-                      @update:model-value="handleChange"
-                      @blur="handleBlur"
-                    />
+                    <div class="tw-flex tw-w-full tw-items-stretch tw-gap-2">
+                      <Select
+                        :model-value="value"
+                        :options="question.options"
+                        option-label="label"
+                        option-value="id"
+                        :disabled="question.disabled"
+                        :placeholder="`Selecteer een ${question.placeholder}`"
+                        class="tw-min-w-0 tw-flex-1"
+                        filter
+                        :filter-placeholder="`Zoek een ${question.placeholder}`"
+                        fluid
+                        show-clear
+                        @update:model-value="handleChange"
+                        @blur="handleBlur"
+                      />
+                      <router-link
+                        v-if="question.relationResource && value !== null && value !== undefined && value !== ''"
+                        v-slot="{ href }"
+                        custom
+                        :to="`/${question.relationResource}/update/${value}`"
+                      >
+                        <Button
+                          as="a"
+                          :href="href"
+                          target="_blank"
+                          rel="noopener"
+                          label="Bewerk"
+                          icon="pi pi-external-link"
+                          severity="secondary"
+                          outlined
+                          class="!tw-no-underline"
+                          :aria-label="`Bewerk geselecteerde ${question.label} in een nieuw tabblad`"
+                        />
+                      </router-link>
+                    </div>
                   </vee-field>
                 </div>
                 <vee-field
@@ -437,6 +459,12 @@
                 <span class="warning-text">
                   <vee-error-message :name="question.id" />
                 </span>
+                <AdminRelationLinks
+                  v-if="question.relationResource && question.type !== 'dropdown'"
+                  :resource="question.relationResource"
+                  :value="values[question.id]"
+                  :options="question.options || []"
+                />
               </div>
             </div>
           </div>
@@ -486,6 +514,7 @@
 <script>
 import AdminFormInfoText from "@/admin/components/AdminFormInfoText.vue";
 import AdminObjectHistory from "@/admin/components/AdminObjectHistory.vue";
+import AdminRelationLinks from "@/admin/components/AdminRelationLinks.vue";
 import LayerField from "@/admin/components/LayerField.vue";
 import MapsField from "@/admin/components/MapsField.vue";
 import MetadatasetsField from "@/admin/components/MetadatasetsField.vue";
@@ -506,6 +535,7 @@ export default {
   name: "AdminFormSections",
   components: {
     AdminObjectHistory,
+    AdminRelationLinks,
     RelatedTablesField,
     LayerField,
     MapsField,

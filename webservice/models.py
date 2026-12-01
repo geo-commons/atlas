@@ -55,6 +55,9 @@ class Category(models.Model):
     ordering = models.PositiveIntegerField('Sortering',
                                            default=0, editable=True, db_index=True)
 
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
+
     parent = models.ForeignKey(
         'self',
         verbose_name='Hoofdcategorie',
@@ -149,6 +152,9 @@ class Source(models.Model):
 
     authenticate = models.BooleanField('Verstuur authenticatieinformatie naar bron', default=False,
                                        help_text='Configureer dit alleen voor vertrouwde bronnen')
+
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
 
     class Meta:
         verbose_name = 'Bron'
@@ -372,6 +378,9 @@ class Metadataset(models.Model):
         'Rol verantwoordelijke', max_length=128, null=True, blank=True, choices=RoleType.choices,
         help_text="De rol van de verantwoordelijke van de bron.")
 
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
+
     class Meta:
         verbose_name = 'Metadataset'
         verbose_name_plural = 'Metadatasets'
@@ -438,7 +447,7 @@ class Layer(models.Model):
         'Laagnaam', max_length=128, null=True, help_text='De naam van de laag op de geoserver.')
 
     layer_source = models.ForeignKey(
-        'Source', verbose_name='Bron', on_delete=models.SET_NULL, null=True)
+        'Source', verbose_name='Bron', on_delete=models.PROTECT, null=True)
 
     format = models.CharField(
         'Formaat', max_length=128, choices=FORMAT_TYPES, default=FORMAT_PNG)
@@ -464,7 +473,7 @@ class Layer(models.Model):
 
     # This is the category
     layer_type = models.ForeignKey(
-        Category, verbose_name='Categorie', on_delete=models.SET_NULL,
+        Category, verbose_name='Categorie', on_delete=models.PROTECT,
         blank=True, null=True)
 
     _popup_attributes = models.TextField(
@@ -974,7 +983,7 @@ class Template(models.Model):
     layer = models.ForeignKey(
         Layer, on_delete=models.CASCADE, related_name='templates')
 
-    source = models.ForeignKey('Source', on_delete=models.CASCADE)
+    source = models.ForeignKey('Source', on_delete=models.PROTECT)
     endpoint = models.CharField(_('Endpoint'), max_length=500)
     method = models.CharField(
         'Methode', choices=METHOD_TYPES, max_length=20, default=METHOD_GET)
@@ -1017,7 +1026,7 @@ class Template(models.Model):
 class MapLayer(models.Model):
     history = HistoricalRecords()
     layer = models.ForeignKey(
-        'Layer', on_delete=models.CASCADE, related_name='maps_layer')
+        'Layer', on_delete=models.PROTECT, related_name='maps_layer')
     map = models.ForeignKey(
         'Map', on_delete=models.CASCADE, related_name='map_layers')
     map_category = models.ForeignKey(
@@ -1052,9 +1061,10 @@ class MapLayer(models.Model):
 class MapCategory(models.Model):
     history = HistoricalRecords()
     category = models.ForeignKey(
-        'Category', on_delete=models.CASCADE, related_name='maps_category')
+        'Category', on_delete=models.PROTECT, related_name='maps_category')
     map = models.ForeignKey(
         'Map', on_delete=models.CASCADE, related_name='map_categories')
+    title = models.CharField('Titel', max_length=128, blank=True, default='')
     ordering = models.PositiveIntegerField('Sortering', default=0, db_index=True)
 
     class Meta:
@@ -1071,6 +1081,7 @@ class MapCategory(models.Model):
     def to_dict(self):
         return {
             'category': self.category_id,
+            'title': self.title or self.category.title,
             'ordering': self.ordering,
         }
 
@@ -1265,6 +1276,9 @@ class Map(models.Model):
                                            help_text="Schakel dit veld in om de kaart weer te geven in het overzicht van het dataportaal. Laat het uitgeschakeld om de kaart te verbergen in het overzicht, zelfs als deze gepubliceerd is.",
                                            default=True)
 
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
+
     def get_absolute_url(self):
         return reverse('homepage:v3', args=[self.slug]) + '/'
 
@@ -1340,6 +1354,9 @@ class Viewer(models.Model):
     is_oblique = models.BooleanField(default=False, blank=True)
     internal = models.BooleanField('Alleen zichtbaar voor ingelogde gebruikers en interne omgeving', default=True,
                                    help_text='Hou er rekening mee dat de gebruikernaam, het wachtwoord of de API key gedeeld wordt met het publieke internet op het moment dat deze optie uit staat.')
+
+    created_at = models.DateTimeField('Aangemaakt op', auto_now_add=True, null=True)
+    updated_at = models.DateTimeField('Gewijzigd op', auto_now=True, null=True)
 
     objects = models.Manager()
     visible = ViewerVisibleManager()

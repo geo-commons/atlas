@@ -87,17 +87,21 @@
 
 <script setup lang="ts">
 import { IRelatedTable, ICqlFilterEntry, SourceType } from "@/types/related-table";
-import nunjucks from "nunjucks";
+import { renderCqlTemplate, renderJsonTemplate, renderTemplate } from "@/utils/template-renderer";
 import fetchDot from "fetch-dot";
 import { ref, watch, computed } from "vue";
 import { pickTemplateValues } from "@/components/related-tables/utils";
 import { formatFriendlyFieldLabel, formatRawString } from "@/utils/string-helpers";
 import MarkdownTemplate from "@/components/MarkdownTemplate.vue";
+import { getDataAccessErrorMessage } from "@/utils/auth";
+import { useGlobalStore } from "@/stores";
 
 const { relatedTable, fieldMapping } = defineProps<{
   relatedTable: IRelatedTable;
   fieldMapping: Record<string, string>;
 }>();
+
+const globalStore = useGlobalStore();
 
 const emit = defineEmits<{
   (e: "select-related-table-object", type: { relatedTableId: number; item: any; relatedTableTitle: string }): void;
@@ -152,7 +156,7 @@ const onSelectRelatedData = (item: any) => {
 
 const getRestData = async (table: IRelatedTable) => {
   const fullUrl = `${table.source.url}${table.list_endpoint}`;
-  const renderedUrl = nunjucks.renderString(fullUrl, fieldMapping);
+  const renderedUrl = renderTemplate(fullUrl, fieldMapping);
   const url = new URL(renderedUrl);
 
   // If pagination is enabled, add pagination parameters to the request URL
@@ -164,10 +168,14 @@ const getRestData = async (table: IRelatedTable) => {
   try {
     const response = await fetch(url.toString(), {
       method: table.method,
-      body: table.method === "POST" ? nunjucks.renderString(table.request_body, fieldMapping) : null,
+      body: table.method === "POST" ? renderJsonTemplate(table.request_body, fieldMapping) : null,
     });
 
     if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(getDataAccessErrorMessage(globalStore.user));
+      }
+
       if (response.status === 404) {
         tableData.value = [];
         totalItems.value = 0;
@@ -236,7 +244,7 @@ const getOwsData = async (table: IRelatedTable) => {
     let replacedFilters: string[] = [];
     table.list_cql_filters.forEach((filterObject: ICqlFilterEntry) => {
       if (fieldMapping[filterObject.key]) {
-        const replaceValue = nunjucks.renderString(filterObject.cql_filter, fieldMapping);
+        const replaceValue = renderCqlTemplate(filterObject.cql_filter, fieldMapping);
         replacedFilters.push(replaceValue);
       }
     });
@@ -251,6 +259,10 @@ const getOwsData = async (table: IRelatedTable) => {
 
       const result = await fetch(url.toString());
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403) {
+          throw new Error(getDataAccessErrorMessage(globalStore.user));
+        }
+
         const error = `Er is een fout opgetreden bij het ophalen van de gegevens. Probeer het later opnieuw. HTTP Status: ${result.status}`;
         throw new Error(error);
       }

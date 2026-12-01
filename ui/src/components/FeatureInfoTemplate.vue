@@ -29,7 +29,7 @@
 </template>
 
 <script>
-import nunjucks from "nunjucks";
+import { renderHtmlTemplate, renderTemplate } from "@/utils/template-renderer";
 import fetchDot from "fetch-dot";
 
 import ExpandButton from "./ExpandButton";
@@ -37,8 +37,7 @@ import Markdown from "./Markdown";
 import { useGlobalStore } from "@/stores";
 import { mapState } from "pinia";
 import RichValue from "@/components/RichValue.vue";
-
-nunjucks.configure({ autoescaping: true });
+import { getDataAccessErrorMessage } from "@/utils/auth";
 
 export default {
   name: "FeatureInfoTemplate",
@@ -67,7 +66,7 @@ export default {
   methods: {
     async fetchData() {
       const fullUrl = this.template.source.url + this.template.endpoint;
-      const renderedUrl = nunjucks.renderString(fullUrl, this.feature.properties);
+      const renderedUrl = renderTemplate(fullUrl, this.feature.properties);
       const url = new URL(renderedUrl);
 
       let params = {};
@@ -85,10 +84,8 @@ export default {
         });
 
         if (!result.ok) {
-          if (result.status === 401) {
-            this.error = "U moet ingelogd zijn om deze data te bekijken.";
-          } else if (result.status === 403) {
-            this.error = "U heeft geen rechten om deze data te bekijken.";
+          if (result.status === 401 || result.status === 403) {
+            this.error = getDataAccessErrorMessage(this.user);
           } else if (result.status === 502 || result.status === 504) {
             this.error = "De databron kan niet bereikt worden. Probeer het later opnieuw.";
           } else {
@@ -121,7 +118,7 @@ export default {
       return {};
     },
     renderString(field, record) {
-      return nunjucks.renderString(field, record);
+      return renderHtmlTemplate(field, record);
     },
   },
 };

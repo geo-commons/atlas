@@ -4,7 +4,7 @@ In dit artikel wordt uitgelegd wat "Tabellen" zijn, wat je ermee kan en hoe je z
 
 Tabellen zijn raadpleegbaar via kaartlagen in de kaartviewer. Via een aan een kaartlaag gekoppelde tabel kan je een lijstweergave met resultaten vanuit een OWS / REST bron weergeven en door op een resultaat in de lijstweergave te drukken kan je een bijbehorende detailweergave bekijken. Tabellen kunnen geraadpleegd worden voor het tonen van (geo-)informatie vanuit diverse type (OWS en REST) bronnen waar niet altijd een geometrie aanhangt.
 
-Een bijkomende kracht van tabellen is dat je ze aan elkaar kan verbinden, waardoor je in de detailweergave van een tabel de lijstweergaves van andere tabellen kan tonen. Daarnaast is een tafel erg flexibel te configureren, waardoor je ze voor veel verschillende doeleinden kan inzetten.
+Een bijkomende kracht van tabellen is dat je ze aan elkaar kan verbinden, waardoor je in de detailweergave van een tabel de lijstweergaves van andere tabellen kan tonen. Daarnaast is een tabel erg flexibel te configureren, waardoor je ze voor veel verschillende doeleinden kan inzetten.
 
 ### Voorbeeld
 
@@ -51,7 +51,7 @@ Het configureren van tabellen verloopt via de Atlas admin. In dit artikel wordt 
 | **Lijst endpoint**           | Het API-endpoint voor het ophalen van één of meerdere resultaten, resultaat wordt altijd weergegeven in een tabel. Je kunt dynamische waarden meegeven via template tags tussen dubbele accolades: `{{variabele}}`. X en Y coordinaten zijn beschikbaar via `{{x}}` en `{{y}}`. | Optioneel (verplicht bij REST bron)           | `/zoeken?postcode={{postcode}}&huisnummer={{huisnummer}}&huisletter={{huisletter}}` |
 | **Detail endpoint**          | Het API-endpoint voor het ophalen van één specifiek resultaat. Ook hier kun je template tags gebruiken: `{{variabele}}`. X en Y coordinaten zijn beschikbaar via `{{x}}` en `{{y}}`                                                                                             | Optioneel (verplicht bij REST bron)           | `/zoeken?kvkNummer={{kvkNummer}}`                                                   |
 | **HTTP Methode**             | De HTTP methode die gebruikt wordt voor het doen van het request naar het betreffende **Lijst endpoint**. Standaard waarde is `GET`.                                                                                                                                            | Optioneel                                     | `GET`                                                                               |
-| **Request body (voor POST)** | De request body die verstuurd wordt naar de API indien je hebt gekozen voor **HTTP Methode** POST. Je kunt dynamische waarden meegeven via template tags tussen dubbele accolades: `{{variabele}}`. X en Y coordinaten zijn beschikbaar via `{{x}}` en `{{y}}`.                 | Optioneel, moet een geldige JSON waarde zijn. | `{}`                                                                                |
+| **Request body (voor POST)** | De request body die verstuurd wordt naar de API indien je hebt gekozen voor **HTTP Methode** POST. Je kunt dynamische waarden meegeven via template tags tussen dubbele accolades in een JSON-stringwaarde, bijvoorbeeld `{"postcode":"{{postcode}}"}`. X en Y coordinaten zijn beschikbaar via `{{x}}` en `{{y}}`. Template tags zonder aanhalingstekens, zoals `{"limit": {{limit}}}`, worden niet ondersteund. | Optioneel, moet een geldige JSON waarde zijn. | `{}`                                                                                |
 
 ### Response mapping
 
@@ -135,7 +135,7 @@ Een kracht van tabellen is dat je ze aan elkaar kan verbinden, waardoor je in de
 
 ### Het configureren van een relatie
 
-Voeg een nieuwe relatie toe door op "Nieuwe relatie" te drukken. Kies een tabel die je wil koppelen aan de huidige tabel en klik op "Toevoegen". Nu zie je dat er een relatie voor de tabel is toegevoegd. Via het veld "Field Mapping" configureer je welke velden uit de huidige tabel kunnen worden gebruikt om data op te vragen in de gerelateerde tabel. Via het veld "Aangepaste titel" kan je de tabel een andere titel geven dan de standaard tabel titel.
+Voeg een nieuwe relatie toe door op "Nieuwe relatie" te drukken. Kies een tabel die je wilt koppelen aan de huidige tabel en klik op "Toevoegen". Nu zie je dat er een relatie voor de tabel is toegevoegd. Via het veld "Field Mapping" configureer je welke velden uit de huidige tabel kunnen worden gebruikt om data op te vragen in de gerelateerde tabel. Via het veld "Aangepaste titel" kan je de tabel een andere titel geven dan de standaard tabel titel.
 
 **Een voorbeeld:**
 <img src="../images/gerelateerde-tabel.png" alt="Voorbeeld van geconfigureerde tabel" width="800"/>
@@ -175,6 +175,8 @@ Voor dynamische waarden in URL's, request_body en filters gebruik je dubbele acc
 <li>Enkelvoudig: {{variabele}}</li>
 <li>Meerdere: ?postcode={{postcode}}&huisnummer={{huisnummer}}</li>
 <li>Coordinaten van huidige punt van de marker in de viewer zijn beschikbaar via {{x}} en {{y}}</li>
+<li>Geneste velden: {{adres.postcode}}</li>
+<li>Spaties vervangen: {{postcode | replace: ' ', ''}}</li>
 </ul>
 
 # Voorbeelden
