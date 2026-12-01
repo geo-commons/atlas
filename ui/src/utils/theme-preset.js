@@ -20,6 +20,15 @@ export const AtlasPreset = (
       green: generateShades(appSuccessColor),
     },
     components: {
+      tag: {
+        colorScheme: {
+          light: {
+            success: {
+              color: "{green.800}",
+            },
+          },
+        },
+      },
       progressspinner: {
         colorScheme: {
           light: {
