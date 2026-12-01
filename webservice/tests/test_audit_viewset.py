@@ -451,17 +451,28 @@ class AuditLogViewSetTests(TestCase):
         self.assertIn("Gerelateerde tabel gewijzigd\nSecond table\nVolgorde\n1 → 0", groups[0].details)
 
     def test_table_relationship_changes_are_audited(self):
-        """Create a table relation and log it on the source table."""
+        """Adding or removing a relation changes the source table."""
         source = Source.objects.create(title="Test source", url="https://example.com")
         table = Table.objects.create(title="Source table", source=source)
         related_table = Table.objects.create(title="Related table", source=source)
-        TableToTable.objects.create(from_table=table, to_table=related_table, field_mapping={})
+        relation = TableToTable.objects.create(from_table=table, to_table=related_table, field_mapping={})
 
         audit_event = AuditEvent.objects.get(source_model="table.tabletotable")
 
         self.assertEqual(audit_event.subject_model, "table.table")
         self.assertEqual(audit_event.object_label, "Source table")
+        self.assertEqual(audit_event.action_id, "~")
+        self.assertEqual(audit_event.group.action_id, "~")
+        self.assertEqual(audit_event.group.admin_url, f"/tables/update/{table.id}")
         self.assertEqual(audit_event.details, "Gerelateerde tabel toegevoegd\nRelated table")
+
+        relation.delete()
+        removal_event = AuditEvent.objects.filter(source_model="table.tabletotable").latest("id")
+
+        self.assertEqual(removal_event.action_id, "~")
+        self.assertEqual(removal_event.group.action_id, "~")
+        self.assertEqual(removal_event.group.admin_url, f"/tables/update/{table.id}")
+        self.assertEqual(removal_event.details, "Gerelateerde tabel verwijderd\nRelated table")
 
     def test_table_relationship_update_is_logged_once_with_its_changed_field(self):
         """Change one relation field and create one event with that field."""
@@ -497,8 +508,13 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(events.count(), 2)
         self.assertEqual(events.first().subject_model, "webservice.layer")
         self.assertEqual(events.first().object_label, "Source layer")
+        self.assertEqual(events.first().action_id, "~")
+        self.assertEqual(events.first().group.admin_url, f"/layers/update/{layer.id}")
         self.assertEqual(events.first().details, "Tabel gekoppeld\nRelated table")
-        self.assertEqual(events.last().action_id, "-")
+        self.assertEqual(events.last().action_id, "~")
+        self.assertEqual(events.last().group.action_id, "~")
+        self.assertEqual(events.last().group.admin_url, f"/layers/update/{layer.id}")
+        self.assertEqual(AuditLogViewSet.get_summary(events.last().group), "1 wijziging")
         self.assertEqual(events.last().details, "Tabel ontkoppeld\nRelated table")
 
     def test_filters_multiple_object_ids(self):

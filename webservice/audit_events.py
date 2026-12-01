@@ -257,7 +257,13 @@ def get_layer_relation_subject_data(history_record, source_instance):
 
 def get_action_id(source_model_label, history_type):
     """Map a history action to the action displayed for its audit subject."""
-    if source_model_label in {MAP_LAYER_MODEL_LABEL, MAP_CATEGORY_MODEL_LABEL}:
+    # Relationship records appear as changes to their parent map, table, or layer.
+    if source_model_label in {
+        MAP_LAYER_MODEL_LABEL,
+        MAP_CATEGORY_MODEL_LABEL,
+        TABLE_TO_TABLE_MODEL_LABEL,
+        LAYER_TO_TABLE_MODEL_LABEL,
+    }:
         return "~"
     return history_type
 
