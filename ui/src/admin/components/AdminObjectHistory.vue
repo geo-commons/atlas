@@ -18,6 +18,7 @@ const props = defineProps<{
 }>();
 
 const isOpen = ref(false);
+const historyButton = ref<InstanceType<typeof Button> | null>(null);
 const isLoading = ref(false);
 const entries = ref<IAuditLogEntry[]>([]);
 const openEntryIds = ref<string[]>([]);
@@ -51,6 +52,10 @@ const openHistory = async (): Promise<void> => {
   await loadHistory();
 };
 
+const restoreFocus = (): void => {
+  historyButton.value?.$el?.focus();
+};
+
 watch(
   () => [props.modelLabel, props.objectId],
   async () => {
@@ -65,9 +70,15 @@ watch(
 </script>
 
 <template>
-  <Button label="Historie" icon="pi pi-history" outlined type="button" @click="openHistory" />
+  <Button ref="historyButton" label="Historie" icon="pi pi-history" outlined type="button" @click="openHistory" />
 
-  <Drawer v-model:visible="isOpen" position="right" header="Wijzigingsgeschiedenis" :style="{ width: '480px' }">
+  <Drawer
+    v-model:visible="isOpen"
+    position="right"
+    header="Wijzigingsgeschiedenis"
+    :style="{ width: '480px' }"
+    @after-hide="restoreFocus"
+  >
     <p v-if="isLoading && !entries.length">Historie laden…</p>
     <p v-else-if="!entries.length">Er zijn nog geen wijzigingen geregistreerd.</p>
     <Accordion v-else v-model:value="openEntryIds" multiple>
