@@ -1,9 +1,13 @@
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 import json
+from typing import TypedDict
+from uuid import UUID
 
 from django.core.exceptions import ObjectDoesNotExist
-from simple_history.models import HistoricalRecords
+from django.db.models import Field, Model
+from simple_history.models import HistoricalChanges, HistoricalRecords
 
 from authz.models import Authorization
 from table.models import LayerToTable, Table as LegacyTable, TableToTable
@@ -60,7 +64,43 @@ class AuditChange:
     new_value: object
 
 
-def get_audited_models():
+type AuditDetails = list[dict[str, str]]
+type AuditContent = tuple[str, AuditDetails]
+type AuditSubject = tuple[str, str, int, str]
+
+
+class AuditEventData(TypedDict):
+    source_model: str
+    source_history_id: int
+    event_date: datetime
+    subject_model: str
+    subject_label: str
+    object_id: int
+    object_label: str
+    action_id: str
+    actor: AtlasUser | None
+    actor_label: str
+    details: str
+    changes: AuditDetails
+    admin_url: str | None
+
+
+class AuditEventGroupData(TypedDict):
+    request_id: UUID | None
+    event_date: datetime
+    subject_model: str
+    subject_label: str
+    object_id: int
+    object_label: str
+    action_id: str
+    actor: AtlasUser | None
+    actor_label: str
+    details: str
+    changes: AuditDetails
+    admin_url: str | None
+
+
+def get_audited_models() -> tuple[type[Model], ...]:
     """Return models whose history should appear in the Atlas audit log."""
     return (
         Authorization,
@@ -81,12 +121,14 @@ def get_audited_models():
     )
 
 
-def is_audited_model(model):
+def is_audited_model(model: type[Model]) -> bool:
     """Return whether a model is configured to produce audit events."""
     return model in get_audited_models()
 
 
-def create_audit_event(history_record, source_instance=None):
+def create_audit_event(
+    history_record: HistoricalChanges, source_instance: Model | None = None
+) -> tuple[AuditEvent, bool] | None:
     """Create and group an audit event for a newly created history record."""
     if not is_audited_model(history_record.instance_type):
         return None
@@ -110,7 +152,7 @@ def create_audit_event(history_record, source_instance=None):
     return audit_event, created
 
 
-def get_audit_event_group(event_data):
+def get_audit_event_group(event_data: AuditEventData) -> AuditEventGroup:
     """Return the group for an event in the current request."""
     request_id = get_request_id()
     if request_id is None:
@@ -127,7 +169,7 @@ def get_audit_event_group(event_data):
     return group
 
 
-def get_audit_event_group_data(event_data):
+def get_audit_event_group_data(event_data: AuditEventData) -> AuditEventGroupData:
     """Build the initial persisted fields for an audit-event group."""
     return {
         "request_id": get_request_id(),
@@ -145,7 +187,7 @@ def get_audit_event_group_data(event_data):
     }
 
 
-def update_audit_event_group(group, audit_event):
+def update_audit_event_group(group: AuditEventGroup, audit_event: AuditEvent) -> None:
     """Merge an event, giving deletion of the grouped object priority."""
     group.event_date = max(group.event_date, audit_event.event_date)
     group.details = "\n\n".join(filter(None, [group.details, audit_event.details]))
@@ -162,7 +204,7 @@ def update_audit_event_group(group, audit_event):
     group.save(update_fields=["event_date", "action_id", "details", "changes", "admin_url"])
 
 
-def get_group_action_id(current_action_id, new_action_id):
+def get_group_action_id(current_action_id: str, new_action_id: str) -> str:
     """Determine the group action after adding another event."""
     if current_action_id in {"+", "-"}:
         return current_action_id
@@ -171,13 +213,15 @@ def get_group_action_id(current_action_id, new_action_id):
     return "~"
 
 
-def get_request_id():
+def get_request_id() -> UUID | None:
     """Return the current request identifier when audit grouping is enabled."""
     request = getattr(HistoricalRecords.context, "request", None)
     return getattr(request, "audit_event_request_id", None)
 
 
-def get_audit_event_data(history_record, source_instance=None):
+def get_audit_event_data(
+    history_record: HistoricalChanges, source_instance: Model | None = None
+) -> AuditEventData | None:
     """Build the immutable audit-event payload from a historical record."""
     source_model = history_record.instance_type
     source_model_label = source_model._meta.label_lower
@@ -209,7 +253,7 @@ def get_audit_event_data(history_record, source_instance=None):
     }
 
 
-def get_subject_data(history_record, source_instance):
+def get_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
     """Return the admin object that should own a history record in the log."""
     source_model_label = history_record.instance_type._meta.label_lower
     if source_model_label not in {MAP_LAYER_MODEL_LABEL, MAP_CATEGORY_MODEL_LABEL}:
@@ -233,7 +277,7 @@ def get_subject_data(history_record, source_instance):
     )
 
 
-def get_table_relation_subject_data(history_record, source_instance):
+def get_table_relation_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
     """Return the source table as the subject of a table-to-table relation event."""
     table_id = history_record.from_table_id
     return (
@@ -244,7 +288,7 @@ def get_table_relation_subject_data(history_record, source_instance):
     )
 
 
-def get_layer_relation_subject_data(history_record, source_instance):
+def get_layer_relation_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
     """Return the source layer as the subject of a layer-to-table relation event."""
     layer_id = history_record.from_layer_id
     return (
@@ -255,7 +299,7 @@ def get_layer_relation_subject_data(history_record, source_instance):
     )
 
 
-def get_action_id(source_model_label, history_type):
+def get_action_id(source_model_label: str, history_type: str) -> str:
     """Map a history action to the action displayed for its audit subject."""
     # Relationship records appear as changes to their parent map, table, or layer.
     if source_model_label in {
@@ -268,7 +312,7 @@ def get_action_id(source_model_label, history_type):
     return history_type
 
 
-def get_audit_content(history_record, source_instance=None):
+def get_audit_content(history_record: HistoricalChanges, source_instance: Model | None = None) -> AuditContent | None:
     """Return a legacy text summary and structured changes for one history record."""
     source_model_label = history_record.instance_type._meta.label_lower
     if source_model_label == MAP_LAYER_MODEL_LABEL:
@@ -292,12 +336,14 @@ def get_audit_content(history_record, source_instance=None):
     return "\n".join(format_change(change) for change in changes), [get_change_detail(change) for change in changes]
 
 
-def get_relation_action_content(action_label, object_label):
+def get_relation_action_content(action_label: str, object_label: str) -> AuditContent:
     """Keep the action and object label separate for display."""
     return f"{action_label}\n{object_label}", [{"field": action_label, "value": object_label}]
 
 
-def get_map_layer_audit_content(history_record, source_instance):
+def get_map_layer_audit_content(
+    history_record: HistoricalChanges, source_instance: Model | None
+) -> AuditContent | None:
     """Describe a map-layer relationship change in terms of its map and layer."""
     layer_name = get_related_object_label(
         source_instance,
@@ -322,7 +368,9 @@ def get_map_layer_audit_content(history_record, source_instance):
     )
 
 
-def get_map_category_audit_content(history_record, source_instance):
+def get_map_category_audit_content(
+    history_record: HistoricalChanges, source_instance: Model | None
+) -> AuditContent | None:
     """Describe a map-category relationship change in terms of its map and category."""
     category_name = get_related_object_label(
         source_instance,
@@ -347,7 +395,9 @@ def get_map_category_audit_content(history_record, source_instance):
     )
 
 
-def get_table_relation_audit_content(history_record, source_instance):
+def get_table_relation_audit_content(
+    history_record: HistoricalChanges, source_instance: Model | None
+) -> AuditContent | None:
     """Describe a relation added to, removed from, or changed on a legacy table."""
     table_name = get_related_object_label(
         source_instance,
@@ -370,7 +420,9 @@ def get_table_relation_audit_content(history_record, source_instance):
     )
 
 
-def get_layer_relation_audit_content(history_record, source_instance):
+def get_layer_relation_audit_content(
+    history_record: HistoricalChanges, source_instance: Model | None
+) -> AuditContent | None:
     """Describe a table relation added to, removed from, or changed on a layer."""
     table_name = get_related_object_label(
         source_instance,
@@ -393,7 +445,7 @@ def get_layer_relation_audit_content(history_record, source_instance):
     )
 
 
-def get_changes(history_record):
+def get_changes(history_record: HistoricalChanges) -> list[AuditChange]:
     """Return meaningful, non-sensitive field changes from the previous history record."""
     previous_record = history_record.prev_record
     if previous_record is None:
@@ -426,12 +478,12 @@ def get_changes(history_record):
     return changes
 
 
-def format_change(change):
+def format_change(change: AuditChange) -> str:
     """Format one field change for display in the audit log."""
     return f"{change.field_label}\n{get_display_value(change.old_value)} → {get_display_value(change.new_value)}"
 
 
-def get_change_detail(change, related_object_label=None):
+def get_change_detail(change: AuditChange, related_object_label: str | None = None) -> dict[str, str]:
     """Build one structured change that remains safe for multiline values."""
     field = change.field_label
     if related_object_label is not None:
@@ -443,7 +495,7 @@ def get_change_detail(change, related_object_label=None):
     }
 
 
-def get_change_value(value, field, history_date):
+def get_change_value(value: object, field: Field, history_date: datetime) -> object:
     """Return a readable value for a changed model field."""
     if get_normalized_value(value) is None:
         return value
@@ -457,7 +509,7 @@ def get_change_value(value, field, history_date):
     return value
 
 
-def get_many_to_many_labels(values, related_model, history_date):
+def get_many_to_many_labels(values: list[object], related_model: type[Model], history_date: datetime) -> str:
     """Return readable labels for the related objects in a history M2M value."""
     related_id_field = related_model._meta.model_name
     labels = []
@@ -472,7 +524,7 @@ def get_many_to_many_labels(values, related_model, history_date):
     return ", ".join(labels)
 
 
-def get_display_value(value):
+def get_display_value(value: object) -> str:
     """Normalize and render a field value for the audit log."""
     normalized_value = get_normalized_value(value)
     if normalized_value is None:
@@ -482,7 +534,7 @@ def get_display_value(value):
     return str(normalized_value)
 
 
-def get_normalized_value(value):
+def get_normalized_value(value: object) -> object:
     """Treat empty strings and null values as the same empty audit value."""
     if value in (None, ""):
         return None
@@ -491,7 +543,7 @@ def get_normalized_value(value):
     return value
 
 
-def format_map_layer_change(change, history_record):
+def format_map_layer_change(change: AuditChange, history_record: HistoricalChanges) -> str:
     """Use map-layer-specific labels for category and ordering changes."""
     if change.field_name == "map_category":
         old_category = get_map_category_label(change.old_value, history_record.history_date)
@@ -502,7 +554,9 @@ def format_map_layer_change(change, history_record):
     return format_change(change)
 
 
-def get_map_layer_change_detail(change, history_record, layer_name):
+def get_map_layer_change_detail(
+    change: AuditChange, history_record: HistoricalChanges, layer_name: str
+) -> dict[str, str]:
     """Build a structured map-layer change with its friendly field labels."""
     if change.field_name == "map_category":
         return {
@@ -518,14 +572,14 @@ def get_map_layer_change_detail(change, history_record, layer_name):
     return get_change_detail(change, layer_name)
 
 
-def format_map_category_change(change):
+def format_map_category_change(change: AuditChange) -> str:
     """Use the user-facing position label for map-category ordering changes."""
     if change.field_name == "ordering":
         return f"Positie\n{get_display_value(change.old_value)} → {get_display_value(change.new_value)}"
     return format_change(change)
 
 
-def get_map_category_change_detail(change, category_name):
+def get_map_category_change_detail(change: AuditChange, category_name: str) -> dict[str, str]:
     """Build a structured map-category change with its friendly position label."""
     if change.field_name == "ordering":
         return get_change_detail(
@@ -535,7 +589,7 @@ def get_map_category_change_detail(change, category_name):
     return get_change_detail(change, category_name)
 
 
-def get_map_category_label(map_category_id, history_date):
+def get_map_category_label(map_category_id: int | None, history_date: datetime) -> str:
     """Resolve a map-category id to its category label at a point in time."""
     if map_category_id is None:
         return "Geen categorie"
@@ -550,7 +604,13 @@ def get_map_category_label(map_category_id, history_date):
     return get_historical_label(Category, map_category_history.category_id, history_date)
 
 
-def get_related_object_label(source_instance, field_name, object_id, model, history_date):
+def get_related_object_label(
+    source_instance: Model | None,
+    field_name: str,
+    object_id: int,
+    model: type[Model],
+    history_date: datetime,
+) -> str:
     """Return a related object's label from the instance or its historical record."""
     if source_instance is not None:
         try:
@@ -564,7 +624,7 @@ def get_related_object_label(source_instance, field_name, object_id, model, hist
     return get_historical_label(model, object_id, history_date)
 
 
-def get_historical_label(model, object_id, history_date):
+def get_historical_label(model: type[Model], object_id: int, history_date: datetime) -> str:
     """Return an object's last known label at or before a historical timestamp."""
     history_record = model.history.filter(
         id=object_id,
@@ -579,12 +639,12 @@ def get_historical_label(model, object_id, history_date):
     return get_historical_object_label(history_record)
 
 
-def get_historical_object_label(history_record):
+def get_historical_object_label(history_record: HistoricalChanges) -> str:
     """Select the most useful human-readable label from a history record."""
     return get_object_label(history_record)
 
 
-def get_object_label(instance):
+def get_object_label(instance: Model) -> str:
     """Select the most useful human-readable label from a model instance."""
     for field_name in ("title", "name", "label", "username", "resource"):
         value = getattr(instance, field_name, None)
@@ -593,14 +653,14 @@ def get_object_label(instance):
     return f"ID {instance.id}"
 
 
-def get_actor_label(actor):
+def get_actor_label(actor: AtlasUser | None) -> str:
     """Return the user-facing name for an actor or the system actor."""
     if actor is None:
         return "Systeem"
     return actor.name or actor.email or actor.get_username()
 
 
-def get_admin_url(subject_model, object_id, action_id):
+def get_admin_url(subject_model: str, object_id: int, action_id: str) -> str | None:
     """Return the edit URL for a non-deleted audit subject when one exists."""
     if action_id == "-":
         return None
