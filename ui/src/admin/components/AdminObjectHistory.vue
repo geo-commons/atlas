@@ -3,6 +3,7 @@ import { apiFetch } from "@/utils/api-helpers";
 import AuditHistoryEntry from "@/admin/components/AuditHistoryEntry.vue";
 import type { IAuditLogEntry } from "@/admin/types/audit-log";
 import { computed, ref, watch } from "vue";
+import Accordion from "primevue/accordion";
 import Drawer from "primevue/drawer";
 import Button from "primevue/button";
 
@@ -19,6 +20,7 @@ const props = defineProps<{
 const isOpen = ref(false);
 const isLoading = ref(false);
 const entries = ref<IAuditLogEntry[]>([]);
+const openEntryIds = ref<string[]>([]);
 const nextUrl = ref<string | null>(null);
 
 const historyUrl = computed(() => {
@@ -36,6 +38,8 @@ const loadHistory = async (url = historyUrl.value, append = false): Promise<void
 
     const data: IAuditLogResponse = await response.json();
     entries.value = append ? [...entries.value, ...data.results] : data.results;
+    const loadedEntryIds = data.results.map((entry) => String(entry.id));
+    openEntryIds.value = append ? [...openEntryIds.value, ...loadedEntryIds] : loadedEntryIds;
     nextUrl.value = data.next;
   } finally {
     isLoading.value = false;
@@ -51,6 +55,7 @@ watch(
   () => [props.modelLabel, props.objectId],
   async () => {
     entries.value = [];
+    openEntryIds.value = [];
     nextUrl.value = null;
     if (isOpen.value) {
       await loadHistory();
@@ -65,11 +70,9 @@ watch(
   <Drawer v-model:visible="isOpen" position="right" header="Wijzigingsgeschiedenis" :style="{ width: '480px' }">
     <p v-if="isLoading && !entries.length">Historie laden…</p>
     <p v-else-if="!entries.length">Er zijn nog geen wijzigingen geregistreerd.</p>
-    <ol v-else class="history-list">
-      <li v-for="entry in entries" :key="entry.id" class="history-entry">
-        <AuditHistoryEntry :entry="entry" />
-      </li>
-    </ol>
+    <Accordion v-else v-model:value="openEntryIds" multiple>
+      <AuditHistoryEntry v-for="entry in entries" :key="entry.id" :entry="entry" />
+    </Accordion>
     <button
       v-if="nextUrl"
       class="button __tertiary tw-mt-4"
@@ -81,16 +84,3 @@ watch(
     </button>
   </Drawer>
 </template>
-
-<style scoped>
-.history-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.history-entry {
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--color-grey-60);
-}
-</style>

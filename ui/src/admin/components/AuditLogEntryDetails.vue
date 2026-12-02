@@ -2,6 +2,7 @@
 import AuditHistoryEntry from "@/admin/components/AuditHistoryEntry.vue";
 import type { IAuditLogEntry } from "@/admin/types/audit-log";
 import { computed, ref } from "vue";
+import Accordion from "primevue/accordion";
 import Button from "primevue/button";
 import Drawer from "primevue/drawer";
 
@@ -22,6 +23,8 @@ const buttonLabel = computed(() => {
   <Button :label="buttonLabel" severity="secondary" size="small" outlined type="button" @click="isOpen = true" />
   <Drawer v-model:visible="isOpen" position="right" header="Details van wijziging" :style="{ width: '480px' }">
     <p class="tw-mb-4">{{ entry.model }} · {{ entry.object }}</p>
-    <AuditHistoryEntry :entry="entry" />
+    <Accordion :value="String(entry.id)">
+      <AuditHistoryEntry :entry="entry" />
+    </Accordion>
   </Drawer>
 </template>
