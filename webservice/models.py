@@ -1142,6 +1142,17 @@ class MapManager(models.Manager):
 
 
 class AuditEvent(models.Model):
+    """Store one event shown in the admin audit log.
+
+    Django Simple History saves history rows for the watched models.
+    A signal reads these rows and creates events for changes we show
+    in the admin. ``source_model`` and ``source_history_id`` point to
+    the history row. ``subject_model`` and ``object_id`` point to the
+    object shown in the log. If a relation changes, this can be its
+    parent object. Events for the same object and request are put in
+    one ``AuditEventGroup``.
+    """
+
     source_model = models.CharField(max_length=100)
     source_history_id = models.PositiveIntegerField()
     event_date = models.DateTimeField(db_index=True)
