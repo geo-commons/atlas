@@ -6,6 +6,7 @@ import {
   flattenCategoryTreeLayers,
   removeBaseLayersFromCategoryTree,
   removeLayerFromCategoryTree,
+  sortBaseLayers,
 } from "@/utils/map-layer-tree";
 
 import type { IAdminLayer, ICategoryTreeNode, IMapLayerConfig } from "@/types/map-layer-tree";
@@ -147,6 +148,24 @@ describe("mapLayerTree", () => {
     );
 
     expect(tree[0].layers.map((layer) => layer.id)).toEqual(["second-layer", "first-layer"]);
+  });
+
+  it("sorts base layers across categories by map layer ordering", () => {
+    const viewerBaseLayer = { ...baseLayer, id: "base-layer", internal_id: baseLayer.id };
+    const layers = [viewerBaseLayer, subcategoryBaseLayer];
+    const ordering = new Map([
+      [baseLayer.id, 1],
+      [subcategoryBaseLayer.id, 0],
+    ]);
+
+    expect(sortBaseLayers(layers, ordering)).toEqual([subcategoryBaseLayer, viewerBaseLayer]);
+    expect(layers).toEqual([viewerBaseLayer, subcategoryBaseLayer]);
+  });
+
+  it("keeps the existing base layer order for tied or missing positions", () => {
+    const layers = [subcategoryBaseLayer, baseLayer];
+
+    expect(sortBaseLayers(layers, new Map([[baseLayer.id, 0]]))).toEqual(layers);
   });
 
   it("uses the map-specific title for categories and subcategories", () => {
