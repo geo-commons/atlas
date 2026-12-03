@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 import json
-from typing import TypedDict
 from uuid import UUID
 
 from django.apps import apps
@@ -50,37 +49,6 @@ type AuditContent = tuple[str, AuditDetails]
 type AuditSubject = tuple[str, str, int, str]
 
 
-class AuditEventData(TypedDict):
-    source_model: str
-    source_history_id: int
-    event_date: datetime
-    subject_model: str
-    subject_label: str
-    object_id: int
-    object_label: str
-    action_id: str
-    actor: AtlasUser | None
-    actor_label: str
-    details: str
-    changes: AuditDetails
-    admin_url: str | None
-
-
-class AuditEventGroupData(TypedDict):
-    request_id: UUID | None
-    event_date: datetime
-    subject_model: str
-    subject_label: str
-    object_id: int
-    object_label: str
-    action_id: str
-    actor: AtlasUser | None
-    actor_label: str
-    details: str
-    changes: AuditDetails
-    admin_url: str | None
-
-
 def get_audited_models() -> tuple[type[Model], ...]:
     """Return models whose history should appear in the Atlas audit log."""
     return tuple(model for model in apps.get_models() if is_audited_model(model))
@@ -98,58 +66,55 @@ def create_audit_event(
     if not is_audited_model(history_record.instance_type):
         return None
 
-    event_data = get_audit_event_data(history_record, source_instance)
-    if event_data is None:
+    audit_event = build_audit_event(history_record, source_instance)
+    if audit_event is None:
         return None
 
-    # History signals can be delivered more than once while fixtures or migrations
-    # are replayed. The source history row is the stable idempotency key.
-    audit_event, created = AuditEvent.objects.get_or_create(
-        source_model=event_data["source_model"],
-        source_history_id=event_data["source_history_id"],
-        defaults=event_data,
-    )
+    existing_event = AuditEvent.objects.filter(
+        source_model=audit_event.source_model,
+        source_history_id=audit_event.source_history_id,
+    ).first()
+    if existing_event is not None:
+        audit_event = existing_event
+    else:
+        audit_event.save()
+
     if audit_event.group_id is None:
-        audit_event.group = get_audit_event_group(event_data)
+        audit_event.group = get_audit_event_group(audit_event)
         audit_event.save(update_fields=["group"])
         update_audit_event_group(audit_event.group, audit_event)
 
-    return audit_event, created
+    return audit_event, existing_event is None
 
 
-def get_audit_event_group(event_data: AuditEventData) -> AuditEventGroup:
+def get_audit_event_group(audit_event: AuditEvent) -> AuditEventGroup:
     """Return the group for an event in the current request."""
     request_id = get_request_id()
-    if request_id is None:
-        # Changes without a request cannot be grouped with other events.
-        return AuditEventGroup.objects.create(**get_audit_event_group_data(event_data))
+    if request_id is not None:
+        existing_group = AuditEventGroup.objects.filter(
+            request_id=request_id,
+            subject_model=audit_event.subject_model,
+            object_id=audit_event.object_id,
+        ).first()
+        if existing_group is not None:
+            return existing_group
 
-    group_data = get_audit_event_group_data(event_data)
-    group, created = AuditEventGroup.objects.get_or_create(
+    group = AuditEventGroup(
         request_id=request_id,
-        subject_model=event_data["subject_model"],
-        object_id=event_data["object_id"],
-        defaults=group_data,
+        event_date=audit_event.event_date,
+        subject_model=audit_event.subject_model,
+        subject_label=audit_event.subject_label,
+        object_id=audit_event.object_id,
+        object_label=audit_event.object_label,
+        action_id=audit_event.action_id,
+        actor=audit_event.actor,
+        actor_label=audit_event.actor_label,
+        details="",
+        changes=[],
+        admin_url=audit_event.admin_url,
     )
+    group.save()
     return group
-
-
-def get_audit_event_group_data(event_data: AuditEventData) -> AuditEventGroupData:
-    """Build the initial persisted fields for an audit-event group."""
-    return {
-        "request_id": get_request_id(),
-        "event_date": event_data["event_date"],
-        "subject_model": event_data["subject_model"],
-        "subject_label": event_data["subject_label"],
-        "object_id": event_data["object_id"],
-        "object_label": event_data["object_label"],
-        "action_id": event_data["action_id"],
-        "actor": event_data["actor"],
-        "actor_label": event_data["actor_label"],
-        "details": "",
-        "changes": [],
-        "admin_url": event_data["admin_url"],
-    }
 
 
 def update_audit_event_group(group: AuditEventGroup, audit_event: AuditEvent) -> None:
@@ -184,10 +149,10 @@ def get_request_id() -> UUID | None:
     return getattr(request, "audit_event_request_id", None)
 
 
-def get_audit_event_data(
+def build_audit_event(
     history_record: HistoricalChanges, source_instance: Model | None = None
-) -> AuditEventData | None:
-    """Build the immutable audit-event payload from a historical record."""
+) -> AuditEvent | None:
+    """Build an unsaved audit event from a history record."""
     source_model = history_record.instance_type
     source_model_label = source_model._meta.label_lower
     subject_model, subject_label, object_id, object_label = get_subject_data(
@@ -201,21 +166,21 @@ def get_audit_event_data(
 
     details, changes = audit_content
 
-    return {
-        "source_model": source_model_label,
-        "source_history_id": history_record.history_id,
-        "event_date": history_record.history_date,
-        "subject_model": subject_model,
-        "subject_label": subject_label,
-        "object_id": object_id,
-        "object_label": object_label,
-        "action_id": action_id,
-        "actor": history_record.history_user,
-        "actor_label": get_actor_label(history_record.history_user),
-        "details": details,
-        "changes": changes,
-        "admin_url": get_admin_url(subject_model, object_id, action_id),
-    }
+    return AuditEvent(
+        source_model=source_model_label,
+        source_history_id=history_record.history_id,
+        event_date=history_record.history_date,
+        subject_model=subject_model,
+        subject_label=subject_label,
+        object_id=object_id,
+        object_label=object_label,
+        action_id=action_id,
+        actor=history_record.history_user,
+        actor_label=get_actor_label(history_record.history_user),
+        details=details,
+        changes=changes,
+        admin_url=get_admin_url(subject_model, object_id, action_id),
+    )
 
 
 def get_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:

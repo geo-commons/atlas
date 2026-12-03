@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from user_management.models import AtlasGroup
 from webservice.audit_events import (
+    build_audit_event,
     create_audit_event,
     get_admin_url,
     get_audited_models,
@@ -13,7 +14,7 @@ from webservice.audit_events import (
     get_normalized_value,
     is_audited_model,
 )
-from webservice.models import AuditEvent, Layer, Metadataset, Source
+from webservice.models import AuditEvent, AuditEventGroup, Layer, Metadataset, Source
 
 class AuditEventTests(TestCase):
     def setUp(self):
@@ -137,11 +138,20 @@ class AuditEventTests(TestCase):
         source._history_user = self.admin_user
         source.save()
 
+        history_record = source.history.latest()
+        unsaved_event = build_audit_event(history_record, source)
+        self.assertIsInstance(unsaved_event, AuditEvent)
+        self.assertIsNone(unsaved_event.pk)
+
+        group_id = AuditEvent.objects.get(source_model="webservice.source").group_id
+        group_count = AuditEventGroup.objects.count()
         event, created = create_audit_event(source.history.latest(), source)
 
         self.assertFalse(created)
         self.assertEqual(AuditEvent.objects.filter(source_model="webservice.source").count(), 1)
-        self.assertEqual(event.source_history_id, source.history.latest().history_id)
+        self.assertEqual(event.source_history_id, history_record.history_id)
+        self.assertEqual(event.group_id, group_id)
+        self.assertEqual(AuditEventGroup.objects.count(), group_count)
 
     def test_group_action_keeps_creation_and_deletion_actions(self):
         """Keep create and delete as the main action of a grouped event.
