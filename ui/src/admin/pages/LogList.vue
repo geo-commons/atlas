@@ -62,8 +62,8 @@ const tableFilters = computed((): Array<TableFilter> => {
 <template>
   <AdminListView
     :loading="loading"
-    singular-name="Log"
-    plural-name="Logs"
+    singular-name="Verzoeklog"
+    plural-name="Verzoeklogs"
     api-name="logs"
     :enable-delete="false"
     :enable-edit="false"

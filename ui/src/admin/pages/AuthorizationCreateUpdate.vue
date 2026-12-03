@@ -8,6 +8,8 @@
       :sections="sections"
       :initial-values="initialValues"
       :form-object="'authorizations'"
+      history-model="authz.authorization"
+      :history-object-id="$route.params.id"
       :object-specific-save="saveAuthorization"
     />
   </div>
@@ -171,12 +173,12 @@ export default {
               infoText: "Alleen zichtbaar binnen interne omgeving",
             },
             {
-              label: "Audit log",
+              label: "Verzoeken loggen",
               id: "audit_log",
               name: "AuditLog",
               type: "checkbox",
               required: false,
-              infoText: "Voeg verzoeken toe aan de audit log",
+              infoText: "Leg verzoeken naar deze resource vast in de verzoeklogs",
             },
             {
               label: "Ingelogde gebruikers kunnen resource of laag bewerken",
