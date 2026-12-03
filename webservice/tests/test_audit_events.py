@@ -30,7 +30,26 @@ class AuditEventTests(TestCase):
         """
         audited_models = get_audited_models()
 
-        self.assertTrue(audited_models)
+        self.assertEqual(
+            {model._meta.label_lower for model in audited_models},
+            {
+                "authz.authorization",
+                "table.table",
+                "table.tabletotable",
+                "table.layertotable",
+                "tables.table",
+                "user_management.atlasgroup",
+                "user_management.atlasuser",
+                "webservice.category",
+                "webservice.source",
+                "webservice.metadataset",
+                "webservice.layer",
+                "webservice.map",
+                "webservice.mapcategory",
+                "webservice.maplayer",
+                "webservice.viewer",
+            },
+        )
         for model in audited_models:
             with self.subTest(model=model._meta.label_lower):
                 self.assertTrue(is_audited_model(model))
@@ -157,6 +176,23 @@ class AuditEventTests(TestCase):
 
         A deleted object cannot safely link to an edit page.
         """
-        self.assertEqual(get_admin_url("webservice.source", 12, "~"), "/sources/update/12")
+        admin_urls = {
+            "authz.authorization": "/authorizations/update/12",
+            "table.table": "/tables/update/12",
+            "tables.table": "/tables_old/update/12",
+            "user_management.atlasgroup": "/groups/update/12",
+            "user_management.atlasuser": "/users/update/12",
+            "webservice.category": "/categories/update/12",
+            "webservice.layer": "/layers/update/12",
+            "webservice.map": "/maps/update/12",
+            "webservice.metadataset": "/metadatasets/update/12",
+            "webservice.source": "/sources/update/12",
+            "webservice.viewer": "/viewers/update/12",
+        }
+        for model_label, expected_url in admin_urls.items():
+            with self.subTest(model=model_label):
+                self.assertEqual(get_admin_url(model_label, 12, "~"), expected_url)
+
         self.assertIsNone(get_admin_url("webservice.source", 12, "-"))
+        self.assertIsNone(get_admin_url("webservice.maplayer", 12, "~"))
         self.assertIsNone(get_admin_url("unknown.model", 12, "~"))

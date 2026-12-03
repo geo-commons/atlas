@@ -41,6 +41,8 @@ class LayerManager(models.Manager):
 
 
 class Category(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/categories/update/{id}"
     history = HistoricalRecords()
     objects = models.Manager()
 
@@ -121,6 +123,8 @@ class Category(models.Model):
 
 
 class Source(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/sources/update/{id}"
     history = HistoricalRecords(m2m_fields=("atlas_groups",))
     SOURCE_OWS = 'OWS'
     SOURCE_WMTS = 'WMTS'
@@ -260,6 +264,8 @@ class OtherConstraintsType(models.TextChoices):
 
 
 class Metadataset(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/metadatasets/update/{id}"
     history = HistoricalRecords()
     objects = models.Manager()
     authorized = MetadatasetManager()
@@ -394,6 +400,8 @@ class Metadataset(models.Model):
 
 
 class Layer(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/layers/update/{id}"
     history = HistoricalRecords(m2m_fields=("atlas_groups", "atlas_write_groups"))
     SOURCE_WMS_WFS = 'WMS_WFS'
     SOURCE_WMS = 'WMS'
@@ -1024,6 +1032,7 @@ class Template(models.Model):
 
 
 class MapLayer(models.Model):
+    AUDITED = True
     history = HistoricalRecords()
     layer = models.ForeignKey(
         'Layer', on_delete=models.PROTECT, related_name='maps_layer')
@@ -1059,6 +1068,7 @@ class MapLayer(models.Model):
 
 
 class MapCategory(models.Model):
+    AUDITED = True
     history = HistoricalRecords()
     category = models.ForeignKey(
         'Category', on_delete=models.PROTECT, related_name='maps_category')
@@ -1227,6 +1237,8 @@ class AuditEventGroup(models.Model):
 
 
 class Map(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/maps/update/{id}"
     history = HistoricalRecords()
     objects = models.Manager()
     authorized = MapManager()
@@ -1339,6 +1351,8 @@ class ViewerVisibleManager(models.Manager):
 
 
 class Viewer(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/viewers/update/{id}"
     history = HistoricalRecords(excluded_fields=["password", "api_key"])
     TYPE_GOOGLE_MAPS = 'GOOGLE_MAPS'
     TYPE_STREET_SMART = 'STREET_SMART'

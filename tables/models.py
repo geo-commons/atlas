@@ -20,6 +20,8 @@ class TableManager(models.Manager):
 
 
 class Table(models.Model):
+    AUDITED = True
+    ADMIN_URL_TEMPLATE = "/tables_old/update/{id}"
     history = HistoricalRecords()
     METHOD_GET = 'GET'
     METHOD_POST = 'POST'

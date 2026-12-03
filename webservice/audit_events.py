@@ -5,14 +5,13 @@ import json
 from typing import TypedDict
 from uuid import UUID
 
+from django.apps import apps
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Field, Model
 from simple_history.models import HistoricalChanges, HistoricalRecords
 
-from authz.models import Authorization
-from table.models import LayerToTable, Table as LegacyTable, TableToTable
-from tables.models import Table
-from user_management.models import AtlasGroup, AtlasUser
+from table.models import Table as LegacyTable
+from user_management.models import AtlasUser
 from webservice.models import (
     AuditEvent,
     AuditEventGroup,
@@ -20,10 +19,6 @@ from webservice.models import (
     Layer,
     Map,
     MapCategory,
-    MapLayer,
-    Metadataset,
-    Source,
-    Viewer,
 )
 
 
@@ -31,20 +26,6 @@ ACTION_LABELS = {
     "+": "Aangemaakt",
     "~": "Gewijzigd",
     "-": "Verwijderd",
-}
-
-ADMIN_OBJECT_PATHS = {
-    "authz.authorization": "/authorizations/update/{id}",
-    "table.table": "/tables/update/{id}",
-    "tables.table": "/tables_old/update/{id}",
-    "user_management.atlasgroup": "/groups/update/{id}",
-    "user_management.atlasuser": "/users/update/{id}",
-    "webservice.category": "/categories/update/{id}",
-    "webservice.layer": "/layers/update/{id}",
-    "webservice.map": "/maps/update/{id}",
-    "webservice.metadataset": "/metadatasets/update/{id}",
-    "webservice.source": "/sources/update/{id}",
-    "webservice.viewer": "/viewers/update/{id}",
 }
 
 HIDDEN_FIELD_NAMES = {"api_key", "last_login", "password", "secret", "token"}
@@ -102,28 +83,12 @@ class AuditEventGroupData(TypedDict):
 
 def get_audited_models() -> tuple[type[Model], ...]:
     """Return models whose history should appear in the Atlas audit log."""
-    return (
-        Authorization,
-        AtlasGroup,
-        AtlasUser,
-        Category,
-        Layer,
-        Map,
-        MapCategory,
-        MapLayer,
-        Metadataset,
-        Source,
-        Table,
-        LegacyTable,
-        TableToTable,
-        LayerToTable,
-        Viewer,
-    )
+    return tuple(model for model in apps.get_models() if is_audited_model(model))
 
 
 def is_audited_model(model: type[Model]) -> bool:
     """Return whether a model is configured to produce audit events."""
-    return model in get_audited_models()
+    return getattr(model, "AUDITED", False) is True
 
 
 def create_audit_event(
@@ -665,5 +630,10 @@ def get_admin_url(subject_model: str, object_id: int, action_id: str) -> str | N
     if action_id == "-":
         return None
 
-    path_template = ADMIN_OBJECT_PATHS.get(subject_model)
+    try:
+        model = apps.get_model(subject_model)
+    except (LookupError, ValueError):
+        return None
+
+    path_template = getattr(model, "ADMIN_URL_TEMPLATE", None)
     return path_template.format(id=object_id) if path_template else None
