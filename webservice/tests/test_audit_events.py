@@ -2,11 +2,14 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from table.models import LayerToTable, Table as LegacyTable, TableToTable
 from user_management.models import AtlasGroup
 from webservice.audit_events import (
     build_audit_event,
     create_audit_event,
+    get_action_id,
     get_admin_url,
+    get_audit_subject_model,
     get_audited_models,
     get_display_value,
     get_group_action_id,
@@ -14,7 +17,7 @@ from webservice.audit_events import (
     get_normalized_value,
     is_audited_model,
 )
-from webservice.models import AuditEvent, AuditEventGroup, Layer, Metadataset, Source
+from webservice.models import AuditEvent, AuditEventGroup, Category, Layer, Map, MapCategory, MapLayer, Metadataset, Source
 
 class AuditEventTests(TestCase):
     def setUp(self):
@@ -57,6 +60,22 @@ class AuditEventTests(TestCase):
                 self.assertTrue(hasattr(model, "history"))
 
         self.assertFalse(is_audited_model(AuditEvent))
+
+    def test_relation_changes_belong_to_the_parent_object(self):
+        """Show link changes on the parent and mark them as changes."""
+        relations = (
+            (MapLayer, Map),
+            (MapCategory, Map),
+            (TableToTable, LegacyTable),
+            (LayerToTable, Layer),
+        )
+        for relation_model, subject_model in relations:
+            with self.subTest(model=relation_model):
+                self.assertIs(get_audit_subject_model(relation_model), subject_model)
+                self.assertEqual(get_action_id(relation_model, "+"), "~")
+
+        self.assertIs(get_audit_subject_model(Category), Category)
+        self.assertEqual(get_action_id(Category, "+"), "+")
 
     def test_group_changes_are_logged(self):
         """Change an Atlas group and check that it creates an audit event.

@@ -9,15 +9,15 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Field, Model
 from simple_history.models import HistoricalChanges, HistoricalRecords
 
-from table.models import Table as LegacyTable
+from table.models import LayerToTable, Table as LegacyTable, TableToTable
 from user_management.models import AtlasUser
 from webservice.models import (
     AuditEvent,
     AuditEventGroup,
     Category,
     Layer,
-    Map,
     MapCategory,
+    MapLayer,
 )
 
 
@@ -28,11 +28,15 @@ ACTION_LABELS = {
 }
 
 HIDDEN_FIELD_NAMES = {"api_key", "last_login", "password", "secret", "token"}
-MAP_LAYER_MODEL_LABEL = "webservice.maplayer"
-MAP_CATEGORY_MODEL_LABEL = "webservice.mapcategory"
-TABLE_TO_TABLE_MODEL_LABEL = "table.tabletotable"
-LAYER_TO_TABLE_MODEL_LABEL = "table.layertotable"
 ORDERING_CHANGE_LABEL = "Volgorde van kaartlagen aangepast"
+
+# Show each link change in the history of the object in this field.
+RELATION_SUBJECT_FIELDS: dict[type[Model], str] = {
+    MapLayer: "map",
+    MapCategory: "map",
+    TableToTable: "from_table",
+    LayerToTable: "from_layer",
+}
 
 
 @dataclass
@@ -164,7 +168,7 @@ def build_audit_event(
         history_record,
         source_instance,
     )
-    action_id = get_action_id(source_model_label, history_record.history_type)
+    action_id = get_action_id(source_model, history_record.history_type)
     audit_content = get_audit_content(history_record, source_instance)
     if audit_content is None:
         return None
@@ -190,73 +194,49 @@ def build_audit_event(
 
 def get_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
     """Return the admin object that should own a history record in the log."""
-    source_model_label = history_record.instance_type._meta.label_lower
-    if source_model_label not in {MAP_LAYER_MODEL_LABEL, MAP_CATEGORY_MODEL_LABEL}:
-        if source_model_label == TABLE_TO_TABLE_MODEL_LABEL:
-            return get_table_relation_subject_data(history_record, source_instance)
-        if source_model_label == LAYER_TO_TABLE_MODEL_LABEL:
-            return get_layer_relation_subject_data(history_record, source_instance)
+    source_model = history_record.instance_type
+    subject_field = RELATION_SUBJECT_FIELDS.get(source_model)
+    if subject_field is None:
         return (
-            source_model_label,
-            history_record.instance_type._meta.verbose_name.title(),
+            source_model._meta.label_lower,
+            source_model._meta.verbose_name.title(),
             history_record.id,
             get_historical_object_label(history_record),
         )
 
-    map_id = history_record.map_id
+    subject_model = get_audit_subject_model(source_model)
+    subject_id = getattr(history_record, f"{subject_field}_id")
     return (
-        "webservice.map",
-        "Kaart",
-        map_id,
-        get_related_object_label(source_instance, "map", map_id, Map, history_record.history_date),
+        subject_model._meta.label_lower,
+        str(subject_model._meta.verbose_name).title(),
+        subject_id,
+        get_related_object_label(source_instance, subject_field, subject_id, subject_model, history_record.history_date),
     )
 
 
-def get_table_relation_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
-    """Return the source table as the subject of a table-to-table relation event."""
-    table_id = history_record.from_table_id
-    return (
-        "table.table",
-        "Tabel",
-        table_id,
-        get_related_object_label(source_instance, "from_table", table_id, LegacyTable, history_record.history_date),
-    )
+def get_audit_subject_model(model: type[Model]) -> type[Model]:
+    """Return the model shown for an audit event."""
+    subject_field = RELATION_SUBJECT_FIELDS.get(model)
+    if subject_field is None:
+        return model
+    return model._meta.get_field(subject_field).related_model
 
 
-def get_layer_relation_subject_data(history_record: HistoricalChanges, source_instance: Model | None) -> AuditSubject:
-    """Return the source layer as the subject of a layer-to-table relation event."""
-    layer_id = history_record.from_layer_id
-    return (
-        "webservice.layer",
-        "Kaartlaag",
-        layer_id,
-        get_related_object_label(source_instance, "from_layer", layer_id, Layer, history_record.history_date),
-    )
-
-
-def get_action_id(source_model_label: str, history_type: str) -> str:
+def get_action_id(source_model: type[Model], history_type: str) -> str:
     """Map a history action to the action displayed for its audit subject."""
-    # Relationship records appear as changes to their parent map, table, or layer.
-    if source_model_label in {
-        MAP_LAYER_MODEL_LABEL,
-        MAP_CATEGORY_MODEL_LABEL,
-        TABLE_TO_TABLE_MODEL_LABEL,
-        LAYER_TO_TABLE_MODEL_LABEL,
-    }:
-        return "~"
-    return history_type
+    return "~" if source_model in RELATION_SUBJECT_FIELDS else history_type
 
 
 def get_audit_content(history_record: HistoricalChanges, source_instance: Model | None = None) -> AuditContent | None:
     """Return a legacy text summary and structured changes for one history record."""
-    source_model_label = history_record.instance_type._meta.label_lower
-    if source_model_label == MAP_LAYER_MODEL_LABEL:
+    source_model = history_record.instance_type
+    if source_model is MapLayer:
         return get_map_layer_audit_content(history_record, source_instance)
-    if source_model_label == MAP_CATEGORY_MODEL_LABEL:
+    if source_model is MapCategory:
         return get_map_category_audit_content(history_record, source_instance)
-    if source_model_label == TABLE_TO_TABLE_MODEL_LABEL:
+    if source_model is TableToTable:
         return get_table_relation_audit_content(history_record, source_instance)
-    if source_model_label == LAYER_TO_TABLE_MODEL_LABEL:
+    if source_model is LayerToTable:
         return get_layer_relation_audit_content(history_record, source_instance)
 
     if history_record.history_type == "+":
@@ -390,7 +370,7 @@ def get_changes(history_record: HistoricalChanges) -> list[AuditChange]:
     if previous_record is None:
         return []
 
-    source_model_label = history_record.instance_type._meta.label_lower
+    source_model = history_record.instance_type
     changes = []
     for change in history_record.diff_against(previous_record).changes:
         if change.field.casefold() in HIDDEN_FIELD_NAMES:
@@ -401,7 +381,7 @@ def get_changes(history_record: HistoricalChanges) -> list[AuditChange]:
         field = history_record.instance_type._meta.get_field(change.field)
         old_value = change.old
         new_value = change.new
-        if not (source_model_label == MAP_LAYER_MODEL_LABEL and change.field == "map_category"):
+        if not (source_model is MapLayer and change.field == "map_category"):
             old_value = get_change_value(change.old, field, history_record.history_date)
             new_value = get_change_value(change.new, field, history_record.history_date)
 

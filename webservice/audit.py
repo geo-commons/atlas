@@ -6,10 +6,7 @@ from rest_framework.viewsets import GenericViewSet
 
 from webservice.audit_events import (
     ACTION_LABELS,
-    LAYER_TO_TABLE_MODEL_LABEL,
-    MAP_CATEGORY_MODEL_LABEL,
-    MAP_LAYER_MODEL_LABEL,
-    TABLE_TO_TABLE_MODEL_LABEL,
+    get_audit_subject_model,
     get_audited_models,
 )
 from webservice.models import AuditEventGroup
@@ -80,15 +77,9 @@ class AuditLogViewSet(GenericViewSet):
         """Return user-facing model filters, merging relationship events into their parent object."""
         options = {}
         for model in get_audited_models():
-            model_id = model._meta.label_lower
-            if model_id in {MAP_LAYER_MODEL_LABEL, MAP_CATEGORY_MODEL_LABEL}:
-                options["webservice.map"] = {"id": "webservice.map", "label": "Kaart"}
-            elif model_id == TABLE_TO_TABLE_MODEL_LABEL:
-                options["table.table"] = {"id": "table.table", "label": "Tabel"}
-            elif model_id == LAYER_TO_TABLE_MODEL_LABEL:
-                options["webservice.layer"] = {"id": "webservice.layer", "label": "Kaartlaag"}
-            else:
-                options[model_id] = {"id": model_id, "label": model._meta.verbose_name.title()}
+            subject_model = get_audit_subject_model(model)
+            model_id = subject_model._meta.label_lower
+            options[model_id] = {"id": model_id, "label": str(subject_model._meta.verbose_name).title()}
 
         return sorted(options.values(), key=lambda option: option["label"])
 
