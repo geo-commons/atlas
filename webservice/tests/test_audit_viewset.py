@@ -178,7 +178,41 @@ class AuditLogViewSetTests(TestCase):
         self.assertEqual(response.status_code, 200)
         details = [entry["details"] for entry in response.data["results"]]
         self.assertIn("Categorie\nGeen categorie → Road works", details[0])
-        self.assertIn("Positie\n0 → 1", details[0])
+        self.assertIn("Volgorde van kaartlagen aangepast", details[0])
+        self.assertIn({"field": "Volgorde van kaartlagen aangepast"}, response.data["results"][0]["changes"])
+
+    def test_map_order_changes_are_shown_once(self):
+        """Show one order change when several layers and categories move."""
+        map_instance = Map.objects.create(title="Test map")
+        layers = [Layer.objects.create(title=f"Layer {index}") for index in range(2)]
+        categories = [Category.objects.create(title=f"Category {index}") for index in range(2)]
+        map_layers = [
+            MapLayer.objects.create(map=map_instance, layer=layer, settings={}, ordering=index)
+            for index, layer in enumerate(layers)
+        ]
+        map_categories = [
+            MapCategory.objects.create(map=map_instance, category=category, ordering=index)
+            for index, category in enumerate(categories)
+        ]
+        request = self.factory.put("/atlas/api/v1/maps/")
+        request.user = self.admin_user
+        request.audit_event_request_id = "00000000-0000-0000-0000-000000000001"
+
+        HistoricalRecords.context.request = request
+        try:
+            for relation in [*map_layers, *map_categories]:
+                relation.ordering = 1 - relation.ordering
+                relation.save()
+        finally:
+            del HistoricalRecords.context.request
+
+        group = AuditEventGroup.objects.get(
+            request_id=request.audit_event_request_id,
+            subject_model="webservice.map",
+            object_id=map_instance.id,
+        )
+        self.assertEqual(group.details, "Volgorde van kaartlagen aangepast")
+        self.assertEqual(group.changes, [{"field": "Volgorde van kaartlagen aangepast"}])
 
     def test_map_serializer_adds_category_and_layer_audit_entries(self):
         """Save a map with a category and layer, then log both additions."""

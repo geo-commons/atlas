@@ -32,6 +32,7 @@ MAP_LAYER_MODEL_LABEL = "webservice.maplayer"
 MAP_CATEGORY_MODEL_LABEL = "webservice.mapcategory"
 TABLE_TO_TABLE_MODEL_LABEL = "table.tabletotable"
 LAYER_TO_TABLE_MODEL_LABEL = "table.layertotable"
+ORDERING_CHANGE_LABEL = "Volgorde van kaartlagen aangepast"
 
 
 @dataclass
@@ -120,8 +121,12 @@ def get_audit_event_group(audit_event: AuditEvent) -> AuditEventGroup:
 def update_audit_event_group(group: AuditEventGroup, audit_event: AuditEvent) -> None:
     """Merge an event, giving deletion of the grouped object priority."""
     group.event_date = max(group.event_date, audit_event.event_date)
-    group.details = "\n\n".join(filter(None, [group.details, audit_event.details]))
-    group.changes = [*group.changes, *audit_event.changes]
+    if audit_event.details != ORDERING_CHANGE_LABEL or ORDERING_CHANGE_LABEL not in group.details.split("\n\n"):
+        group.details = "\n\n".join(filter(None, [group.details, audit_event.details]))
+    for change in audit_event.changes:
+        if change == {"field": ORDERING_CHANGE_LABEL} and change in group.changes:
+            continue
+        group.changes = [*group.changes, change]
     group.action_id = get_group_action_id(group.action_id, audit_event.action_id)
 
     # A relationship event is grouped under its parent object, so its source
@@ -290,6 +295,8 @@ def get_map_layer_audit_content(
     changes = get_changes(history_record)
     if not changes:
         return None
+    if len(changes) == 1 and changes[0].field_name == "ordering":
+        return ORDERING_CHANGE_LABEL, [{"field": ORDERING_CHANGE_LABEL}]
 
     formatted_changes = "\n".join(format_map_layer_change(change, history_record) for change in changes)
     return (
@@ -317,6 +324,8 @@ def get_map_category_audit_content(
     changes = get_changes(history_record)
     if not changes:
         return None
+    if len(changes) == 1 and changes[0].field_name == "ordering":
+        return ORDERING_CHANGE_LABEL, [{"field": ORDERING_CHANGE_LABEL}]
 
     formatted_changes = "\n".join(format_map_category_change(change) for change in changes)
     return (
@@ -480,7 +489,7 @@ def format_map_layer_change(change: AuditChange, history_record: HistoricalChang
         new_category = get_map_category_label(change.new_value, history_record.history_date)
         return f"Categorie\n{old_category} → {new_category}"
     if change.field_name == "ordering":
-        return f"Positie\n{get_display_value(change.old_value)} → {get_display_value(change.new_value)}"
+        return ORDERING_CHANGE_LABEL
     return format_change(change)
 
 
@@ -495,27 +504,21 @@ def get_map_layer_change_detail(
             "new_value": get_map_category_label(change.new_value, history_record.history_date),
         }
     if change.field_name == "ordering":
-        return get_change_detail(
-            AuditChange("ordering", "Positie", change.old_value, change.new_value),
-            layer_name,
-        )
+        return {"field": ORDERING_CHANGE_LABEL}
     return get_change_detail(change, layer_name)
 
 
 def format_map_category_change(change: AuditChange) -> str:
-    """Use the user-facing position label for map-category ordering changes."""
+    """Show a clear label when a map category moves."""
     if change.field_name == "ordering":
-        return f"Positie\n{get_display_value(change.old_value)} → {get_display_value(change.new_value)}"
+        return ORDERING_CHANGE_LABEL
     return format_change(change)
 
 
 def get_map_category_change_detail(change: AuditChange, category_name: str) -> dict[str, str]:
-    """Build a structured map-category change with its friendly position label."""
+    """Show a clear label for a map category change."""
     if change.field_name == "ordering":
-        return get_change_detail(
-            AuditChange("ordering", "Positie", change.old_value, change.new_value),
-            category_name,
-        )
+        return {"field": ORDERING_CHANGE_LABEL}
     return get_change_detail(change, category_name)
 
 
