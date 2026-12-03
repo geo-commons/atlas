@@ -22,7 +22,7 @@ AUDITED_MODELS = (
 
 
 def populate_audit_history(apps, schema_editor):
-    """Create an initial history record for existing auditable objects."""
+    """Add history for data already in the database before demo data is loaded."""
     call_command("populate_history", *AUDITED_MODELS, verbosity=0)
 
 
