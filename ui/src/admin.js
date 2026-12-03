@@ -196,17 +196,17 @@ const routes = [
   {
     path: "/logs",
     component: LogList,
-    meta: { title: "Logs", menu: true },
+    meta: { title: "Verzoeklogs", menu: true },
   },
   {
     path: "/audit-logs",
     component: AuditLogList,
-    meta: { title: "Beheerlogs", menu: true },
+    meta: { title: "Wijzigingsgeschiedenis", menu: true },
   },
   {
     path: "/logs/update/:id",
     component: LogView,
-    meta: { title: "Log Bewerken", menu: true, breadcrumb: { viewers: { title: "Logs" } } },
+    meta: { title: "Verzoeklog", menu: true, breadcrumb: { viewers: { title: "Verzoeklogs" } } },
   },
   {
     path: "/authorizations",

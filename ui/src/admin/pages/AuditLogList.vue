@@ -54,8 +54,8 @@ onMounted(getUniqueFields);
 <template>
   <AdminListView
     :loading="false"
-    singular-name="Beheerlog"
-    plural-name="Beheerlogs"
+    singular-name="Wijziging"
+    plural-name="Wijzigingsgeschiedenis"
     api-name="audit-logs"
     :enable-create-object="false"
     :enable-delete="false"

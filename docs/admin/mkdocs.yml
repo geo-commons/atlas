@@ -54,7 +54,7 @@ nav:
   - "Gebruikersbeheer": "gebruikers.md"
   - "Groepen": "groepen.md"
   - "Autorisaties": "autorisaties.md"
-  - "logs": "logs.md"
+  - "Verzoeklogs": "logs.md"
   - "Tabellen (old)": "tabellen_(old).md"
   - "Tabellen": "tabellen.md"
   - "Beveiliging": "layer_security.md"

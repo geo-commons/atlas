@@ -70,7 +70,7 @@ watch(
 </script>
 
 <template>
-  <Button ref="historyButton" label="Historie" icon="pi pi-history" outlined type="button" @click="openHistory" />
+  <Button ref="historyButton" label="Geschiedenis" icon="pi pi-history" outlined type="button" @click="openHistory" />
 
   <Drawer
     v-model:visible="isOpen"
@@ -79,7 +79,7 @@ watch(
     :style="{ width: '480px' }"
     @after-hide="restoreFocus"
   >
-    <p v-if="isLoading && !entries.length">Historie laden…</p>
+    <p v-if="isLoading && !entries.length">Geschiedenis laden…</p>
     <p v-else-if="!entries.length">Er zijn nog geen wijzigingen geregistreerd.</p>
     <Accordion v-else v-model:value="openEntryIds" multiple>
       <AuditHistoryEntry v-for="entry in entries" :key="entry.id" :entry="entry" />

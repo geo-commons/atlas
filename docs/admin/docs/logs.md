@@ -1,1 +1,1 @@
-Binnen Logs kan bekeken worden wie wat heeft opgevraagd binnen Atlas.
+Bij Verzoeklogs zie je wie wat heeft opgevraagd binnen Atlas. Wijzigingen aan beheerobjecten staan in Wijzigingsgeschiedenis.
