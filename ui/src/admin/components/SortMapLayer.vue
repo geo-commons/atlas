@@ -19,7 +19,7 @@ interface LayerRowProps {
   layer: MapLayerRowItem;
   index: number;
   group: string;
-  categoryId: CategoryId;
+  categoryId?: CategoryId;
   parentCategoryId?: CategoryId;
   showDragHandle: boolean;
 }
@@ -32,12 +32,18 @@ const handleRef = ref<HTMLElement | null>(null);
 const sortableId = computed(() => `${props.group}-${props.layer.id}`);
 const sortableIndex = computed(() => props.index);
 const sortableGroup = computed(() => props.group);
-const sortableType = computed(() => `layer:${props.categoryId}`);
-const sortableData = computed(() => ({
-  type: props.parentCategoryId === undefined ? "category-layer" : "subcategory-layer",
-  categoryId: props.categoryId,
-  parentCategoryId: props.parentCategoryId,
-}));
+const sortableType = computed(() => (props.categoryId === undefined ? "base-layer" : `layer:${props.categoryId}`));
+const sortableData = computed(() => {
+  if (props.categoryId === undefined) {
+    return { type: "base-layer" };
+  }
+
+  return {
+    type: props.parentCategoryId === undefined ? "category-layer" : "subcategory-layer",
+    categoryId: props.categoryId,
+    parentCategoryId: props.parentCategoryId,
+  };
+});
 
 const { isDragging, isDropTarget } = useSortable({
   id: sortableId,
