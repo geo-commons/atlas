@@ -29,9 +29,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { FileUploadSelectEvent } from "primevue/fileupload";
+import type { FileUploadSelectEvent } from "openvue/fileupload";
 import { ALLOWED_TYPES, MAX_FILE_SIZE } from "@/constants/file-upload";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 
 const props = defineProps<{
   initialThumbnail?: string | null;

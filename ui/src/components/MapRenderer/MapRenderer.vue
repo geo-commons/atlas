@@ -428,7 +428,7 @@ import { transform } from "ol/proj";
 import TileWMS from "ol/source/TileWMS";
 import View from "ol/View";
 import { mapStores } from "pinia";
-import { useConfirm } from "primevue";
+import { useConfirm } from "openvue";
 import FilterListIcon from "../../assets/icons/filter-list-icon.svg";
 import ListIcon from "../../assets/icons/list-icon.svg";
 import MapIcon from "../../assets/icons/map-icon.svg";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Properties
-import { PageState } from "primevue/paginator";
+import { PageState } from "openvue/paginator";
 
 type AdminListViewPaginatorProps = {
   totalResults: number;

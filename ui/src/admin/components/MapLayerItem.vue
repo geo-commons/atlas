@@ -29,10 +29,10 @@
 import { ILayer } from "@/types/layer";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import Menu from "primevue/menu";
+import Menu from "openvue/menu";
 import ViewIcon from "@/assets/icons/view-icon.svg";
 
-import type { MenuItem } from "primevue/menuitem";
+import type { MenuItem } from "openvue/menuitem";
 
 type MapLayerItemLayer = Omit<ILayer, "id"> & { id: number | string; internal_id?: number | string };
 

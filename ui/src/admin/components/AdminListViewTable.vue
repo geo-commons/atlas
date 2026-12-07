@@ -9,7 +9,7 @@ import { PaginationRef } from "@/admin/components/AdminListViewPaginator.vue";
 import AdminListViewTableValue from "@/admin/components/AdminListViewTableValue.vue";
 import AuditLogEntryDetails from "@/admin/components/AuditLogEntryDetails.vue";
 import { getAuditActionIndicator } from "@/admin/utils/audit-event";
-import Tag from "primevue/tag";
+import Tag from "openvue/tag";
 
 // Properties
 export type TableHeader = {

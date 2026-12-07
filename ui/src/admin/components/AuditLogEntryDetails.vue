@@ -2,9 +2,9 @@
 import AuditHistoryEntry from "@/admin/components/AuditHistoryEntry.vue";
 import type { IAuditLogEntry } from "@/admin/types/audit-log";
 import { computed, ref } from "vue";
-import Accordion from "primevue/accordion";
-import Button from "primevue/button";
-import Drawer from "primevue/drawer";
+import Accordion from "openvue/accordion";
+import Button from "openvue/button";
+import Drawer from "openvue/drawer";
 
 const props = defineProps<{ entry: IAuditLogEntry }>();
 const isOpen = ref(false);

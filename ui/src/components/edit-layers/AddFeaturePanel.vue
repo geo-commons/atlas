@@ -58,7 +58,7 @@ import { IUser } from "@/types/user";
 import { defineRule } from "vee-validate";
 import { required } from "@vee-validate/rules";
 import Feature from "ol/Feature";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 import LayerCrudForm from "@/components/edit-layers/LayerCrudForm.vue";
 import ErrorAccordion from "@/components/ErrorAccordion.vue";
 

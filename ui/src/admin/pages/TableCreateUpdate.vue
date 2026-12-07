@@ -22,7 +22,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminFormSections from "@/admin/components/AdminFormSections.vue";
 import Spinner from "@/components/Spinner.vue";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 import { useQueryCache } from "@pinia/colada";
 import { useSourceList, useTableList } from "@/admin/queries";
 

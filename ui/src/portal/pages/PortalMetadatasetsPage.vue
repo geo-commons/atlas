@@ -81,7 +81,7 @@ import type { TopicCategoryId } from "@/types/TopicCategory";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useGlobalStore } from "@/stores";
-import type { PageState } from "primevue/paginator";
+import type { PageState } from "openvue/paginator";
 import { usePortalQueryParams } from "@/portal/composables/usePortalQueryParams";
 
 const metadatasets = ref<IMetadataset[]>([]);

@@ -43,9 +43,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import Menu from "primevue/menu";
+import Menu from "openvue/menu";
 
-import type { MenuItem } from "primevue/menuitem";
+import type { MenuItem } from "openvue/menuitem";
 
 const props = withDefaults(
   defineProps<{

@@ -1,7 +1,7 @@
 <template>
   <router-link
     :to="{ name: 'metadataset-details', params: { slug: metadataset.slug } }"
-    class="tw-flex tw-flex-col tw-w-full tw-group tw-no-underline tw-text-black tw-p-0 hover:tw-cursor-pointer focus:tw-outline-2 focus:tw-outline-primary focus:tw-outline-offset-2"
+    class="tw-flex tw-flex-col tw-w-full tw-group tw-no-underline tw-text-black tw-p-0 hover:tw-cursor-pointer focus:tw-outline-2 focus:tw-outline-[var(--p-primary-color)] focus:tw-outline-offset-2"
     type="link"
     aria-label="Bekijk metadataset"
   >

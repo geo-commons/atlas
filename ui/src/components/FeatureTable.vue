@@ -122,7 +122,7 @@ import RichValue from "@/components/RichValue.vue";
 import Spinner from "@/components/Spinner.vue";
 import { useMapStore } from "@/stores/map_store";
 import { isNull, not, within } from "ol/format/filter";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 import { getWfsTimeFilter } from "@/utils/wms-time";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { parseWfsDescribeFeatureType } from "@/utils/wfs-describe-feature-type";
