@@ -53,7 +53,6 @@
               v-for="selectedLayer in selectedBaseLayers"
               :key="selectedLayer.id"
               :layer="selectedLayer"
-              :deselect-layer="deselectLayer"
               :open-layer-settings="toggleLayerSettings"
               :is-layer-visible="isLayerVisible(selectedLayer)"
             />
