@@ -1,6 +1,6 @@
 <template>
   <div class="container __admin">
-    <h1 class="font-weight-normal">Log</h1>
+    <h1 class="font-weight-normal">Verzoeklog</h1>
     <AdminFormSections
       ref="formSections"
       :sections="sections"
@@ -77,7 +77,7 @@ export default {
           ],
         },
         log: {
-          label: "Log",
+          label: "Verzoeklog",
           questions: [
             {
               label: "Bron",

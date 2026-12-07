@@ -471,7 +471,12 @@
         </div>
       </div>
     </div>
-    <div class="config-btn-wrapper">
+    <div
+      class="config-btn-wrapper tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-flex sm:tw-flex-wrap sm:tw-items-center sm:tw-justify-end [&_.p-button]:tw-w-full sm:[&_.p-button]:tw-w-auto [&_.p-button-label]:tw-whitespace-normal"
+    >
+      <div v-if="historyModel && historyObjectId" class="sm:tw-mr-auto">
+        <AdminObjectHistory :model-label="historyModel" :object-id="historyObjectId" />
+      </div>
       <Button
         v-if="!disableCreateAndUpdate"
         text
@@ -508,6 +513,7 @@
 
 <script>
 import AdminFormInfoText from "@/admin/components/AdminFormInfoText.vue";
+import AdminObjectHistory from "@/admin/components/AdminObjectHistory.vue";
 import AdminRelationLinks from "@/admin/components/AdminRelationLinks.vue";
 import LayerField from "@/admin/components/LayerField.vue";
 import MapsField from "@/admin/components/MapsField.vue";
@@ -528,6 +534,7 @@ import RelatedTablesField from "@/admin/components/RelatedTablesField.vue";
 export default {
   name: "AdminFormSections",
   components: {
+    AdminObjectHistory,
     AdminRelationLinks,
     RelatedTablesField,
     LayerField,
@@ -563,6 +570,8 @@ export default {
     },
     objectSpecificSave: Function,
     formObject: String,
+    historyModel: String,
+    historyObjectId: [String, Number],
   },
   emits: ["update-source", "related-tables-changed", "close"],
   expose: ["sendSaveRequest", "resetForm"],
@@ -888,9 +897,6 @@ h3 {
 }
 
 .config-btn-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
   padding: 1rem 0;
   position: sticky;
   bottom: 0;
