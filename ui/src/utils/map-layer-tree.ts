@@ -81,6 +81,16 @@ export const isBaseLayerConfig = (config: IMapLayerConfig): boolean => {
   return Boolean(config.is_base);
 };
 
+/**
+ * Return a list of base layers sorted by ordering
+ */
+export const sortBaseLayers = (layers: IAdminLayer[], orderingByLayerId: Map<LayerId, number>): IAdminLayer[] => {
+  return [...layers].sort(
+    (first, second) =>
+      (orderingByLayerId.get(getTreeLayerId(first)) ?? 0) - (orderingByLayerId.get(getTreeLayerId(second)) ?? 0),
+  );
+};
+
 export const removeLayerFromCategoryTree = (
   categoryTree: ICategoryTreeNode[],
   layerId: LayerId,

@@ -87,7 +87,7 @@ import ThumbnailPanelAdmin from "@/admin/components/ThumbnailPanelAdmin.vue";
 import { useToast } from "primevue";
 import MapRenderer from "@/components/MapRenderer/MapRenderer.vue";
 import { useQueryCache } from "@pinia/colada";
-import { buildCategoryTree, flattenCategoryTreeLayers } from "@/utils/map-layer-tree";
+import { buildCategoryTree, flattenCategoryTreeLayers, sortBaseLayers } from "@/utils/map-layer-tree";
 
 export default {
   name: "MapCreateUpdate",
@@ -148,13 +148,15 @@ export default {
 
       return this.layers;
     },
+    orderingByLayerId() {
+      return new Map((this.data.layers || []).map((layer) => [layer.layer, layer.ordering]));
+    },
     configuredLayerTree() {
-      const orderingByLayerId = new Map((this.data.layers || []).map((layer) => [layer.layer, layer.ordering]));
       return buildCategoryTree(
         this.configuredLayers.filter((layer) => !layer.is_base),
         this.getCategoriesFromLayers(),
         this.data.categories || [],
-        orderingByLayerId,
+        this.orderingByLayerId,
       );
     },
     configuredRenderLayers() {
@@ -259,7 +261,8 @@ export default {
       return selectedLayers.map(this.getConfiguredLayer).filter(Boolean);
     },
     configuredBaseLayers() {
-      return this.configuredLegacyLayers(this.data.layers || []).filter((layer) => layer.is_base);
+      const baseLayers = this.configuredLegacyLayers(this.data.layers || []).filter((layer) => layer.is_base);
+      return sortBaseLayers(baseLayers, this.orderingByLayerId);
     },
     getCategoriesFromLayers() {
       const categoriesById = new Map();
