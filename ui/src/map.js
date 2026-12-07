@@ -13,7 +13,7 @@ import { createPinia } from "pinia";
 import PrimeVue from "primevue/config";
 import { ConfirmationService, ToastService } from "primevue";
 import { AtlasPreset } from "@/utils/theme-preset";
-import { buildCategoryTree, flattenCategoryTreeLayers } from "@/utils/map-layer-tree";
+import { buildCategoryTree, flattenCategoryTreeLayers, sortBaseLayers } from "@/utils/map-layer-tree";
 
 const getCategoriesFromLayers = (layers) => {
   const categoriesById = new Map();
@@ -116,7 +116,11 @@ document.addEventListener("DOMContentLoaded", () => {
     data.map.categories || [],
     layerOrdering,
   );
-  layers = [...layers.filter((layer) => layer?.is_base), ...flattenCategoryTreeLayers(layerTree)];
+  const baseLayers = sortBaseLayers(
+    layers.filter((layer) => layer?.is_base),
+    layerOrdering,
+  );
+  layers = [...baseLayers, ...flattenCategoryTreeLayers(layerTree)];
 
   const initialState = {
     isEmbed: settings.is_embed,

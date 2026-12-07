@@ -21,17 +21,42 @@
         <div class="tw-py-4 tw-flex tw-flex-col tw-gap-4">
           <label class="tw-font-bold">Geselecteerde basislagen</label>
           <Message v-if="hasMultipleBaseLayersVisible" severity="error"
-            >Let op: er zijn twee basis lagen die standaard zichtbaar zijn.</Message
+            >Let op: er zijn meerdere basislagen die standaard zichtbaar zijn.</Message
           >
+          <Message v-if="hasNoBaseLayers" severity="info">
+            Er zijn nog geen basislagen geconfigureerd. Bewerk de instellingen van een geselecteerde laag om deze als
+            basislaag in te stellen.
+          </Message>
         </div>
         <div class="tw-flex tw-flex-col tw-gap-2">
-          <MapLayerItem
-            v-for="selectedLayer in selectedBaseLayers"
-            :key="selectedLayer.id"
-            :layer="selectedLayer"
-            :open-layer-settings="toggleLayerSettings"
-            :is-layer-visible="isLayerVisible(selectedLayer)"
-          />
+          <DragDropProvider v-if="isChangingOrder" @drag-end="handleDragEnd">
+            <SortMapLayer
+              v-for="(selectedLayer, layerIndex) in selectedBaseLayers"
+              :key="selectedLayer.id"
+              :layer="selectedLayer"
+              :index="layerIndex"
+              group="base-layers"
+              :show-drag-handle="selectedBaseLayers.length > 1"
+            >
+              <div class="tw-flex-1">
+                <MapLayerItem
+                  :layer="selectedLayer"
+                  :open-layer-settings="toggleLayerSettings"
+                  :is-layer-visible="isLayerVisible(selectedLayer)"
+                  :is-changing-order="isChangingOrder"
+                />
+              </div>
+            </SortMapLayer>
+          </DragDropProvider>
+          <template v-else>
+            <MapLayerItem
+              v-for="selectedLayer in selectedBaseLayers"
+              :key="selectedLayer.id"
+              :layer="selectedLayer"
+              :open-layer-settings="toggleLayerSettings"
+              :is-layer-visible="isLayerVisible(selectedLayer)"
+            />
+          </template>
         </div>
 
         <div class="tw-py-4 tw-flex tw-flex-row tw-items-center tw-justify-between tw-gap-2">
@@ -276,6 +301,7 @@ import {
   matchesLayerSearch,
   removeBaseLayersFromCategoryTree,
   removeLayerFromCategoryTree,
+  sortBaseLayers,
 } from "@/utils/map-layer-tree";
 import SortMapLayer from "./SortMapLayer.vue";
 import SortMapCategory from "./SortMapCategory.vue";
@@ -288,7 +314,7 @@ interface IMapLayersState extends IMapLayersData {
 }
 
 interface ISortableItemData {
-  type: "category" | "subcategory" | "category-layer" | "subcategory-layer";
+  type: "base-layer" | "category" | "subcategory" | "category-layer" | "subcategory-layer";
   categoryId?: CategoryId;
   parentCategoryId?: CategoryId;
 }
@@ -355,12 +381,11 @@ const selectedLayerIds = computed(() => {
 });
 
 const selectedBaseLayers = computed(() => {
-  return selectedMapLayerConfigs.value
+  const baseLayers = selectedMapLayerConfigs.value
+    .filter(isBaseLayerConfig)
     .map((config) => layerById.value.get(config.layer))
-    .filter(
-      (layerData, index): layerData is IAdminLayer =>
-        Boolean(layerData) && isBaseLayerConfig(selectedMapLayerConfigs.value[index]),
-    );
+    .filter((layer): layer is IAdminLayer => layer !== undefined);
+  return sortBaseLayers(baseLayers, getOrderingByLayerId());
 });
 
 const hasMultipleBaseLayersVisible = computed(() => {
@@ -373,6 +398,10 @@ const hasMultipleBaseLayersVisible = computed(() => {
       return false;
     }).length > 1
   );
+});
+
+const hasNoBaseLayers = computed(() => {
+  return selectedMapLayerConfigs.value.filter((layerConfig) => layerConfig.is_base).length === 0;
 });
 
 onMounted(async () => {
@@ -656,6 +685,17 @@ const subcategoryGroupForCategory = (categoryId: CategoryId): string => {
   return `map-subcategories-${categoryId}`;
 };
 
+const reorderBaseLayers = (fromIndex: number, toIndex: number): void => {
+  const baseLayers = reorderItems(selectedBaseLayers.value, fromIndex, toIndex);
+  const orderingByLayerId = new Map(baseLayers.map((layer, index) => [layer.id, index]));
+
+  selectedMapLayerConfigs.value = selectedMapLayerConfigs.value.map((config) => {
+    const ordering = orderingByLayerId.get(config.layer);
+    return ordering === undefined ? config : { ...config, ordering };
+  });
+  emit("update-layer-config", { layers: selectedMapLayerConfigs.value, categories: data.value.categories || [] });
+};
+
 const reorderCategories = (fromIndex: number, toIndex: number): void => {
   selectedCategoryTree.value = reorderItems(selectedCategoryTree.value, fromIndex, toIndex);
   emitLayerConfig(normalizeEditableTree(selectedCategoryTree.value));
@@ -724,6 +764,7 @@ const getSortableData = (data: unknown): ISortableItemData | null => {
 
   const sortableData = data as Partial<ISortableItemData>;
   if (
+    sortableData.type !== "base-layer" &&
     sortableData.type !== "category" &&
     sortableData.type !== "subcategory" &&
     sortableData.type !== "category-layer" &&
@@ -748,6 +789,11 @@ const handleDragEnd = (event: DragEndEvent): void => {
 
   const sortableData = getSortableData(event.operation.source.data);
   if (!sortableData) {
+    return;
+  }
+
+  if (sortableData.type === "base-layer") {
+    reorderBaseLayers(initialIndex, index);
     return;
   }
 
