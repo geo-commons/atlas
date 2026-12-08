@@ -3,7 +3,7 @@ name = "Atlas"
 version = "3.62.1"
 requires-python = "==3.14.10"
 dependencies = [
-    "coverage==7.17.5",
+    "coverage==7.18.0",
     "django-constance==4.5.0",
     "django-debug-toolbar==8.0.0",
     "django-extensions==4.1",
