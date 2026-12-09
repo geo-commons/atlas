@@ -9,8 +9,9 @@
     <template #search>
       <div class="info-panel-header">
         <div class="search-query">
-          <h1 v-if="showAddressInPointInfoPanel && searchQuery.title">{{ searchQuery.title }}</h1>
-          <div class="coordinate-wrapper">
+          <h1 v-if="is3d">Objectinformatie</h1>
+          <h1 v-else-if="showAddressInPointInfoPanel && searchQuery.title">{{ searchQuery.title }}</h1>
+          <div v-if="!is3d" class="coordinate-wrapper">
             <h1 v-if="!showAddressInPointInfoPanel || !searchQuery.title">{{ searchQuery.coordinates }}</h1>
             <h4 v-else>{{ searchQuery.coordinates }}</h4>
             <tippy
@@ -68,7 +69,7 @@
     <template #default>
       <div>
         <RelatedTableDetails
-          v-if="selectedRelatedTableAttributes"
+          v-if="!is3d && selectedRelatedTableAttributes"
           :selected-related-table-attributes="selectedRelatedTableAttributes"
           :position="position"
           @back="back"
@@ -77,10 +78,11 @@
         />
         <FeatureInfo
           v-for="visibleLayer in visibleLayers"
-          v-show="!selectedFeatureDetails && !selectedRelatedTableAttributes"
+          v-show="is3d || (!selectedFeatureDetails && !selectedRelatedTableAttributes)"
           :key="visibleLayer.id"
           :is-open="true"
           :layer="visibleLayer"
+          :tileset-properties="globeFeature?.properties"
           :map-id="mapId"
           :position="position"
           :config="config"
@@ -124,13 +126,22 @@ export default {
     features: Object,
     layers: Array,
     showPanel: Boolean,
+    is3d: Boolean,
+    globeFeature: Object,
     mapId: String,
     selectedFeatures: {
       type: Array,
       default: () => [],
     },
   },
-  emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
+  emits: [
+    "expanded-info-panel",
+    "set-position",
+    "on-fit",
+    "show-feature-on-map",
+    "select-feature",
+    "close-globe-feature",
+  ],
   data() {
     return {
       resetSidePanel: null,
@@ -144,6 +155,10 @@ export default {
   computed: {
     ...mapStores(useGlobalStore),
     visibleLayers() {
+      if (this.is3d) {
+        return this.globeFeature ? [this.globeFeature.layer] : [];
+      }
+
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
     },
     showAddressInPointInfoPanel() {
@@ -172,6 +187,11 @@ export default {
   },
   methods: {
     closeInfoPanel() {
+      if (this.is3d) {
+        this.$emit("close-globe-feature");
+        return;
+      }
+
       this.searchQuery = "";
       this.resetSidePanel = false;
       this.selectedFeatureDetails = null;
@@ -187,6 +207,10 @@ export default {
       this.$emit("set-position", value);
     },
     toggleSidePanelSize(value) {
+      if (this.is3d) {
+        return;
+      }
+
       this.resetSidePanel = value;
       this.$emit("expanded-info-panel", value);
     },

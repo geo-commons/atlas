@@ -1,8 +1,11 @@
 <template>
-  <ExpandButton v-if="features.length > 0 || html" :title="featureInfoTitle" :is-open="isOpen" class="feature">
+  <ExpandButton v-if="displayedFeatures.length > 0 || html" :title="featureInfoTitle" :is-open="isOpen" class="feature">
     <div v-if="html" class="html" v-html="html" />
-    <div v-for="feature in features" :key="feature.id" class="border-bottom">
+    <div v-for="feature in displayedFeatures" :key="feature.id" class="border-bottom">
       <div class="feature-select">
+        <p v-if="tilesetProperties && filterProperties(feature.properties).length === 0" class="tw-px-5">
+          Voor dit object zijn geen eigenschappen beschikbaar.
+        </p>
         <table-list>
           <table>
             <tbody>
@@ -12,7 +15,7 @@
                   <RichValue :data-key="property" :data-value="feature.properties[property]" />
                 </td>
               </tr>
-              <tr v-for="property in Object.keys(layer.templated_properties)" :key="property">
+              <tr v-for="property in tilesetProperties ? [] : Object.keys(layer.templated_properties)" :key="property">
                 <td>
                   {{ formatProperty(property) }}
                 </td>
@@ -28,7 +31,7 @@
         </table-list>
       </div>
 
-      <div class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
+      <div v-if="!tilesetProperties" class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
         <Button
           v-if="!shouldHideSelectButton(feature)"
           v-tippy
@@ -86,7 +89,7 @@
         </Button>
       </div>
 
-      <div v-for="(linkedData, key) in layer.linked_data" :key="key">
+      <div v-for="(linkedData, key) in tilesetProperties ? [] : layer.linked_data" :key="key">
         <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData" class="linked-data">
           <LinkedDataTable
             :linked-data="linkedData"
@@ -98,7 +101,7 @@
         </div>
       </div>
 
-      <div v-for="(template, key) in layer.templates" :key="key">
+      <div v-for="(template, key) in tilesetProperties ? [] : layer.templates" :key="key">
         <FeatureInfoTemplate
           v-if="showTemplatesAndLinkedData"
           :layer="layer"
@@ -108,7 +111,12 @@
         />
       </div>
 
-      <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple class="tw-ml-2">
+      <Accordion
+        v-if="!tilesetProperties && layer.related_tables.length > 0 && showNewTables"
+        :value="[0]"
+        multiple
+        class="tw-ml-2"
+      >
         <RelatedTableAccordionPanel
           v-for="(relatedTable, key) in layer.related_tables"
           :key="key"
@@ -180,6 +188,7 @@ export default {
   },
   props: {
     layer: Object,
+    tilesetProperties: Object,
     mapId: String,
     position: Object,
     config: Object,
@@ -211,9 +220,12 @@ export default {
     ...mapStores(useEditLayerStore),
     ...mapStores(useGlobalStore),
     ...mapState(useGlobalStore, ["user"]),
+    displayedFeatures() {
+      return this.tilesetProperties ? [{ id: this.layer.id, properties: this.tilesetProperties }] : this.features;
+    },
     featureInfoTitle() {
-      if (this.features.length > 1) {
-        return `${this.layer.title} (${this.features.length})`;
+      if (this.displayedFeatures.length > 1) {
+        return `${this.layer.title} (${this.displayedFeatures.length})`;
       }
 
       return this.layer.title;
@@ -265,6 +277,10 @@ export default {
         });
     },
     fetchFeatures() {
+      if (this.tilesetProperties) {
+        return;
+      }
+
       this.onSelectRelatedTableObject(null);
 
       if (this.layer.source_type === ELayerTypes.WMS || this.layer.source_type === ELayerTypes.WMS_WFS) {
@@ -430,7 +446,7 @@ export default {
       this.globalStore.setPosition(value);
     },
     filterProperties(fetchedProperties) {
-      if (this.layer.display_properties.length > 0) {
+      if (this.layer.display_properties?.length) {
         return this.layer.display_properties.filter((p) => Object.keys(fetchedProperties).includes(p));
       }
 

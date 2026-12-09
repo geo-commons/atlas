@@ -1,3 +1,5 @@
+import type { ILayer } from "@/types/layer";
+
 export enum EditLayerMode {
   ADD = "ADD",
   EDIT = "EDIT",
@@ -9,6 +11,11 @@ export interface IGlobeView {
   center: [number, number];
   /** Ground distance in metres per CSS pixel at the centre of the view. */
   resolution: number;
+}
+
+export interface IGlobeFeature {
+  layer: ILayer;
+  properties: Record<string, string | number | boolean>;
 }
 
 /**

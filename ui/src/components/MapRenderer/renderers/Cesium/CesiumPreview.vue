@@ -10,15 +10,27 @@
 </template>
 
 <script setup lang="ts">
-import type { CesiumWidget, ImageryLayer, TerrainProvider } from "cesium";
+import type {
+  Cartesian3 as CartesianPosition,
+  Cesium3DTileset,
+  CesiumWidget,
+  ImageryLayer,
+  ScreenSpaceEventHandler,
+  TerrainProvider,
+} from "cesium";
 import type { ILayer } from "@/types/layer";
-import type { IGlobeView } from "@/types/map";
+import type { IGlobeFeature, IGlobeView } from "@/types/map";
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { createImageryProvider } from "./imagery";
 
 const terrainUrl =
   "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/digitaalterreinmodel/quantized-mesh/";
-const props = defineProps<{ layers: ILayer[]; baseLayer?: ILayer | null; initialView: IGlobeView }>();
+const props = defineProps<{
+  layers: ILayer[];
+  baseLayer?: ILayer | null;
+  initialView: IGlobeView;
+}>();
+const emit = defineEmits<{ "select-feature": [feature: IGlobeFeature | null] }>();
 const container = ref<HTMLDivElement | null>(null);
 const loading = ref(true);
 const message = ref("");
@@ -27,6 +39,11 @@ const terrainMessage = ref("");
 const widget = shallowRef<CesiumWidget>();
 let baseImageryLayer: ImageryLayer | undefined;
 let readPosition: (() => IGlobeView | undefined) | undefined;
+let moveToDestination: ((destination: IGlobeView) => Promise<void>) | undefined;
+let clearLocationMarker: (() => void) | undefined;
+let changeZoom: ((levels: number) => void) | undefined;
+let clearHighlight: (() => void) | undefined;
+let pendingDestination: IGlobeView | null = null;
 
 watch([widget, () => props.baseLayer], async ([activeWidget, layer], _, onCleanup) => {
   if (!activeWidget || activeWidget.isDestroyed()) {
@@ -71,7 +88,19 @@ watch([widget, () => props.baseLayer], async ([activeWidget, layer], _, onCleanu
   }
 });
 
-defineExpose({ getPosition: () => readPosition?.() });
+defineExpose({
+  getPosition: () => readPosition?.(),
+  zoomBy: (levels: number) => changeZoom?.(levels),
+  clearSelection: () => clearHighlight?.(),
+  goTo: (destination: IGlobeView) => {
+    pendingDestination = destination;
+    void moveToDestination?.(destination);
+  },
+  clearLocation: () => {
+    pendingDestination = null;
+    clearLocationMarker?.();
+  },
+});
 
 onMounted(async () => {
   try {
@@ -82,6 +111,7 @@ onMounted(async () => {
       Cartesian2,
       Cartesian3,
       Cartographic,
+      Cesium3DTileFeature,
       Cesium3DTileset,
       CesiumTerrainProvider,
       CesiumWidget,
@@ -89,6 +119,9 @@ onMounted(async () => {
       HeadingPitchRange,
       Math: CesiumMath,
       Matrix4,
+      PointPrimitiveCollection,
+      PostProcessStageLibrary,
+      ScreenSpaceEventType,
       sampleTerrainMostDetailed,
     } = await import("cesium");
 
@@ -128,21 +161,31 @@ onMounted(async () => {
     });
 
     activeWidget.resize();
-    const { camera, canvas } = activeWidget;
+    const { camera, canvas, scene } = activeWidget;
     const pixelSize = (distance: number) =>
       camera.frustum.getPixelDimensions(canvas.clientWidth, canvas.clientHeight, distance, 1, new Cartesian2()).y;
 
-    camera.lookAt(
-      Cartesian3.fromRadians(center.longitude, center.latitude, center.height ?? 0),
-      new HeadingPitchRange(0, -Math.PI / 4, props.initialView.resolution / pixelSize(1)),
-    );
-    camera.lookAtTransform(Matrix4.IDENTITY);
+    const positionCamera = (target: CartesianPosition, resolution: number, heading: number, pitch: number) => {
+      camera.lookAt(target, new HeadingPitchRange(heading, pitch, resolution / pixelSize(1)));
+      camera.lookAtTransform(Matrix4.IDENTITY);
+      scene.requestRender();
+    };
 
-    readPosition = () => {
+    positionCamera(
+      Cartesian3.fromRadians(center.longitude, center.latitude, center.height ?? 0),
+      props.initialView.resolution,
+      0,
+      -Math.PI / 4,
+    );
+
+    const getViewTarget = () => {
       const screenCenter = new Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2);
       const ray = camera.getPickRay(screenCenter);
-      const terrainPoint = ray && activeWidget.scene.globe.pick(ray, activeWidget.scene);
-      const target = terrainPoint ?? camera.pickEllipsoid(screenCenter);
+      return (ray && scene.globe.pick(ray, scene)) ?? camera.pickEllipsoid(screenCenter);
+    };
+
+    readPosition = () => {
+      const target = getViewTarget();
       if (!target) {
         return;
       }
@@ -154,8 +197,109 @@ onMounted(async () => {
       };
     };
 
+    changeZoom = (levels) => {
+      const target = getViewTarget();
+      if (!target) {
+        return;
+      }
+
+      const distance = Cartesian3.distance(camera.positionWC, target);
+      const { minimumZoomDistance, maximumZoomDistance } = scene.screenSpaceCameraController;
+      const nextDistance = CesiumMath.clamp(distance / 2 ** levels, minimumZoomDistance, maximumZoomDistance);
+      camera.zoomIn(distance - nextDistance);
+      scene.requestRender();
+    };
+
+    const locationMarker = scene.primitives.add(new PointPrimitiveCollection()).add({
+      show: false,
+      pixelSize: 13,
+      color: Color.fromCssColorString("#0066ff"),
+      outlineColor: Color.WHITE,
+      outlineWidth: 3,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    });
+
+    clearLocationMarker = () => {
+      locationMarker.show = false;
+      scene.requestRender();
+    };
+
+    moveToDestination = async (destination) => {
+      const point = Cartographic.fromDegrees(...destination.center);
+      if (terrainProvider) {
+        try {
+          await sampleTerrainMostDetailed(terrainProvider, [point]);
+        } catch (error) {
+          console.error("Could not sample terrain at the destination", error);
+        }
+      }
+
+      if (activeWidget.isDestroyed() || pendingDestination !== destination) {
+        return;
+      }
+
+      const target = Cartesian3.fromRadians(point.longitude, point.latitude, point.height ?? 0);
+      locationMarker.position = target;
+      locationMarker.show = true;
+      positionCamera(target, destination.resolution, camera.heading, -Math.PI / 4);
+    };
+
+    if (pendingDestination) {
+      void moveToDestination(pendingDestination);
+    }
+
+    const layersByTileset = new Map<Cesium3DTileset, ILayer>();
+    const edge = PostProcessStageLibrary.isSilhouetteSupported(scene)
+      ? PostProcessStageLibrary.createEdgeDetectionStage()
+      : undefined;
+    const silhouette = edge && scene.postProcessStages.add(PostProcessStageLibrary.createSilhouetteStage([edge]));
+    if (silhouette) {
+      edge.uniforms.color = Color.fromCssColorString("#0066ff");
+      silhouette.enabled = false;
+    }
+
+    clearHighlight = () => {
+      if (silhouette) {
+        edge.selected = [];
+        silhouette.enabled = false;
+        scene.requestRender();
+      }
+    };
+
+    const selectFeature = ({ position }: ScreenSpaceEventHandler.PositionedEvent) => {
+      const feature: unknown = scene.pick(position);
+      const layer = feature instanceof Cesium3DTileFeature ? layersByTileset.get(feature.tileset) : undefined;
+      if (!(feature instanceof Cesium3DTileFeature) || !layer?.is_selectable || !layer.show_in_detail_panel) {
+        clearHighlight?.();
+        emit("select-feature", null);
+        return;
+      }
+
+      const properties = Object.fromEntries(
+        feature.getPropertyIds().flatMap((name): [string, string | number | boolean][] => {
+          const value: unknown = feature.getProperty(name);
+          if (value == null) {
+            return [];
+          }
+
+          return [[name, typeof value === "number" || typeof value === "boolean" ? value : String(value)]];
+        }),
+      );
+
+      if (silhouette && !layer.disable_highlighted_style) {
+        edge.selected = [feature];
+        silhouette.enabled = true;
+        scene.requestRender();
+      } else {
+        clearHighlight?.();
+      }
+      emit("select-feature", { layer, properties });
+    };
+    activeWidget.screenSpaceEventHandler.setInputAction(selectFeature, ScreenSpaceEventType.LEFT_CLICK);
+
     await Promise.all(
-      props.layers.map(async ({ url, title }) => {
+      props.layers.map(async (layer) => {
+        const { url, title } = layer;
         try {
           const tileset = await Cesium3DTileset.fromUrl(url);
           if (activeWidget.isDestroyed()) {
@@ -167,8 +311,9 @@ onMounted(async () => {
             console.error("Could not load a 3D tile", error);
             message.value ||= `Een deel van ${title} kon niet worden geladen.`;
           });
-          activeWidget.scene.primitives.add(tileset);
-          activeWidget.scene.requestRender();
+          layersByTileset.set(tileset, layer);
+          scene.primitives.add(tileset);
+          scene.requestRender();
         } catch (error) {
           if (!activeWidget.isDestroyed()) {
             console.error("Could not load the 3D Tiles layer", error);
@@ -207,9 +352,9 @@ onBeforeUnmount(() => widget.value?.destroy());
   position: absolute;
   padding: 4px 8px;
   background: var(--color-white);
-  top: var(--padding-screen);
+  bottom: calc(var(--padding-screen) + 32px);
   left: var(--padding-screen);
-  right: var(--padding-screen);
+  right: calc(var(--padding-screen) + 48px);
   width: fit-content;
   border-radius: var(--radius-normal);
 }

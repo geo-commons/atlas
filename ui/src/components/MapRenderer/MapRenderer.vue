@@ -1,11 +1,10 @@
 <template>
-  <Toast v-if="!show3DPreview" position="bottom-center" />
+  <Toast position="bottom-center" />
   <div id="map-container" class="map-frame" :class="{ portalHeader: !isEmbed && config.features.portal }">
     <div
-      v-show="!show3DPreview"
       ref="mapContainer"
       class="map-container"
-      :class="{ showInfoPanel, showDataPanel }"
+      :class="{ showInfoPanel: !show3DPreview && showInfoPanel, showDataPanel: !show3DPreview && showDataPanel }"
       :style="computedStyle"
     >
       <div class="renderer-container">
@@ -19,6 +18,7 @@
         </ConfirmPopup>
         <Splitter
           v-if="!isEmbed && (panoramaViewers.length > 0 || obliqueViewers.length > 0)"
+          v-show="!show3DPreview"
           ref="splitter"
           style="height: 100vh"
           layout="vertical"
@@ -66,6 +66,7 @@
         </Splitter>
         <OpenLayersRenderer
           v-else
+          v-show="!show3DPreview"
           ref="map"
           class="renderer in-splitter"
           :position="position"
@@ -92,9 +93,17 @@
           @on-fit="(position) => onFit(position)"
           @loading-print-to-pdf="setLoadingPrint"
         />
+        <CesiumPreview
+          v-if="show3DPreview"
+          ref="cesium"
+          :layers="visibleTilesetLayers"
+          :base-layer="mapStore.selectedBaseLayer"
+          :initial-view="globeView"
+          @select-feature="selectedGlobeFeature = $event"
+        />
       </div>
       <AboutPanel
-        v-if="!isEmbed && !showPanoramaPanel && showAbout"
+        v-if="!isEmbed && (show3DPreview || !showPanoramaPanel) && showAbout"
         :features="features"
         :about="about"
         :about-title="aboutTitle"
@@ -107,6 +116,7 @@
       />
       <ListPanel
         v-if="showList && layers.length > 0"
+        v-show="!show3DPreview"
         ref="listPanel"
         :map-id="mapId"
         :layer="getSelectedLayer(settings.listLayerId)"
@@ -119,6 +129,7 @@
       />
       <FilterPanel
         v-if="showFilters"
+        v-show="!show3DPreview"
         ref="filterPanel"
         :layer="getSelectedLayer(settings.filterLayerId)"
         :facets="settings.facets"
@@ -127,10 +138,14 @@
         @hide-panel="toggleFilters"
       />
       <PointInfoPanel
-        v-if="!showPanoramaPanel"
+        v-if="show3DPreview || !showPanoramaPanel"
         :layers="layers"
         :position="position"
-        :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
+        :show-panel="
+          show3DPreview ? !!selectedGlobeFeature : !showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels
+        "
+        :is-3d="show3DPreview"
+        :globe-feature="selectedGlobeFeature"
         :user="user"
         :config="config"
         :features="features"
@@ -141,9 +156,10 @@
         @expanded-info-panel="toggleInfoPanel"
         @select-feature="selectFeature"
         @show-feature-on-map="showFeatureOnMap"
+        @close-globe-feature="closeGlobeFeature"
       />
       <DetailPanel
-        v-if="!showPanoramaPanel && features.detail"
+        v-if="!show3DPreview && !showPanoramaPanel && features.detail"
         :show-panel="selectedFeatures.length > 0 && !editLayerStore.hideOtherPanels"
         :features="selectedFeatures"
         @features-selected="setSelectedFeatures"
@@ -154,7 +170,7 @@
         :layers="layers"
         :position="position"
         :selected-area="selectedAreaDataPanel"
-        :show-data-panel="showDataPanel"
+        :show-data-panel="!show3DPreview && showDataPanel"
         :user="user"
         :map-id="mapId"
         :full-size-window="showDataPanelFullScreen"
@@ -162,32 +178,37 @@
         @toggle-data-panel="toggleDataPanel"
         @toggle-full-side-panel="toggleDataPanelFullScreen"
       />
-      <AddFeaturePanel
-        :user="user"
-        :refresh-layer="refreshLayer"
-        @set-tool="setTool"
-        @set-selected-area="setSelectedArea"
-      />
-      <EditFeaturePanel :user="user" :refresh-layer="refreshLayer" @set-tool="setTool" />
+      <template v-if="!show3DPreview">
+        <AddFeaturePanel
+          :user="user"
+          :refresh-layer="refreshLayer"
+          @set-tool="setTool"
+          @set-selected-area="setSelectedArea"
+        />
+        <EditFeaturePanel :user="user" :refresh-layer="refreshLayer" @set-tool="setTool" />
+      </template>
 
       <CompareLayersPanel
         :map-id="mapId"
-        :show-compare-layer-panel="showCompareLayerPanel"
+        :show-compare-layer-panel="!show3DPreview && showCompareLayerPanel"
         :layers="wmsWfsAndWMTSLayers"
         @close-panel="closeCompareLayerPanel"
         @stop-compare="stopCompareLayers"
       />
       <TimeSliderPanel
         :map-id="mapId"
-        :show-time-slider-panel="mapStore.showTimeSliderPanel"
+        :show-time-slider-panel="!show3DPreview && mapStore.showTimeSliderPanel"
         :layers="layers"
         @close-panel="closeTimeSliderPanel"
         @disable-time-slider="disableTimeSlider"
       />
 
-      <div v-show="!showDataPanel || !showDataPanelFullScreen" class="ui-container">
-        <div class="top-left-panels" :class="{ 'extra-padding': showInfoPanel || showDataPanel }">
-          <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
+      <div v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen" class="ui-container">
+        <div
+          class="top-left-panels"
+          :class="{ 'extra-padding': show3DPreview ? !!selectedGlobeFeature : showInfoPanel || showDataPanel }"
+        >
+          <div v-if="!show3DPreview" class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
             <div v-if="features.datapanel && !features.searchbar" class="datapanel-btn-wrapper">
               <DataPanelButton :show-data-panel="showDataPanel" :map-id="mapId" @show-data-panel="toggleDataPanel" />
             </div>
@@ -234,17 +255,17 @@
             v-if="features.searchbar"
             :position="position"
             :layers="layers"
-            :features="features"
+            :features="show3DPreview ? { ...features, datapanel: false } : features"
             :map-id="mapId"
             :show-data-panel="showDataPanel"
-            @set-position="setPosition"
+            @set-position="(position) => navigateToPosition(position, position.marker)"
             @toggle-data-panel="toggleDataPanel"
           />
         </div>
 
         <div class="top-right-panels">
           <ToolsPanel
-            v-if="!isEmbed && !showPanoramaPanel"
+            v-if="!show3DPreview && !isEmbed && !showPanoramaPanel"
             :features="features"
             :config="config"
             :draw-features="drawFeatures"
@@ -266,14 +287,19 @@
             @set-font-size="setFontSize"
           />
           <MorePanel
-            v-if="features.morepanel && !isEmbed && !showPanoramaPanel"
+            v-if="features.morepanel && !isEmbed && (show3DPreview || !showPanoramaPanel)"
             :user="user"
+            :is-3d="show3DPreview"
             :show-disclaimer="config.show_disclaimer"
             @toggle-modal="toggleModal"
             @toggle-about="toggleAbout"
           />
         </div>
-        <div class="bottom-left-panels" :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }">
+        <div
+          v-show="!show3DPreview"
+          class="bottom-left-panels"
+          :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }"
+        >
           <LayersPanel
             v-if="features.layerlist || features.legend"
             :layers="regularLayers"
@@ -296,14 +322,14 @@
             @set-position="setPosition"
           />
         </div>
-        <div class="bottom-center-panels">
+        <div v-show="!show3DPreview" class="bottom-center-panels">
           <CompareLayersSlider :map-id="mapId" :show-compare-layer-panel="compareLayers" />
           <TimeSliderSlider :map-id="mapId" :show-time-slider="mapStore.timeSlider" />
         </div>
       </div>
 
       <transition name="fade">
-        <div v-if="modal === 'embed' || modal === 'print' || modal === 'drawing'">
+        <div v-if="!show3DPreview && (modal === 'embed' || modal === 'print' || modal === 'drawing')">
           <EmbedModal
             v-if="modal === 'embed'"
             :map-id="mapId"
@@ -329,17 +355,13 @@
       </transition>
       <AlertMessage :alert="alert" />
     </div>
-    <CesiumPreview
-      v-if="show3DPreview"
-      ref="cesium"
-      :layers="visibleTilesetLayers"
-      :base-layer="mapStore.selectedBaseLayer"
-      :initial-view="globeView"
-    />
     <div
       v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen"
       class="bottom-right-panels"
-      :class="{ 'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider) }"
+      :class="{
+        'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider),
+        'above-detail-panel': show3DPreview && selectedGlobeFeature,
+      }"
     >
       <div v-if="features.baselayer" class="bottom-right-buttons">
         <div class="ui-button-wrapper">
@@ -420,8 +442,11 @@
             </a>
           </div>
         </div>
-        <GeoLocationButton v-if="features.gps" @set-position="setPosition" />
       </template>
+      <GeoLocationButton
+        v-if="features.gps"
+        @set-position="(position) => navigateToPosition(position, position.geolocation)"
+      />
       <button
         v-if="canShow3DPreview || show3DPreview"
         ref="viewSwitchButton"
@@ -432,7 +457,7 @@
       >
         {{ show3DPreview ? "2D" : "3D" }}
       </button>
-      <ZoomPanel v-if="!show3DPreview && features.zoom" :position="position" @set-position="setPosition" />
+      <ZoomPanel v-if="features.zoom" @zoom="zoomMap" />
     </div>
   </div>
 </template>
@@ -606,6 +631,7 @@ export default {
     return {
       position: this.initialPosition,
       show3DPreview: false,
+      selectedGlobeFeature: null,
       globeView: null,
       drawFeatures: [],
       removedDrawFeatures: [],
@@ -834,6 +860,37 @@ export default {
     document.removeEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
   },
   methods: {
+    navigateToPosition(position, coordinates) {
+      if (!this.show3DPreview) {
+        this.setPosition(position);
+        return;
+      }
+
+      const cesium = this.$refs.cesium;
+      if (!coordinates) {
+        cesium?.clearLocation();
+        return;
+      }
+
+      const view = this.$refs.map?.getView() ?? new View({ projection: "EPSG:28992" });
+      this.closeGlobeFeature();
+      cesium?.goTo({
+        center: transform(coordinates, "EPSG:28992", "EPSG:4326"),
+        resolution: view.getResolutionForZoom(position.zoom),
+      });
+    },
+    zoomMap(levels) {
+      if (this.show3DPreview) {
+        this.$refs.cesium?.zoomBy(levels);
+        return;
+      }
+
+      this.setPosition({ ...this.position, zoom: this.position.zoom + levels }, true);
+    },
+    closeGlobeFeature() {
+      this.selectedGlobeFeature = null;
+      this.$refs.cesium?.clearSelection();
+    },
     toggleMapView() {
       const view = this.$refs.map?.getView() ?? new View({ projection: "EPSG:28992" });
       const previousGlobeView = this.show3DPreview ? this.$refs.cesium?.getPosition() : null;
@@ -845,6 +902,7 @@ export default {
         };
       }
 
+      this.selectedGlobeFeature = null;
       this.show3DPreview = !this.show3DPreview;
       if (previousGlobeView) {
         const resolution = view.getConstrainedResolution(previousGlobeView.resolution);
@@ -860,9 +918,7 @@ export default {
         );
       }
       this.$nextTick(() => {
-        if (!this.show3DPreview) {
-          this.setViewportHeight();
-        }
+        this.setViewportHeight();
         this.$refs.viewSwitchButton?.focus();
       });
     },
@@ -918,12 +974,17 @@ export default {
       });
     },
     setViewportHeight() {
-      const mapViewportHeight = this.$refs.map?.$el?.clientHeight;
       const fallbackContainerHeight = this.$refs.mapContainer?.clientHeight ?? window.innerHeight;
-      const resolvedHeight = Number.isFinite(mapViewportHeight) ? mapViewportHeight : fallbackContainerHeight;
+      const mapViewportHeight = this.$refs.map?.$el?.clientHeight;
+      const resolvedHeight =
+        !this.show3DPreview && Number.isFinite(mapViewportHeight) ? mapViewportHeight : fallbackContainerHeight;
       this.computedStyle["--vh"] = `${resolvedHeight / 100}px`;
     },
     async setPosition(position, animateFast = false, animate = true) {
+      if (this.show3DPreview) {
+        return;
+      }
+
       this.position = {
         ...position,
         animateFast: animateFast,
@@ -1500,6 +1561,12 @@ export default {
   right: var(--padding-screen);
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 1024px) {
+  .bottom-right-panels.above-detail-panel {
+    bottom: calc(40% + var(--padding-screen));
+  }
 }
 
 .bottom-right-panels > *:not(:last-child) {

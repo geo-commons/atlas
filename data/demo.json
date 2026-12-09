@@ -87645,9 +87645,16 @@
       "projection": "EPSG:4978",
       "created_at": "2026-12-09T13:17:00Z",
       "updated_at": "2026-12-09T13:17:00Z",
-      "is_selectable": false,
-      "show_in_detail_panel": false,
-      "is_exportable": false
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false,
+      "_popup_attributes": "identificatie\r\noorspronkelijkbouwjaar\r\nb3_bouwlagen\r\nb3_dak_type",
+      "friendly_fields": {
+        "identificatie": "BAG-identificatie",
+        "oorspronkelijkbouwjaar": "Bouwjaar",
+        "b3_bouwlagen": "Bouwlagen",
+        "b3_dak_type": "Daktype"
+      }
     }
   },
   {
