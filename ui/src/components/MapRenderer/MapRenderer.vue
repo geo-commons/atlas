@@ -1,9 +1,8 @@
 <template>
   <Toast v-if="!show3DPreview" position="bottom-center" />
-  <div class="map-frame" :class="{ portalHeader: !isEmbed && config.features.portal }">
+  <div id="map-container" class="map-frame" :class="{ portalHeader: !isEmbed && config.features.portal }">
     <div
       v-show="!show3DPreview"
-      id="map-container"
       ref="mapContainer"
       class="map-container"
       :class="{ showInfoPanel, showDataPanel }"
@@ -330,33 +329,39 @@
       </transition>
       <AlertMessage :alert="alert" />
     </div>
-    <CesiumPreview v-if="show3DPreview" :layers="visibleTilesetLayers" />
+    <CesiumPreview
+      v-if="show3DPreview"
+      ref="cesium"
+      :layers="visibleTilesetLayers"
+      :base-layer="mapStore.selectedBaseLayer"
+      :initial-view="globeView"
+    />
     <div
       v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen"
       class="bottom-right-panels"
       :class="{ 'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider) }"
     >
-      <template v-if="!show3DPreview">
-        <div v-if="features.baselayer" class="bottom-right-buttons">
-          <div class="ui-button-wrapper">
-            <button
-              v-tippy="{ placement: 'left' }"
-              class="iconbutton"
-              :class="{ isActive: showBaseLayersPanel }"
-              content="Basislagen"
-              aria-label="Toon basislagen"
-              data-testid="toggle-base-layers"
-              :aria-expanded="showBaseLayersPanel.toString()"
-              aria-controls="baseLayers"
-              @click="toggleBaseLayersPanel"
-            >
-              <MapIcon />
-            </button>
-          </div>
-          <transition name="fade">
-            <BaseLayersPanel v-if="showBaseLayersPanel" :map-id="mapId" />
-          </transition>
+      <div v-if="features.baselayer" class="bottom-right-buttons">
+        <div class="ui-button-wrapper">
+          <button
+            v-tippy="{ placement: 'left' }"
+            class="iconbutton"
+            :class="{ isActive: showBaseLayersPanel }"
+            content="Basislagen"
+            aria-label="Toon basislagen"
+            data-testid="toggle-base-layers"
+            :aria-expanded="showBaseLayersPanel.toString()"
+            aria-controls="baseLayers"
+            @click="toggleBaseLayersPanel"
+          >
+            <MapIcon />
+          </button>
         </div>
+        <transition name="fade">
+          <BaseLayersPanel v-if="showBaseLayersPanel" :map-id="mapId" />
+        </transition>
+      </div>
+      <template v-if="!show3DPreview">
         <div v-if="mapStore.visibleLayersForTimeSliderPanel.length > 0" class="bottom-right-buttons">
           <div class="ui-button-wrapper">
             <button
@@ -601,6 +606,7 @@ export default {
     return {
       position: this.initialPosition,
       show3DPreview: false,
+      globeView: null,
       drawFeatures: [],
       removedDrawFeatures: [],
       highlightedFeatures: [],
@@ -829,7 +835,30 @@ export default {
   },
   methods: {
     toggleMapView() {
+      const view = this.$refs.map?.getView() ?? new View({ projection: "EPSG:28992" });
+      const previousGlobeView = this.show3DPreview ? this.$refs.cesium?.getPosition() : null;
+
+      if (!this.show3DPreview) {
+        this.globeView = {
+          center: transform(view.getCenter() ?? this.position.center, "EPSG:28992", "EPSG:4326"),
+          resolution: view.getResolution() ?? view.getResolutionForZoom(this.position.zoom),
+        };
+      }
+
       this.show3DPreview = !this.show3DPreview;
+      if (previousGlobeView) {
+        const resolution = view.getConstrainedResolution(previousGlobeView.resolution);
+        this.setPosition(
+          {
+            ...this.position,
+            center: transform(previousGlobeView.center, "EPSG:4326", "EPSG:28992"),
+            zoom: view.getZoomForResolution(resolution),
+            source: "ol-view",
+          },
+          false,
+          false,
+        );
+      }
       this.$nextTick(() => {
         if (!this.show3DPreview) {
           this.setViewportHeight();

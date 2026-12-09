@@ -9,6 +9,7 @@ export interface ILayer {
   description?: string;
   url: string;
   source_type: ELayerTypes;
+  format?: string;
   is_visible: boolean;
   projection: string;
   can_write: boolean;
@@ -73,6 +74,7 @@ export enum ELayerTypes {
   WMS = "WMS",
   WMS_WFS = "WMS_WFS",
   WMTS = "WMTS",
+  XYZ = "XYZ",
   TILES_3D = "3D_TILES",
 }
 

@@ -452,6 +452,9 @@ export default {
     fit(geometryOrExtent, options) {
       this.$refs.view.fit(geometryOrExtent, options);
     },
+    getView() {
+      return this.$refs.map?.map?.getView();
+    },
     setSelectedFeatures(selectedFeatures) {
       this.$emit("set-selected-features", selectedFeatures);
     },

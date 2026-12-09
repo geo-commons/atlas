@@ -4,6 +4,13 @@ export enum EditLayerMode {
   NONE = "NONE",
 }
 
+export interface IGlobeView {
+  /** Longitude and latitude in degrees. */
+  center: [number, number];
+  /** Ground distance in metres per CSS pixel at the centre of the view. */
+  resolution: number;
+}
+
 /**
  * Represents the current map position and view state.
  * Contains information about the map's zoom level, center coordinates,
