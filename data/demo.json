@@ -87619,5 +87619,46 @@
       "history_type": "+",
       "history_user": null
     }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 24,
+    "fields": {
+      "title": "3DBAG",
+      "slug": "3dbag",
+      "source_type": "3D_TILES",
+      "url": "https://data.3dbag.nl/v20250903/cesium3dtiles/",
+      "created_at": "2026-12-09T13:17:00Z",
+      "updated_at": "2026-12-09T13:17:00Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 302,
+    "fields": {
+      "title": "3DBAG LoD2.2",
+      "slug": "3dbag-lod22",
+      "layer_source": 24,
+      "layer_name": "lod22/tileset.json",
+      "source_type": "3D_TILES",
+      "layer_type": 2,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-09T13:17:00Z",
+      "updated_at": "2026-12-09T13:17:00Z",
+      "is_selectable": false,
+      "show_in_detail_panel": false,
+      "is_exportable": false
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 228,
+    "fields": {
+      "layer": 302,
+      "map": 4,
+      "map_category": 4,
+      "settings": {},
+      "ordering": 105
+    }
   }
 ]

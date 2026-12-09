@@ -21,7 +21,7 @@
     <ol-drag-zoom />
     <component
       :is="getComponent(layer.source_type)"
-      v-for="(layer, index) in layers"
+      v-for="(layer, index) in layers.filter((layer) => layer.source_type !== '3D_TILES')"
       :id="layer.id"
       :key="`${layer.id}-${index}`"
       :name="layer.name"

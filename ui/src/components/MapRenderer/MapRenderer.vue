@@ -330,7 +330,7 @@
       </transition>
       <AlertMessage :alert="alert" />
     </div>
-    <CesiumPreview v-if="show3DPreview" />
+    <CesiumPreview v-if="show3DPreview" :layers="visibleTilesetLayers" />
     <div
       v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen"
       class="bottom-right-panels"
@@ -418,11 +418,11 @@
         <GeoLocationButton v-if="features.gps" @set-position="setPosition" />
       </template>
       <button
-        v-if="canShow3DPreview"
+        v-if="canShow3DPreview || show3DPreview"
         ref="viewSwitchButton"
         type="button"
         class="iconbutton view-switch"
-        :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk 3DBAG in 3D'"
+        :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
         @click="toggleMapView"
       >
         {{ show3DPreview ? "2D" : "3D" }}
@@ -644,10 +644,20 @@ export default {
   computed: {
     ...mapStores(useGlobalStore, useEditLayerStore, useMapStore),
     canShow3DPreview() {
-      return import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" && !this.isEmbed && !this.adminMap;
+      return (
+        import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" &&
+        !this.isEmbed &&
+        !this.adminMap &&
+        this.visibleTilesetLayers.length > 0
+      );
     },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
+    },
+    visibleTilesetLayers() {
+      return this.layers.filter(
+        (layer) => layer.source_type === ELayerTypes.TILES_3D && layer.is_visible && !layer.is_base && layer.url,
+      );
     },
     measuredAreas() {
       return this.mapStore.measuredAreas;
@@ -957,7 +967,7 @@ export default {
       this.highlightedFeatures = [];
 
       this.mapStore.visibleLayersForFeatures
-        .filter((layer) => layer.source_type !== ELayerTypes.WFS && layer.source_type !== ELayerTypes.WMTS)
+        .filter((layer) => ![ELayerTypes.WFS, ELayerTypes.WMTS, ELayerTypes.TILES_3D].includes(layer.source_type))
         .map(async (layer) => {
           const timeParameter = getWmsTimeParameter(this.mapStore, layer.id, layer.is_time_enabled === true);
           const filter = getLayerFilter(this.mapStore.layerFilters, layer.id);

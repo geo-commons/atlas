@@ -73,6 +73,7 @@ export enum ELayerTypes {
   WMS = "WMS",
   WMS_WFS = "WMS_WFS",
   WMTS = "WMTS",
+  TILES_3D = "3D_TILES",
 }
 
 type SelectedLayerId = {

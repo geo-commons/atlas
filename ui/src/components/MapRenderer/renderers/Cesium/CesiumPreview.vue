@@ -1,15 +1,16 @@
 <template>
-  <section class="preview" aria-label="3DBAG LoD2.2 in 3D">
+  <section class="preview" aria-label="3D-kaart">
     <div ref="container" class="scene"></div>
-    <p v-if="loading || message" class="status" role="status">{{ message || "3DBAG wordt geladen…" }}</p>
+    <p v-if="loading || message" class="status" role="status">{{ message || "3D-kaartlagen worden geladen…" }}</p>
   </section>
 </template>
 
 <script setup lang="ts">
 import type { CesiumWidget } from "cesium";
+import type { ILayer } from "@/types/layer";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
-const tilesetUrl = "https://data.3dbag.nl/v20250903/cesium3dtiles/lod22/tileset.json";
+const props = defineProps<{ layers: ILayer[] }>();
 const container = ref<HTMLDivElement | null>(null);
 const loading = ref(true);
 const message = ref("");
@@ -43,23 +44,34 @@ onMounted(async () => {
     widget.camera.lookAt(Cartesian3.fromDegrees(4.8952, 52.3708, 50), new HeadingPitchRange(0, -Math.PI / 4, 850));
     widget.camera.lookAtTransform(Matrix4.IDENTITY);
 
-    const tileset = await Cesium3DTileset.fromUrl(tilesetUrl);
+    const activeWidget = widget;
+    await Promise.all(
+      props.layers.map(async ({ url, title }) => {
+        try {
+          const tileset = await Cesium3DTileset.fromUrl(url);
+          if (activeWidget.isDestroyed()) {
+            tileset.destroy();
+            return;
+          }
 
-    if (widget.isDestroyed()) {
-      tileset.destroy();
-      return;
-    }
-
-    widget.scene.primitives.add(tileset);
-    tileset.tileFailed.addEventListener((error) => {
-      console.error("Could not load a 3DBAG tile", error);
-      message.value ||= "Een deel van 3DBAG kon niet worden geladen.";
-    });
-    widget.scene.requestRender();
+          tileset.tileFailed.addEventListener((error) => {
+            console.error("Could not load a 3D tile", error);
+            message.value ||= `Een deel van ${title} kon niet worden geladen.`;
+          });
+          activeWidget.scene.primitives.add(tileset);
+          activeWidget.scene.requestRender();
+        } catch (error) {
+          if (!activeWidget.isDestroyed()) {
+            console.error("Could not load the 3D Tiles layer", error);
+            message.value ||= `${title} kon niet worden geladen.`;
+          }
+        }
+      }),
+    );
   } catch (error) {
     if (container.value) {
-      console.error("Could not open the 3DBAG preview", error);
-      message.value = widget ? "3DBAG kon niet worden geladen." : "De 3D-kaart kan niet worden geopend.";
+      console.error("Could not open the 3D map", error);
+      message.value = "De 3D-kaart kan niet worden geopend.";
     }
   } finally {
     loading.value = false;
