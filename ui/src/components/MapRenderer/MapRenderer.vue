@@ -296,13 +296,13 @@
           />
         </div>
         <div
-          v-show="!show3DPreview"
           class="bottom-left-panels"
-          :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }"
+          :class="{ 'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider) }"
         >
           <LayersPanel
             v-if="features.layerlist || features.legend"
-            :layers="regularLayers"
+            :layers="show3DPreview ? tilesetLayers : regularLayers"
+            :is-3d="show3DPreview"
             :layer-tree="layerTree"
             :position="position"
             :user="user"
@@ -310,10 +310,10 @@
             :show-search-bar="features.layerlistsearch"
             :show-simple-layer-list="features.layerlistsimple"
             :show-toggle-all-layers-in-category="features.show_toggle_all_layers_in_category === true"
-            :show-compare-slider="compareLayers"
+            :show-compare-slider="!show3DPreview && compareLayers"
             :show-toggle-all-layers-in-legend="features.show_toggle_all_layers_in_legend !== false"
-            :show-sort-layers-in-legend="features.show_sort_layers_in_legend !== false"
-            :show-transparency-in-legend="features.show_transparency_in_legend !== false"
+            :show-sort-layers-in-legend="!show3DPreview && features.show_sort_layers_in_legend !== false"
+            :show-transparency-in-legend="!show3DPreview && features.show_transparency_in_legend !== false"
             :show-not-selectable-in-legend="features.show_not_selectable_in_legend !== false"
             :show-information-in-legend="features.show_information_in_legend !== false"
             :layer-panel-collapsed="features.layerPanelCollapsed"
@@ -680,16 +680,17 @@ export default {
         import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" &&
         !this.isEmbed &&
         !this.adminMap &&
-        this.visibleTilesetLayers.length > 0
+        this.tilesetLayers.length > 0
       );
     },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
     },
+    tilesetLayers() {
+      return this.layers.filter((layer) => layer.source_type === ELayerTypes.TILES_3D && !layer.is_base && layer.url);
+    },
     visibleTilesetLayers() {
-      return this.layers.filter(
-        (layer) => layer.source_type === ELayerTypes.TILES_3D && layer.is_visible && !layer.is_base && layer.url,
-      );
+      return this.tilesetLayers.filter((layer) => layer.is_visible);
     },
     measuredAreas() {
       return this.mapStore.measuredAreas;
@@ -759,6 +760,12 @@ export default {
     },
   },
   watch: {
+    visibleTilesetLayers(layers) {
+      const selectedLayer = this.selectedGlobeFeature?.layer;
+      if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
+        this.closeGlobeFeature();
+      }
+    },
     initialPosition: {
       handler(value) {
         this.position = value;

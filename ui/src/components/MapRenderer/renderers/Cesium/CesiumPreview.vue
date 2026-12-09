@@ -1,8 +1,13 @@
 <template>
   <section class="preview" aria-label="3D-kaart">
     <div ref="container" class="scene"></div>
-    <div v-if="loading || message || baseLayerMessage || terrainMessage" class="status" role="status">
+    <div
+      v-if="loading || message || tilesetMessages.length || baseLayerMessage || terrainMessage"
+      class="status"
+      role="status"
+    >
       <div v-if="loading || message">{{ message || "3D-kaartlagen worden geladen…" }}</div>
+      <div v-for="{ id, message: tilesetMessage } in tilesetMessages" :key="id">{{ tilesetMessage }}</div>
       <div v-if="baseLayerMessage">{{ baseLayerMessage }}</div>
       <div v-if="terrainMessage">{{ terrainMessage }}</div>
     </div>
@@ -20,7 +25,7 @@ import type {
 } from "cesium";
 import type { ILayer } from "@/types/layer";
 import type { IGlobeFeature, IGlobeView } from "@/types/map";
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from "vue";
 import { createImageryProvider } from "./imagery";
 
 const terrainUrl =
@@ -31,12 +36,25 @@ const props = defineProps<{
   initialView: IGlobeView;
 }>();
 const emit = defineEmits<{ "select-feature": [feature: IGlobeFeature | null] }>();
+interface ITilesetState {
+  url: string;
+  tileset?: Cesium3DTileset;
+  message?: string;
+}
+
 const container = ref<HTMLDivElement | null>(null);
-const loading = ref(true);
+const initializing = ref(true);
 const message = ref("");
 const baseLayerMessage = ref("");
 const terrainMessage = ref("");
 const widget = shallowRef<CesiumWidget>();
+const tilesets = shallowReactive(new Map<string, ITilesetState>());
+const loading = computed(
+  () => initializing.value || Array.from(tilesets.values()).some((state) => !state.tileset && !state.message),
+);
+const tilesetMessages = computed(() =>
+  Array.from(tilesets).flatMap(([id, state]) => (state.message ? [{ id, message: state.message }] : [])),
+);
 let baseImageryLayer: ImageryLayer | undefined;
 let readPosition: (() => IGlobeView | undefined) | undefined;
 let moveToDestination: ((destination: IGlobeView) => Promise<void>) | undefined;
@@ -44,6 +62,64 @@ let clearLocationMarker: (() => void) | undefined;
 let changeZoom: ((levels: number) => void) | undefined;
 let clearHighlight: (() => void) | undefined;
 let pendingDestination: IGlobeView | null = null;
+
+const loadTileset = async (activeWidget: CesiumWidget, layer: ILayer, state: ITilesetState) => {
+  const isCurrent = () => !activeWidget.isDestroyed() && tilesets.get(layer.id) === state;
+
+  try {
+    const { Cesium3DTileset } = await import("cesium");
+    if (!isCurrent()) {
+      return;
+    }
+
+    const tileset = await Cesium3DTileset.fromUrl(state.url);
+    if (!isCurrent()) {
+      tileset.destroy();
+      return;
+    }
+
+    tileset.tileFailed.addEventListener((error) => {
+      if (isCurrent()) {
+        console.error("Could not load a 3D tile", error);
+        state.message = `Een deel van ${layer.title} kon niet worden geladen.`;
+      }
+    });
+    activeWidget.scene.primitives.add(tileset);
+    state.tileset = tileset;
+    activeWidget.scene.requestRender();
+  } catch (error) {
+    if (isCurrent()) {
+      console.error("Could not load the 3D Tiles layer", error);
+      state.message = `${layer.title} kon niet worden geladen.`;
+    }
+  }
+};
+
+watch([widget, () => props.layers], ([activeWidget, layers]) => {
+  if (!activeWidget || activeWidget.isDestroyed()) {
+    return;
+  }
+
+  const urls = new Map(layers.map(({ id, url }) => [id, url]));
+  for (const [id, state] of tilesets) {
+    if (urls.get(id) !== state.url) {
+      tilesets.delete(id);
+      if (state.tileset) {
+        activeWidget.scene.primitives.remove(state.tileset);
+      }
+    }
+  }
+
+  for (const layer of layers) {
+    if (!tilesets.has(layer.id)) {
+      const state = shallowReactive<ITilesetState>({ url: layer.url });
+      tilesets.set(layer.id, state);
+      void loadTileset(activeWidget, layer, state);
+    }
+  }
+
+  activeWidget.scene.requestRender();
+});
 
 watch([widget, () => props.baseLayer], async ([activeWidget, layer], _, onCleanup) => {
   if (!activeWidget || activeWidget.isDestroyed()) {
@@ -112,7 +188,6 @@ onMounted(async () => {
       Cartesian3,
       Cartographic,
       Cesium3DTileFeature,
-      Cesium3DTileset,
       CesiumTerrainProvider,
       CesiumWidget,
       Color,
@@ -248,7 +323,6 @@ onMounted(async () => {
       void moveToDestination(pendingDestination);
     }
 
-    const layersByTileset = new Map<Cesium3DTileset, ILayer>();
     const edge = PostProcessStageLibrary.isSilhouetteSupported(scene)
       ? PostProcessStageLibrary.createEdgeDetectionStage()
       : undefined;
@@ -268,7 +342,10 @@ onMounted(async () => {
 
     const selectFeature = ({ position }: ScreenSpaceEventHandler.PositionedEvent) => {
       const feature: unknown = scene.pick(position);
-      const layer = feature instanceof Cesium3DTileFeature ? layersByTileset.get(feature.tileset) : undefined;
+      const layer =
+        feature instanceof Cesium3DTileFeature
+          ? props.layers.find(({ id }) => tilesets.get(id)?.tileset === feature.tileset)
+          : undefined;
       if (!(feature instanceof Cesium3DTileFeature) || !layer?.is_selectable || !layer.show_in_detail_panel) {
         clearHighlight?.();
         emit("select-feature", null);
@@ -296,39 +373,13 @@ onMounted(async () => {
       emit("select-feature", { layer, properties });
     };
     activeWidget.screenSpaceEventHandler.setInputAction(selectFeature, ScreenSpaceEventType.LEFT_CLICK);
-
-    await Promise.all(
-      props.layers.map(async (layer) => {
-        const { url, title } = layer;
-        try {
-          const tileset = await Cesium3DTileset.fromUrl(url);
-          if (activeWidget.isDestroyed()) {
-            tileset.destroy();
-            return;
-          }
-
-          tileset.tileFailed.addEventListener((error) => {
-            console.error("Could not load a 3D tile", error);
-            message.value ||= `Een deel van ${title} kon niet worden geladen.`;
-          });
-          layersByTileset.set(tileset, layer);
-          scene.primitives.add(tileset);
-          scene.requestRender();
-        } catch (error) {
-          if (!activeWidget.isDestroyed()) {
-            console.error("Could not load the 3D Tiles layer", error);
-            message.value ||= `${title} kon niet worden geladen.`;
-          }
-        }
-      }),
-    );
   } catch (error) {
     if (container.value) {
       console.error("Could not open the 3D map", error);
       message.value = "De 3D-kaart kan niet worden geopend.";
     }
   } finally {
-    loading.value = false;
+    initializing.value = false;
   }
 });
 
@@ -352,7 +403,7 @@ onBeforeUnmount(() => widget.value?.destroy());
   position: absolute;
   padding: 4px 8px;
   background: var(--color-white);
-  bottom: calc(var(--padding-screen) + 32px);
+  bottom: calc(var(--padding-screen) + var(--width-button-large) + 8px);
   left: var(--padding-screen);
   right: calc(var(--padding-screen) + 48px);
   width: fit-content;
