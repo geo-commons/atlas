@@ -1,305 +1,342 @@
 <template>
-  <Toast position="bottom-center" />
-  <div
-    id="map-container"
-    ref="mapContainer"
-    class="map-container"
-    :class="{ showInfoPanel, showDataPanel, portalHeader: !isEmbed && config.features.portal }"
-    :style="computedStyle"
-  >
-    <div class="renderer-container">
-      <ConfirmPopup group="templating">
-        <template #message="slotProps">
-          <div class="tw-px-4">
-            <i :class="slotProps.message.icon" class=""></i>
-            <p>{{ slotProps.message.message }}</p>
-          </div>
-        </template>
-      </ConfirmPopup>
-      <Splitter
-        v-if="!isEmbed && (panoramaViewers.length > 0 || obliqueViewers.length > 0)"
-        ref="splitter"
-        style="height: 100vh"
-        layout="vertical"
-        @resizeend="onSplitterResizeEnd"
-      >
-        <SplitterPanel v-if="showPanoramaPanel" class="flex items-center justify-center panorama-splitter">
-          <PanoramaPanel
-            class="panorama-panel"
-            :map-id="mapId"
-            :position="position"
-            @toggle="togglePanoramaPanel"
-            @toggle-full-screen="togglePanoramaPanelFullScreen"
-            @position-changed="setPosition"
-          />
-        </SplitterPanel>
-        <SplitterPanel v-if="!showPanoramaPanelFullScreen" class="flex items-center justify-center">
-          <OpenLayersRenderer
-            ref="map"
-            class="renderer in-splitter"
-            :position="position"
-            :layers="layers"
-            :tool="tool"
-            :map-id="mapId"
-            :selected-area="selectedArea"
-            :measured-areas="measuredAreas"
-            :highlighted-features="highlightedFeatures"
-            :selected-features="selectedFeatures"
-            :map-area="mapArea"
-            :user="user"
-            :config="config"
-            :padding="mapPadding"
-            :features="features"
-            :draw-features="drawFeatures"
-            :color="color"
-            :stroke-width="strokeWidth"
-            :font-size="fontSize"
-            :show-compare-slider="compareLayers"
-            @position-changed="setPosition"
-            @tool-used="toolUsed"
-            @set-selected-features="setSelectedFeatures"
-            @on-fit="(position) => onFit(position)"
-            @loading-print-to-pdf="setLoadingPrint"
-          />
-        </SplitterPanel>
-      </Splitter>
-      <OpenLayersRenderer
-        v-else
-        ref="map"
-        class="renderer in-splitter"
-        :position="position"
-        :layers="layers"
-        :tool="tool"
-        :map-id="mapId"
-        :selected-area="selectedArea"
-        :measured-areas="measuredAreas"
-        :highlighted-features="highlightedFeatures"
-        :selected-features="selectedFeatures"
-        :show-compare-slider="compareLayers"
-        :map-area="mapArea"
-        :user="user"
-        :config="config"
-        :padding="mapPadding"
-        :features="features"
-        :draw-features="drawFeatures"
-        :color="color"
-        :stroke-width="strokeWidth"
-        :font-size="fontSize"
-        @position-changed="setPosition"
-        @tool-used="toolUsed"
-        @set-selected-features="setSelectedFeatures"
-        @on-fit="(position) => onFit(position)"
-        @loading-print-to-pdf="setLoadingPrint"
-      />
-    </div>
-    <AboutPanel
-      v-if="!isEmbed && !showPanoramaPanel && showAbout"
-      :features="features"
-      :about="about"
-      :about-title="aboutTitle"
-      :thumbnail="thumbnail"
-      :show-panel="showAbout"
-      @close-side-panel="closeAbout"
-      @hide-panel="closeAbout"
-      @toggle-modal="toggleModal"
-      @toggle-about="toggleAbout"
-    />
-    <ListPanel
-      v-if="showList && layers.length > 0"
-      ref="listPanel"
-      :map-id="mapId"
-      :layer="getSelectedLayer(settings.listLayerId)"
-      :selected-area="selectedAreaDataPanel"
-      :title-template="settings.title"
-      :short-description-template="settings.short_description"
-      :user="user"
-      @hide-panel="toggleList"
-      @show-feature-on-map="showFeatureOnMap"
-    />
-    <FilterPanel
-      v-if="showFilters"
-      ref="filterPanel"
-      :layer="getSelectedLayer(settings.filterLayerId)"
-      :facets="settings.facets"
-      :user="user"
-      :map-id="mapId"
-      @hide-panel="toggleFilters"
-    />
-    <PointInfoPanel
-      v-if="!showPanoramaPanel"
-      :layers="layers"
-      :position="position"
-      :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
-      :user="user"
-      :config="config"
-      :features="features"
-      :map-id="mapId"
-      :selected-features="selectedFeatures"
-      @set-position="setPosition"
-      @on-fit="onFit"
-      @expanded-info-panel="toggleInfoPanel"
-      @select-feature="selectFeature"
-      @show-feature-on-map="showFeatureOnMap"
-    />
-    <DetailPanel
-      v-if="!showPanoramaPanel && features.detail"
-      :show-panel="selectedFeatures.length > 0 && !editLayerStore.hideOtherPanels"
-      :features="selectedFeatures"
-      @features-selected="setSelectedFeatures"
-    />
-    <DataPanel
-      v-if="!isEmbed && !showPanoramaPanel"
-      ref="dataPanel"
-      :layers="layers"
-      :position="position"
-      :selected-area="selectedAreaDataPanel"
-      :show-data-panel="showDataPanel"
-      :user="user"
-      :map-id="mapId"
-      :full-size-window="showDataPanelFullScreen"
-      @show-feature-on-map="showFeatureOnMap"
-      @toggle-data-panel="toggleDataPanel"
-      @toggle-full-side-panel="toggleDataPanelFullScreen"
-    />
-    <AddFeaturePanel
-      :user="user"
-      :refresh-layer="refreshLayer"
-      @set-tool="setTool"
-      @set-selected-area="setSelectedArea"
-    />
-    <EditFeaturePanel :user="user" :refresh-layer="refreshLayer" @set-tool="setTool" />
-
-    <CompareLayersPanel
-      :map-id="mapId"
-      :show-compare-layer-panel="showCompareLayerPanel"
-      :layers="wmsWfsAndWMTSLayers"
-      @close-panel="closeCompareLayerPanel"
-      @stop-compare="stopCompareLayers"
-    />
-    <TimeSliderPanel
-      :map-id="mapId"
-      :show-time-slider-panel="mapStore.showTimeSliderPanel"
-      :layers="layers"
-      @close-panel="closeTimeSliderPanel"
-      @disable-time-slider="disableTimeSlider"
-    />
-
-    <div v-show="!showDataPanel || !showDataPanelFullScreen" class="ui-container">
-      <div class="top-left-panels" :class="{ 'extra-padding': showInfoPanel || showDataPanel }">
-        <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
-          <div v-if="features.datapanel && !features.searchbar" class="datapanel-btn-wrapper">
-            <DataPanelButton :show-data-panel="showDataPanel" :map-id="mapId" @show-data-panel="toggleDataPanel" />
-          </div>
-          <PrimaryButton
-            v-if="features.list && !showList"
-            size="large"
-            label="Lijst"
-            drop-shadow
-            @on-button-click="toggleList"
-          >
-            <ListIcon />
-          </PrimaryButton>
-          <PrimaryButton
-            v-if="features.filters && !showFilters"
-            size="large"
-            label="Verfijn"
-            drop-shadow
-            :badge="countOfActiveSelectedFiltersForLayer"
-            @on-button-click="toggleFilters"
-          >
-            <FilterListIcon />
-          </PrimaryButton>
-          <PrimaryButton
-            v-if="
-              features.resetButton &&
-              !isEmbed &&
-              !hideResetButton &&
-              (countOfLayersWithActiveFilters > 0 ||
-                mapStore?.visibleLayers?.length > 0 ||
-                baseLayerChanged ||
-                newDrawing ||
-                selectedArea)
-            "
-            v-tooltip="'Wis alle filters, lagen, getekende objecten, geselecteerde gebieden en instellingen'"
-            size="large"
-            label="Herstel"
-            drop-shadow
-            @on-button-click="confirmResetMap($event)"
-          >
-            <i class="pi pi-refresh"></i>
-          </PrimaryButton>
-        </div>
-        <SearchPanel
-          v-if="features.searchbar"
+  <Toast v-if="!show3DPreview" position="bottom-center" />
+  <div class="map-frame" :class="{ portalHeader: !isEmbed && config.features.portal }">
+    <div
+      v-show="!show3DPreview"
+      id="map-container"
+      ref="mapContainer"
+      class="map-container"
+      :class="{ showInfoPanel, showDataPanel }"
+      :style="computedStyle"
+    >
+      <div class="renderer-container">
+        <ConfirmPopup group="templating">
+          <template #message="slotProps">
+            <div class="tw-px-4">
+              <i :class="slotProps.message.icon" class=""></i>
+              <p>{{ slotProps.message.message }}</p>
+            </div>
+          </template>
+        </ConfirmPopup>
+        <Splitter
+          v-if="!isEmbed && (panoramaViewers.length > 0 || obliqueViewers.length > 0)"
+          ref="splitter"
+          style="height: 100vh"
+          layout="vertical"
+          @resizeend="onSplitterResizeEnd"
+        >
+          <SplitterPanel v-if="showPanoramaPanel" class="flex items-center justify-center panorama-splitter">
+            <PanoramaPanel
+              class="panorama-panel"
+              :map-id="mapId"
+              :position="position"
+              @toggle="togglePanoramaPanel"
+              @toggle-full-screen="togglePanoramaPanelFullScreen"
+              @position-changed="setPosition"
+            />
+          </SplitterPanel>
+          <SplitterPanel v-if="!showPanoramaPanelFullScreen" class="flex items-center justify-center">
+            <OpenLayersRenderer
+              ref="map"
+              class="renderer in-splitter"
+              :position="position"
+              :layers="layers"
+              :tool="tool"
+              :map-id="mapId"
+              :selected-area="selectedArea"
+              :measured-areas="measuredAreas"
+              :highlighted-features="highlightedFeatures"
+              :selected-features="selectedFeatures"
+              :map-area="mapArea"
+              :user="user"
+              :config="config"
+              :padding="mapPadding"
+              :features="features"
+              :draw-features="drawFeatures"
+              :color="color"
+              :stroke-width="strokeWidth"
+              :font-size="fontSize"
+              :show-compare-slider="compareLayers"
+              @position-changed="setPosition"
+              @tool-used="toolUsed"
+              @set-selected-features="setSelectedFeatures"
+              @on-fit="(position) => onFit(position)"
+              @loading-print-to-pdf="setLoadingPrint"
+            />
+          </SplitterPanel>
+        </Splitter>
+        <OpenLayersRenderer
+          v-else
+          ref="map"
+          class="renderer in-splitter"
           :position="position"
           :layers="layers"
-          :features="features"
-          :map-id="mapId"
-          :show-data-panel="showDataPanel"
-          @set-position="setPosition"
-          @toggle-data-panel="toggleDataPanel"
-        />
-      </div>
-
-      <div class="top-right-panels">
-        <ToolsPanel
-          v-if="!isEmbed && !showPanoramaPanel"
-          :features="features"
-          :config="config"
-          :draw-features="drawFeatures"
-          :removed-draw-features="removedDrawFeatures"
           :tool="tool"
+          :map-id="mapId"
+          :selected-area="selectedArea"
+          :measured-areas="measuredAreas"
+          :highlighted-features="highlightedFeatures"
+          :selected-features="selectedFeatures"
+          :show-compare-slider="compareLayers"
+          :map-area="mapArea"
           :user="user"
+          :config="config"
+          :padding="mapPadding"
+          :features="features"
+          :draw-features="drawFeatures"
           :color="color"
           :stroke-width="strokeWidth"
           :font-size="fontSize"
-          :map-ref="$refs.map"
-          :map-id="mapId"
-          @set-tool="setTool"
-          @set-selected-area="setSelectedArea"
-          @drawing-saved="drawingSaved"
-          @clear-draw="clearDrawing"
-          @set-interaction="setInteraction"
-          @set-color="setColor"
-          @set-stroke-width="setStrokeWidth"
-          @set-font-size="setFontSize"
-        />
-        <MorePanel
-          v-if="features.morepanel && !isEmbed && !showPanoramaPanel"
-          :user="user"
-          :show-disclaimer="config.show_disclaimer"
-          @toggle-modal="toggleModal"
-          @toggle-about="toggleAbout"
+          @position-changed="setPosition"
+          @tool-used="toolUsed"
+          @set-selected-features="setSelectedFeatures"
+          @on-fit="(position) => onFit(position)"
+          @loading-print-to-pdf="setLoadingPrint"
         />
       </div>
-      <div class="bottom-left-panels" :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }">
-        <LayersPanel
-          v-if="features.layerlist || features.legend"
-          :layers="regularLayers"
-          :layer-tree="layerTree"
-          :position="position"
-          :user="user"
-          :map-id="mapId"
-          :show-search-bar="features.layerlistsearch"
-          :show-simple-layer-list="features.layerlistsimple"
-          :show-toggle-all-layers-in-category="features.show_toggle_all_layers_in_category === true"
-          :show-compare-slider="compareLayers"
-          :show-toggle-all-layers-in-legend="features.show_toggle_all_layers_in_legend !== false"
-          :show-sort-layers-in-legend="features.show_sort_layers_in_legend !== false"
-          :show-transparency-in-legend="features.show_transparency_in_legend !== false"
-          :show-not-selectable-in-legend="features.show_not_selectable_in_legend !== false"
-          :show-information-in-legend="features.show_information_in_legend !== false"
-          :layer-panel-collapsed="features.layerPanelCollapsed"
-          :is-embed="features.legend && !features.layerlist"
-          @on-fit="(layer) => $refs.map.fit(layer)"
-          @set-position="setPosition"
-        />
+      <AboutPanel
+        v-if="!isEmbed && !showPanoramaPanel && showAbout"
+        :features="features"
+        :about="about"
+        :about-title="aboutTitle"
+        :thumbnail="thumbnail"
+        :show-panel="showAbout"
+        @close-side-panel="closeAbout"
+        @hide-panel="closeAbout"
+        @toggle-modal="toggleModal"
+        @toggle-about="toggleAbout"
+      />
+      <ListPanel
+        v-if="showList && layers.length > 0"
+        ref="listPanel"
+        :map-id="mapId"
+        :layer="getSelectedLayer(settings.listLayerId)"
+        :selected-area="selectedAreaDataPanel"
+        :title-template="settings.title"
+        :short-description-template="settings.short_description"
+        :user="user"
+        @hide-panel="toggleList"
+        @show-feature-on-map="showFeatureOnMap"
+      />
+      <FilterPanel
+        v-if="showFilters"
+        ref="filterPanel"
+        :layer="getSelectedLayer(settings.filterLayerId)"
+        :facets="settings.facets"
+        :user="user"
+        :map-id="mapId"
+        @hide-panel="toggleFilters"
+      />
+      <PointInfoPanel
+        v-if="!showPanoramaPanel"
+        :layers="layers"
+        :position="position"
+        :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
+        :user="user"
+        :config="config"
+        :features="features"
+        :map-id="mapId"
+        :selected-features="selectedFeatures"
+        @set-position="setPosition"
+        @on-fit="onFit"
+        @expanded-info-panel="toggleInfoPanel"
+        @select-feature="selectFeature"
+        @show-feature-on-map="showFeatureOnMap"
+      />
+      <DetailPanel
+        v-if="!showPanoramaPanel && features.detail"
+        :show-panel="selectedFeatures.length > 0 && !editLayerStore.hideOtherPanels"
+        :features="selectedFeatures"
+        @features-selected="setSelectedFeatures"
+      />
+      <DataPanel
+        v-if="!isEmbed && !showPanoramaPanel"
+        ref="dataPanel"
+        :layers="layers"
+        :position="position"
+        :selected-area="selectedAreaDataPanel"
+        :show-data-panel="showDataPanel"
+        :user="user"
+        :map-id="mapId"
+        :full-size-window="showDataPanelFullScreen"
+        @show-feature-on-map="showFeatureOnMap"
+        @toggle-data-panel="toggleDataPanel"
+        @toggle-full-side-panel="toggleDataPanelFullScreen"
+      />
+      <AddFeaturePanel
+        :user="user"
+        :refresh-layer="refreshLayer"
+        @set-tool="setTool"
+        @set-selected-area="setSelectedArea"
+      />
+      <EditFeaturePanel :user="user" :refresh-layer="refreshLayer" @set-tool="setTool" />
+
+      <CompareLayersPanel
+        :map-id="mapId"
+        :show-compare-layer-panel="showCompareLayerPanel"
+        :layers="wmsWfsAndWMTSLayers"
+        @close-panel="closeCompareLayerPanel"
+        @stop-compare="stopCompareLayers"
+      />
+      <TimeSliderPanel
+        :map-id="mapId"
+        :show-time-slider-panel="mapStore.showTimeSliderPanel"
+        :layers="layers"
+        @close-panel="closeTimeSliderPanel"
+        @disable-time-slider="disableTimeSlider"
+      />
+
+      <div v-show="!showDataPanel || !showDataPanelFullScreen" class="ui-container">
+        <div class="top-left-panels" :class="{ 'extra-padding': showInfoPanel || showDataPanel }">
+          <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
+            <div v-if="features.datapanel && !features.searchbar" class="datapanel-btn-wrapper">
+              <DataPanelButton :show-data-panel="showDataPanel" :map-id="mapId" @show-data-panel="toggleDataPanel" />
+            </div>
+            <PrimaryButton
+              v-if="features.list && !showList"
+              size="large"
+              label="Lijst"
+              drop-shadow
+              @on-button-click="toggleList"
+            >
+              <ListIcon />
+            </PrimaryButton>
+            <PrimaryButton
+              v-if="features.filters && !showFilters"
+              size="large"
+              label="Verfijn"
+              drop-shadow
+              :badge="countOfActiveSelectedFiltersForLayer"
+              @on-button-click="toggleFilters"
+            >
+              <FilterListIcon />
+            </PrimaryButton>
+            <PrimaryButton
+              v-if="
+                features.resetButton &&
+                !isEmbed &&
+                !hideResetButton &&
+                (countOfLayersWithActiveFilters > 0 ||
+                  mapStore?.visibleLayers?.length > 0 ||
+                  baseLayerChanged ||
+                  newDrawing ||
+                  selectedArea)
+              "
+              v-tooltip="'Wis alle filters, lagen, getekende objecten, geselecteerde gebieden en instellingen'"
+              size="large"
+              label="Herstel"
+              drop-shadow
+              @on-button-click="confirmResetMap($event)"
+            >
+              <i class="pi pi-refresh"></i>
+            </PrimaryButton>
+          </div>
+          <SearchPanel
+            v-if="features.searchbar"
+            :position="position"
+            :layers="layers"
+            :features="features"
+            :map-id="mapId"
+            :show-data-panel="showDataPanel"
+            @set-position="setPosition"
+            @toggle-data-panel="toggleDataPanel"
+          />
+        </div>
+
+        <div class="top-right-panels">
+          <ToolsPanel
+            v-if="!isEmbed && !showPanoramaPanel"
+            :features="features"
+            :config="config"
+            :draw-features="drawFeatures"
+            :removed-draw-features="removedDrawFeatures"
+            :tool="tool"
+            :user="user"
+            :color="color"
+            :stroke-width="strokeWidth"
+            :font-size="fontSize"
+            :map-ref="$refs.map"
+            :map-id="mapId"
+            @set-tool="setTool"
+            @set-selected-area="setSelectedArea"
+            @drawing-saved="drawingSaved"
+            @clear-draw="clearDrawing"
+            @set-interaction="setInteraction"
+            @set-color="setColor"
+            @set-stroke-width="setStrokeWidth"
+            @set-font-size="setFontSize"
+          />
+          <MorePanel
+            v-if="features.morepanel && !isEmbed && !showPanoramaPanel"
+            :user="user"
+            :show-disclaimer="config.show_disclaimer"
+            @toggle-modal="toggleModal"
+            @toggle-about="toggleAbout"
+          />
+        </div>
+        <div class="bottom-left-panels" :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }">
+          <LayersPanel
+            v-if="features.layerlist || features.legend"
+            :layers="regularLayers"
+            :layer-tree="layerTree"
+            :position="position"
+            :user="user"
+            :map-id="mapId"
+            :show-search-bar="features.layerlistsearch"
+            :show-simple-layer-list="features.layerlistsimple"
+            :show-toggle-all-layers-in-category="features.show_toggle_all_layers_in_category === true"
+            :show-compare-slider="compareLayers"
+            :show-toggle-all-layers-in-legend="features.show_toggle_all_layers_in_legend !== false"
+            :show-sort-layers-in-legend="features.show_sort_layers_in_legend !== false"
+            :show-transparency-in-legend="features.show_transparency_in_legend !== false"
+            :show-not-selectable-in-legend="features.show_not_selectable_in_legend !== false"
+            :show-information-in-legend="features.show_information_in_legend !== false"
+            :layer-panel-collapsed="features.layerPanelCollapsed"
+            :is-embed="features.legend && !features.layerlist"
+            @on-fit="(layer) => $refs.map.fit(layer)"
+            @set-position="setPosition"
+          />
+        </div>
+        <div class="bottom-center-panels">
+          <CompareLayersSlider :map-id="mapId" :show-compare-layer-panel="compareLayers" />
+          <TimeSliderSlider :map-id="mapId" :show-time-slider="mapStore.timeSlider" />
+        </div>
       </div>
-      <div class="bottom-center-panels">
-        <CompareLayersSlider :map-id="mapId" :show-compare-layer-panel="compareLayers" />
-        <TimeSliderSlider :map-id="mapId" :show-time-slider="mapStore.timeSlider" />
-      </div>
-      <div class="bottom-right-panels" :class="{ 'bottom-panels-padding': compareLayers || mapStore.timeSlider }">
+
+      <transition name="fade">
+        <div v-if="modal === 'embed' || modal === 'print' || modal === 'drawing'">
+          <EmbedModal
+            v-if="modal === 'embed'"
+            :map-id="mapId"
+            :layers="layers"
+            :position="position"
+            @toggle-modal="toggleModal"
+          />
+          <PrintModal
+            v-if="modal === 'print'"
+            :loading="loadingPrint"
+            @toggle-modal="toggleModal"
+            @print-map-to-pdf="printMapToPdf"
+          />
+          <DrawingModal
+            v-if="modal === 'drawing'"
+            :layers="layers"
+            :position="position"
+            :map-id="mapId"
+            :drawing-id="drawingId"
+            @toggle-modal="toggleModal"
+          />
+        </div>
+      </transition>
+      <AlertMessage :alert="alert" />
+    </div>
+    <CesiumPreview v-if="show3DPreview" />
+    <div
+      v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen"
+      class="bottom-right-panels"
+      :class="{ 'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider) }"
+    >
+      <template v-if="!show3DPreview">
         <div v-if="features.baselayer" class="bottom-right-buttons">
           <div class="ui-button-wrapper">
             <button
@@ -379,36 +416,19 @@
           </div>
         </div>
         <GeoLocationButton v-if="features.gps" @set-position="setPosition" />
-        <ZoomPanel v-if="features.zoom" :position="position" @set-position="setPosition" />
-      </div>
+      </template>
+      <button
+        v-if="canShow3DPreview"
+        ref="viewSwitchButton"
+        type="button"
+        class="iconbutton view-switch"
+        :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk 3DBAG in 3D'"
+        @click="toggleMapView"
+      >
+        {{ show3DPreview ? "2D" : "3D" }}
+      </button>
+      <ZoomPanel v-if="!show3DPreview && features.zoom" :position="position" @set-position="setPosition" />
     </div>
-
-    <transition name="fade">
-      <div v-if="modal === 'embed' || modal === 'print' || modal === 'drawing'">
-        <EmbedModal
-          v-if="modal === 'embed'"
-          :map-id="mapId"
-          :layers="layers"
-          :position="position"
-          @toggle-modal="toggleModal"
-        />
-        <PrintModal
-          v-if="modal === 'print'"
-          :loading="loadingPrint"
-          @toggle-modal="toggleModal"
-          @print-map-to-pdf="printMapToPdf"
-        />
-        <DrawingModal
-          v-if="modal === 'drawing'"
-          :layers="layers"
-          :position="position"
-          :map-id="mapId"
-          :drawing-id="drawingId"
-          @toggle-modal="toggleModal"
-        />
-      </div>
-    </transition>
-    <AlertMessage :alert="alert" />
   </div>
 </template>
 
@@ -450,6 +470,7 @@ import PrimaryButton from "../PrimaryButton";
 import SearchPanel from "../SearchPanel";
 import ToolsPanel from "../tools/ToolsPanel.vue";
 import ZoomPanel from "../ZoomPanel";
+import CesiumPreview from "./renderers/Cesium/CesiumPreview.vue";
 import OpenLayersRenderer from "./renderers/OpenLayers/OpenLayers";
 import CompareLayersPanel from "@/components/compare-layers/CompareLayersPanel.vue";
 import CompareLayersSlider from "@/components/compare-layers/CompareLayersSlider.vue";
@@ -498,6 +519,7 @@ export default {
     DetailPanel,
     ListPanel,
     FilterPanel,
+    CesiumPreview,
     OpenLayersRenderer,
     ToolsPanel,
     ZoomPanel,
@@ -578,6 +600,7 @@ export default {
   data() {
     return {
       position: this.initialPosition,
+      show3DPreview: false,
       drawFeatures: [],
       removedDrawFeatures: [],
       highlightedFeatures: [],
@@ -620,6 +643,9 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore, useEditLayerStore, useMapStore),
+    canShow3DPreview() {
+      return import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" && !this.isEmbed && !this.adminMap;
+    },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
     },
@@ -792,8 +818,17 @@ export default {
     document.removeEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
   },
   methods: {
+    toggleMapView() {
+      this.show3DPreview = !this.show3DPreview;
+      this.$nextTick(() => {
+        if (!this.show3DPreview) {
+          this.setViewportHeight();
+        }
+        this.$refs.viewSwitchButton?.focus();
+      });
+    },
     finalizeMultipartFeatureOnEnter(event) {
-      if (event.key !== "Enter") {
+      if (this.show3DPreview || event.key !== "Enter") {
         return;
       }
 
@@ -1293,6 +1328,7 @@ export default {
 </style>
 
 <style scoped>
+.map-frame,
 .map-container {
   position: relative;
   width: 100%;
@@ -1301,7 +1337,7 @@ export default {
 }
 
 /* When portal header is active its height must be subtracted of total height. */
-.map-container.portalHeader {
+.map-frame.portalHeader {
   height: calc(100dvh - 55px);
 }
 
@@ -1429,6 +1465,13 @@ export default {
 
 .bottom-right-panels > *:not(:last-child) {
   margin-bottom: 12px;
+}
+
+.view-switch {
+  width: var(--width-button-normal);
+  height: var(--width-button-normal);
+  font-weight: 600;
+  box-shadow: var(--shadow-normal);
 }
 
 .toggle-buttons {
