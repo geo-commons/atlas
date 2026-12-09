@@ -18,9 +18,9 @@ import PortalMetadatasetDetailPage from "@/portal/pages/PortalMetadatasetDetailP
 import PortalTablesPage from "@/portal/pages/PortalTablesPage.vue";
 import PortalTableDetailPage from "@/portal/pages/PortalTableDetailPage.vue";
 import PortalSearchPage from "@/portal/pages/PortalSearchPage.vue";
-import PrimeVue from "primevue/config";
+import PrimeVue from "openvue/config";
 import { AtlasPreset } from "@/utils/theme-preset";
-import { ToastService } from "primevue";
+import { ToastService } from "openvue";
 import { defineRule } from "vee-validate";
 import { required } from "@vee-validate/rules";
 

@@ -81,7 +81,7 @@ import { useEditLayerStore } from "@/stores/edit_layer_store";
 import { computed, ref, unref, watch } from "vue";
 import { IFeatureProperties, ILayerProperties } from "@/types/layer";
 import { IUser } from "@/types/user";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 import { EditLayerMode } from "@/types/map";
 import { defineRule } from "vee-validate";
 import { required } from "@vee-validate/rules";

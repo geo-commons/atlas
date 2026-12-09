@@ -4,7 +4,7 @@ import "es6-promise/auto";
 import "whatwg-fetch";
 
 import { createApp } from "vue";
-import PrimeVue from "primevue/config";
+import PrimeVue from "openvue/config";
 import VueTippy from "vue-tippy";
 import { getSettingsFromPath } from "./utils/router";
 import App from "./admin/App";
@@ -43,7 +43,7 @@ import AdminConfigurationPage from "@/admin/pages/AdminConfigurationPage.vue";
 import AdminPortalConfigurationPage from "@/admin/pages/AdminPortalConfigurationPage.vue";
 import AdminGeneralInformationPage from "@/admin/pages/AdminGeneralInformationPage.vue";
 import { AtlasPreset } from "@/utils/theme-preset";
-import { ConfirmationService, ToastService } from "primevue";
+import { ConfirmationService, ToastService } from "openvue";
 import TableOldCreateUpdate from "@/admin/pages/TableOldCreateUpdate.vue";
 import TableOldList from "@/admin/pages/TableOldList.vue";
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from "@pinia/colada";

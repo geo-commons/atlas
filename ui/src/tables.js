@@ -12,9 +12,9 @@ import ListView from "./tables/pages/ListView";
 import TableNotFound from "./tables/TableNotFound.vue";
 import { createPinia } from "pinia";
 import { useGlobalStore } from "@/stores";
-import PrimeVue from "primevue/config";
+import PrimeVue from "openvue/config";
 import { AtlasPreset } from "@/utils/theme-preset";
-import { ToastService } from "primevue";
+import { ToastService } from "openvue";
 
 const routes = [
   { path: "/:tableSlug", component: ListView },

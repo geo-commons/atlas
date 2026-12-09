@@ -22,7 +22,7 @@
 import Cookies from "js-cookie";
 import { getDateString } from "@/utils/date-formatter";
 import { EDialogTypes } from "@/types/dialog";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 
 export default {
   name: "AdminFileExport",

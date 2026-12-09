@@ -84,7 +84,7 @@ import MapAbout from "../components/MapAbout.vue";
 import LegendPanel from "@/admin/components/LegendPanel.vue";
 import { useGlobalStore } from "@/stores";
 import ThumbnailPanelAdmin from "@/admin/components/ThumbnailPanelAdmin.vue";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 import MapRenderer from "@/components/MapRenderer/MapRenderer.vue";
 import { useQueryCache } from "@pinia/colada";
 import { buildCategoryTree, flattenCategoryTreeLayers, sortBaseLayers } from "@/utils/map-layer-tree";

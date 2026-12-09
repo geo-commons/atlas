@@ -26,7 +26,7 @@
           <label class="tw-block tw-text-sm tw-font-medium tw-text-[var(--color-text-organization)] tw-mb-2"
             >Sorteren op</label
           >
-          <Dropdown
+          <Select
             v-model="selectedSort"
             :options="sortOptions"
             option-label="label"
@@ -78,8 +78,7 @@ import PortalOverviewTemplate from "@/portal/components/PortalOverviewTemplate.v
 import { LayoutMode, PortalCardObjectType, SortOrder } from "@/portal/components/shared/portalCardShared";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import type { PageState } from "primevue/paginator";
-import Dropdown from "primevue/dropdown";
+import type { PageState } from "openvue/paginator";
 import { usePortalQueryParams } from "@/portal/composables/usePortalQueryParams";
 import { IRelatedTable } from "@/types/related-table";
 import { useGlobalStore } from "@/stores";
