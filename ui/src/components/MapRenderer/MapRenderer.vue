@@ -1,12 +1,7 @@
 <template>
   <Toast position="bottom-center" />
   <div id="map-container" class="map-frame" :class="{ portalHeader: !isEmbed && config.features.portal }">
-    <div
-      ref="mapContainer"
-      class="map-container"
-      :class="{ showInfoPanel: !show3DPreview && showInfoPanel, showDataPanel: !show3DPreview && showDataPanel }"
-      :style="computedStyle"
-    >
+    <div ref="mapContainer" class="map-container" :class="{ showInfoPanel, showDataPanel }" :style="computedStyle">
       <div class="renderer-container">
         <ConfirmPopup group="templating">
           <template #message="slotProps">
@@ -18,7 +13,6 @@
         </ConfirmPopup>
         <Splitter
           v-if="!isEmbed && (panoramaViewers.length > 0 || obliqueViewers.length > 0)"
-          v-show="!show3DPreview"
           ref="splitter"
           style="height: 100vh"
           layout="vertical"
@@ -56,17 +50,20 @@
               :stroke-width="strokeWidth"
               :font-size="fontSize"
               :show-compare-slider="compareLayers"
+              :show3d="show3DPreview"
+              :tileset-layers="visibleTilesetLayers"
               @position-changed="setPosition"
               @tool-used="toolUsed"
               @set-selected-features="setSelectedFeatures"
               @on-fit="(position) => onFit(position)"
               @loading-print-to-pdf="setLoadingPrint"
+              @3d-pick="handle3DPick"
+              @3d-message="showMessage"
             />
           </SplitterPanel>
         </Splitter>
         <OpenLayersRenderer
           v-else
-          v-show="!show3DPreview"
           ref="map"
           class="renderer in-splitter"
           :position="position"
@@ -87,25 +84,19 @@
           :color="color"
           :stroke-width="strokeWidth"
           :font-size="fontSize"
+          :show3d="show3DPreview"
+          :tileset-layers="visibleTilesetLayers"
           @position-changed="setPosition"
           @tool-used="toolUsed"
           @set-selected-features="setSelectedFeatures"
           @on-fit="(position) => onFit(position)"
           @loading-print-to-pdf="setLoadingPrint"
-        />
-        <CesiumPreview
-          v-if="show3DPreview"
-          ref="cesium"
-          :layers="visibleTilesetLayers"
-          :imagery-layers="visibleImageryLayers"
-          :base-layer="mapStore.selectedBaseLayer"
-          :initial-view="globeView"
-          :map-id="mapId"
-          @select-feature="selectedGlobeFeature = $event"
+          @3d-pick="handle3DPick"
+          @3d-message="showMessage"
         />
       </div>
       <AboutPanel
-        v-if="!isEmbed && (show3DPreview || !showPanoramaPanel) && showAbout"
+        v-if="!isEmbed && !showPanoramaPanel && showAbout"
         :features="features"
         :about="about"
         :about-title="aboutTitle"
@@ -140,28 +131,23 @@
         @hide-panel="toggleFilters"
       />
       <PointInfoPanel
-        v-if="show3DPreview || !showPanoramaPanel"
-        :layers="layers"
+        v-if="!showPanoramaPanel"
         :position="position"
-        :show-panel="
-          show3DPreview ? !!selectedGlobeFeature : !showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels
-        "
-        :is-3d="show3DPreview"
-        :globe-feature="selectedGlobeFeature"
+        :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
+        :tileset-feature="selectedTilesetFeature"
         :user="user"
         :config="config"
         :features="features"
         :map-id="mapId"
         :selected-features="selectedFeatures"
-        @set-position="setPosition"
+        @set-position="navigateToPosition"
         @on-fit="onFit"
         @expanded-info-panel="toggleInfoPanel"
         @select-feature="selectFeature"
         @show-feature-on-map="showFeatureOnMap"
-        @close-globe-feature="closeGlobeFeature"
       />
       <DetailPanel
-        v-if="!show3DPreview && !showPanoramaPanel && features.detail"
+        v-if="!showPanoramaPanel && features.detail"
         :show-panel="selectedFeatures.length > 0 && !editLayerStore.hideOtherPanels"
         :features="selectedFeatures"
         @features-selected="setSelectedFeatures"
@@ -169,10 +155,10 @@
       <DataPanel
         v-if="!isEmbed && !showPanoramaPanel"
         ref="dataPanel"
-        :layers="layers"
+        :layers="dataLayers"
         :position="position"
         :selected-area="selectedAreaDataPanel"
-        :show-data-panel="!show3DPreview && showDataPanel"
+        :show-data-panel="showDataPanel"
         :user="user"
         :map-id="mapId"
         :full-size-window="showDataPanelFullScreen"
@@ -205,17 +191,17 @@
         @disable-time-slider="disableTimeSlider"
       />
 
-      <div v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen" class="ui-container">
-        <div
-          class="top-left-panels"
-          :class="{ 'extra-padding': show3DPreview ? !!selectedGlobeFeature : showInfoPanel || showDataPanel }"
-        >
-          <div v-if="!show3DPreview" class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
-            <div v-if="features.datapanel && !features.searchbar" class="datapanel-btn-wrapper">
+      <div v-show="!showDataPanel || !showDataPanelFullScreen" class="ui-container">
+        <div class="top-left-panels" :class="{ 'extra-padding': showDataPanel || showInfoPanel }">
+          <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
+            <div
+              v-if="features.datapanel && !features.searchbar && (!show3DPreview || dataLayers.length || showDataPanel)"
+              class="datapanel-btn-wrapper"
+            >
               <DataPanelButton :show-data-panel="showDataPanel" :map-id="mapId" @show-data-panel="toggleDataPanel" />
             </div>
             <PrimaryButton
-              v-if="features.list && !showList"
+              v-if="!show3DPreview && features.list && !showList"
               size="large"
               label="Lijst"
               drop-shadow
@@ -224,7 +210,7 @@
               <ListIcon />
             </PrimaryButton>
             <PrimaryButton
-              v-if="features.filters && !showFilters"
+              v-if="!show3DPreview && features.filters && !showFilters"
               size="large"
               label="Verfijn"
               drop-shadow
@@ -235,6 +221,7 @@
             </PrimaryButton>
             <PrimaryButton
               v-if="
+                !show3DPreview &&
                 features.resetButton &&
                 !isEmbed &&
                 !hideResetButton &&
@@ -256,11 +243,11 @@
           <SearchPanel
             v-if="features.searchbar"
             :position="position"
-            :layers="layers"
-            :features="show3DPreview ? { ...features, datapanel: false } : features"
+            :has-visible-data-layers="dataLayers.length > 0 || showDataPanel"
+            :features="features"
             :map-id="mapId"
             :show-data-panel="showDataPanel"
-            @set-position="(position) => navigateToPosition(position, position.marker)"
+            @set-position="navigateToPosition"
             @toggle-data-panel="toggleDataPanel"
           />
         </div>
@@ -303,7 +290,7 @@
         >
           <LayersPanel
             v-if="features.layerlist || features.legend"
-            :layers="show3DPreview ? globeLayers : regularLayers"
+            :layers="regularLayers"
             :is-3d="show3DPreview"
             :layer-tree="layerTree"
             :position="position"
@@ -358,11 +345,11 @@
       <AlertMessage :alert="alert" />
     </div>
     <div
-      v-show="show3DPreview || !showDataPanel || !showDataPanelFullScreen"
+      v-show="!showDataPanel || !showDataPanelFullScreen"
       class="bottom-right-panels"
       :class="{
         'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider),
-        'above-detail-panel': show3DPreview && selectedGlobeFeature,
+        'above-detail-panel': show3DPreview && (showDataPanel || showInfoPanel),
       }"
     >
       <div v-if="features.baselayer" class="bottom-right-buttons">
@@ -445,15 +432,13 @@
           </div>
         </div>
       </template>
-      <GeoLocationButton
-        v-if="features.gps"
-        @set-position="(position) => navigateToPosition(position, position.geolocation)"
-      />
+      <GeoLocationButton v-if="features.gps" @set-position="navigateToPosition" />
       <button
         v-if="canShow3DPreview || show3DPreview"
         ref="viewSwitchButton"
         type="button"
         class="iconbutton view-switch"
+        :disabled="switchingMapView"
         :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
         @click="toggleMapView"
       >
@@ -502,8 +487,6 @@ import PrimaryButton from "../PrimaryButton";
 import SearchPanel from "../SearchPanel";
 import ToolsPanel from "../tools/ToolsPanel.vue";
 import ZoomPanel from "../ZoomPanel";
-import CesiumPreview from "./renderers/Cesium/CesiumPreview.vue";
-import { supportsGlobeImagery } from "./renderers/Cesium/imagery";
 import OpenLayersRenderer from "./renderers/OpenLayers/OpenLayers";
 import CompareLayersPanel from "@/components/compare-layers/CompareLayersPanel.vue";
 import CompareLayersSlider from "@/components/compare-layers/CompareLayersSlider.vue";
@@ -552,7 +535,6 @@ export default {
     DetailPanel,
     ListPanel,
     FilterPanel,
-    CesiumPreview,
     OpenLayersRenderer,
     ToolsPanel,
     ZoomPanel,
@@ -634,8 +616,8 @@ export default {
     return {
       position: this.initialPosition,
       show3DPreview: false,
-      selectedGlobeFeature: null,
-      globeView: null,
+      switchingMapView: false,
+      selectedTilesetFeature: null,
       drawFeatures: [],
       removedDrawFeatures: [],
       highlightedFeatures: [],
@@ -683,39 +665,31 @@ export default {
         import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" &&
         !this.isEmbed &&
         !this.adminMap &&
-        this.tilesetLayers.length > 0
+        this.visibleTilesetLayers.length > 0
       );
     },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
     },
-    tilesetLayers() {
-      return this.layers.filter((layer) => layer.source_type === ELayerTypes.TILES_3D && !layer.is_base && layer.url);
-    },
     visibleTilesetLayers() {
-      return this.tilesetLayers.filter((layer) => layer.is_visible);
-    },
-    /** Returns the layers that can appear in the 3D layer list. */
-    globeLayers() {
-      return this.regularLayers.filter((layer) => {
-        if (layer.source_type === ELayerTypes.TILES_3D) {
-          return Boolean(layer.url);
-        }
-
-        return supportsGlobeImagery(layer);
-      });
-    },
-    /** Returns the ground layers that are turned on and can be loaded for this user. */
-    visibleImageryLayers() {
-      return this.globeLayers.filter(
-        (layer) => layer.source_type !== ELayerTypes.TILES_3D && layer.is_visible && canEnableLayer(layer, this.user),
+      return this.layers.filter(
+        (layer) =>
+          layer.source_type === ELayerTypes.TILES_3D &&
+          !layer.is_base &&
+          layer.is_visible &&
+          layer.url &&
+          canEnableLayer(layer, this.user),
       );
+    },
+    /** Returns the layers that have a data table in the current view. */
+    dataLayers() {
+      return this.mapStore?.visibleLayersForDataPanel ?? [];
     },
     measuredAreas() {
       return this.mapStore.measuredAreas;
     },
     showInfoPanel() {
-      return this.position.marker ? true : false;
+      return Boolean(this.position.marker || this.selectedTilesetFeature);
     },
     panoramaViewers() {
       return this.config.viewers.filter((v) => !v.is_oblique);
@@ -780,9 +754,12 @@ export default {
   },
   watch: {
     visibleTilesetLayers(layers) {
-      const selectedLayer = this.selectedGlobeFeature?.layer;
+      const selectedLayer = this.selectedTilesetFeature?.layer;
       if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
-        this.closeGlobeFeature();
+        this.clearTilesetFeature();
+      }
+      if (this.show3DPreview && layers.length === 0) {
+        void this.toggleMapView();
       }
     },
     initialPosition: {
@@ -886,67 +863,69 @@ export default {
     document.removeEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
   },
   methods: {
-    navigateToPosition(position, coordinates) {
-      if (!this.show3DPreview) {
-        this.setPosition(position);
-        return;
-      }
-
-      const cesium = this.$refs.cesium;
-      if (!coordinates) {
-        cesium?.clearLocation();
-        return;
-      }
-
-      const view = this.$refs.map?.getView() ?? new View({ projection: "EPSG:28992" });
-      this.closeGlobeFeature();
-      cesium?.goTo({
-        center: transform(coordinates, "EPSG:28992", "EPSG:4326"),
-        resolution: view.getResolutionForZoom(position.zoom),
-      });
+    navigateToPosition(position) {
+      this.clearTilesetFeature();
+      this.setPosition({ ...position, source: "navigation" });
     },
     zoomMap(levels) {
-      if (this.show3DPreview) {
-        this.$refs.cesium?.zoomBy(levels);
+      const view = this.$refs.map?.getView();
+      const zoom = (view?.getZoom() ?? this.position.zoom) + levels;
+      this.setPosition({ ...this.position, zoom, source: "zoom" }, true);
+    },
+    /** Handles a click in the 3D view: selects a tile and looks up the 2D layers at the clicked point. */
+    handle3DPick({ feature, location }) {
+      this.selectedTilesetFeature = feature;
+      this.setSelectedFeatures([]);
+      const view = this.$refs.map?.getView();
+      this.setPosition(
+        {
+          ...this.position,
+          center: view?.getCenter() ?? this.position.center,
+          zoom: view?.getZoom() ?? this.position.zoom,
+          marker: location?.coordinate ?? null,
+          source: "map",
+        },
+        false,
+        false,
+      );
+    },
+    /** Removes the selected 3D object and its highlight. */
+    clearTilesetFeature() {
+      this.selectedTilesetFeature = null;
+      this.$refs.map?.clear3DSelection?.();
+    },
+    showMessage(message) {
+      this.$toast?.add({ severity: "warn", summary: "3D-kaart", detail: message, life: 5000 });
+    },
+    async toggleMapView() {
+      if (this.switchingMapView || (!this.show3DPreview && !this.canShow3DPreview)) {
         return;
       }
-
-      this.setPosition({ ...this.position, zoom: this.position.zoom + levels }, true);
-    },
-    closeGlobeFeature() {
-      this.selectedGlobeFeature = null;
-      this.$refs.cesium?.clearSelection();
-    },
-    toggleMapView() {
-      const view = this.$refs.map?.getView() ?? new View({ projection: "EPSG:28992" });
-      const previousGlobeView = this.show3DPreview ? this.$refs.cesium?.getPosition() : null;
-
-      if (!this.show3DPreview) {
-        this.globeView = {
-          center: transform(view.getCenter() ?? this.position.center, "EPSG:28992", "EPSG:4326"),
-          resolution: view.getResolution() ?? view.getResolutionForZoom(this.position.zoom),
-        };
+      const enabled = !this.show3DPreview;
+      this.switchingMapView = true;
+      try {
+        if (enabled && this.showPanoramaPanel) {
+          this.togglePanoramaPanel();
+          await this.$nextTick();
+        }
+        const map = this.$refs.map;
+        this.show3DPreview = Boolean(await map?.set3DEnabled(enabled));
+        if (this.show3DPreview && !this.canShow3DPreview) {
+          await map.set3DEnabled(false);
+          this.show3DPreview = false;
+        }
+        if (this.show3DPreview) {
+          this.setSelectedFeatures([]);
+        } else {
+          this.clearTilesetFeature();
+        }
+      } finally {
+        this.switchingMapView = false;
+        this.$nextTick(() => {
+          this.setViewportHeight();
+          this.$refs.viewSwitchButton?.focus();
+        });
       }
-
-      this.selectedGlobeFeature = null;
-      this.show3DPreview = !this.show3DPreview;
-      if (previousGlobeView) {
-        const resolution = view.getConstrainedResolution(previousGlobeView.resolution);
-        this.setPosition(
-          {
-            ...this.position,
-            center: transform(previousGlobeView.center, "EPSG:4326", "EPSG:28992"),
-            zoom: view.getZoomForResolution(resolution),
-            source: "ol-view",
-          },
-          false,
-          false,
-        );
-      }
-      this.$nextTick(() => {
-        this.setViewportHeight();
-        this.$refs.viewSwitchButton?.focus();
-      });
     },
     finalizeMultipartFeatureOnEnter(event) {
       if (this.show3DPreview || event.key !== "Enter") {
@@ -1002,15 +981,10 @@ export default {
     setViewportHeight() {
       const fallbackContainerHeight = this.$refs.mapContainer?.clientHeight ?? window.innerHeight;
       const mapViewportHeight = this.$refs.map?.$el?.clientHeight;
-      const resolvedHeight =
-        !this.show3DPreview && Number.isFinite(mapViewportHeight) ? mapViewportHeight : fallbackContainerHeight;
+      const resolvedHeight = Number.isFinite(mapViewportHeight) ? mapViewportHeight : fallbackContainerHeight;
       this.computedStyle["--vh"] = `${resolvedHeight / 100}px`;
     },
     async setPosition(position, animateFast = false, animate = true) {
-      if (this.show3DPreview) {
-        return;
-      }
-
       this.position = {
         ...position,
         animateFast: animateFast,
@@ -1039,13 +1013,14 @@ export default {
 
       this.setWindowInnerWidth();
 
-      this.reverseGeocode(position);
-
       // Skip `getFeatureInfo` when the position change came from the map itself (`ol-view`)
       // or from `showFeatureOnMap` (`show-feature`). Those flows update the view or display
       // an already known feature, so they should not trigger a new feature-info lookup.
-      if (position.source !== "ol-view" && position.source !== "show-feature") {
-        this.getFeatureInfo(position);
+      if (position.source !== "ol-view" && position.source !== "zoom") {
+        this.reverseGeocode(position);
+        if (position.source !== "show-feature") {
+          this.getFeatureInfo(position);
+        }
       }
     },
     async reverseGeocode(position) {
@@ -1053,7 +1028,13 @@ export default {
         const result = await fetch(
           `${reverseGeocodingEndpoint}?X=${position.marker[0]}&Y=${position.marker[1]}&rows=1&distance=20`,
         );
+        if (!result.ok) {
+          throw new Error(`Could not look up the address (${result.status})`);
+        }
         const data = await result.json();
+        if (!this.position.marker?.every((coordinate, index) => coordinate === position.marker[index])) {
+          return;
+        }
 
         const coordinates = `${Math.round(position.marker[0] * 100) / 100}, ${
           Math.round(position.marker[1] * 100) / 100
@@ -1083,7 +1064,7 @@ export default {
       this.highlightedFeatures = [];
 
       this.mapStore.visibleLayersForFeatures
-        .filter((layer) => ![ELayerTypes.WFS, ELayerTypes.WMTS, ELayerTypes.TILES_3D].includes(layer.source_type))
+        .filter((layer) => layer.source_type === ELayerTypes.WMS || layer.source_type === ELayerTypes.WMS_WFS)
         .map(async (layer) => {
           const timeParameter = getWmsTimeParameter(this.mapStore, layer.id, layer.is_time_enabled === true);
           const filter = getLayerFilter(this.mapStore.layerFilters, layer.id);
@@ -1111,7 +1092,13 @@ export default {
 
           try {
             const result = await fetch(url, getFetchParameters(layer, this.user));
+            if (!result.ok) {
+              throw new Error(`Could not load feature information (${result.status})`);
+            }
             const data = await result.json();
+            if (!this.position.marker?.every((coordinate, index) => coordinate === position.marker[index])) {
+              return;
+            }
             const features = data.features.map((feature) => new GeoJSON().readFeature(feature));
 
             if (!layer.disable_highlighted_style) {
@@ -1333,8 +1320,16 @@ export default {
       this.$refs.map.fit(position, { maxZoom: 19, duration: 1000 });
     },
     async showFeatureOnMap(feature, layer) {
-      const geoFeature = new GeoJSON().readFeature(feature);
-      const center = getFeatureCenterCoordinates(feature);
+      this.clearTilesetFeature();
+      if (this.show3DPreview && this.showDataPanel) {
+        this.toggleDataPanel();
+      }
+      const readOptions = {
+        dataProjection: feature.crs ? undefined : "EPSG:28992",
+        featureProjection: "EPSG:28992",
+      };
+      const geoFeature = new GeoJSON().readFeature(feature, readOptions);
+      const center = getFeatureCenterCoordinates(feature, readOptions);
 
       await this.setPosition(
         {

@@ -146,6 +146,7 @@ import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
+import { supportsImageryFeatureInfo } from "@/utils/imagery-feature-info";
 
 export default {
   name: "VisibleLayer",
@@ -216,9 +217,14 @@ export default {
         (!this.is3d || this.layer.source_type !== ELayerTypes.TILES_3D)
       );
     },
-    /** In 3D, only tilesets support selecting features. */
+    /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
-      return this.showNotSelectableInLegend && (!this.is3d || this.layer.source_type === ELayerTypes.TILES_3D);
+      return (
+        this.showNotSelectableInLegend &&
+        (!this.is3d ||
+          this.layer.source_type === ELayerTypes.TILES_3D ||
+          supportsImageryFeatureInfo(this.layer.source_type))
+      );
     },
     showInformationControl() {
       return this.showInformationInLegend;

@@ -9,9 +9,8 @@
     <template #search>
       <div class="info-panel-header">
         <div class="search-query">
-          <h1 v-if="is3d">Objectinformatie</h1>
-          <h1 v-else-if="showAddressInPointInfoPanel && searchQuery.title">{{ searchQuery.title }}</h1>
-          <div v-if="!is3d" class="coordinate-wrapper">
+          <h1 v-if="showAddressInPointInfoPanel && searchQuery.title">{{ searchQuery.title }}</h1>
+          <div class="coordinate-wrapper">
             <h1 v-if="!showAddressInPointInfoPanel || !searchQuery.title">{{ searchQuery.coordinates }}</h1>
             <h4 v-else>{{ searchQuery.coordinates }}</h4>
             <tippy
@@ -69,7 +68,7 @@
     <template #default>
       <div>
         <RelatedTableDetails
-          v-if="!is3d && selectedRelatedTableAttributes"
+          v-if="selectedRelatedTableAttributes"
           :selected-related-table-attributes="selectedRelatedTableAttributes"
           :position="position"
           @back="back"
@@ -78,11 +77,11 @@
         />
         <FeatureInfo
           v-for="visibleLayer in visibleLayers"
-          v-show="is3d || (!selectedFeatureDetails && !selectedRelatedTableAttributes)"
+          v-show="!selectedFeatureDetails && !selectedRelatedTableAttributes"
           :key="visibleLayer.id"
           :is-open="true"
           :layer="visibleLayer"
-          :tileset-properties="globeFeature?.properties"
+          :tileset-properties="visibleLayer.id === tilesetFeature?.layer.id ? tilesetFeature.properties : null"
           :map-id="mapId"
           :position="position"
           :config="config"
@@ -124,24 +123,15 @@ export default {
     position: Object,
     config: Object,
     features: Object,
-    layers: Array,
     showPanel: Boolean,
-    is3d: Boolean,
-    globeFeature: Object,
+    tilesetFeature: Object,
     mapId: String,
     selectedFeatures: {
       type: Array,
       default: () => [],
     },
   },
-  emits: [
-    "expanded-info-panel",
-    "set-position",
-    "on-fit",
-    "show-feature-on-map",
-    "select-feature",
-    "close-globe-feature",
-  ],
+  emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
       resetSidePanel: null,
@@ -155,18 +145,19 @@ export default {
   computed: {
     ...mapStores(useGlobalStore),
     visibleLayers() {
-      if (this.is3d) {
-        return this.globeFeature ? [this.globeFeature.layer] : [];
+      const layers = this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
+      if (!this.tilesetFeature) {
+        return layers;
       }
 
-      return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
+      return [this.tilesetFeature.layer, ...layers.filter((layer) => layer.id !== this.tilesetFeature.layer.id)];
     },
     showAddressInPointInfoPanel() {
       return this.config?.features?.showAddressInPointInfoPanel !== false;
     },
     searchQuery: {
       get() {
-        return this.globalStore.searchQuery;
+        return this.globalStore.searchQuery ?? {};
       },
       set(value) {
         this.globalStore.setSearchQuery({ title: value, coordinates: null });
@@ -174,6 +165,10 @@ export default {
     },
   },
   watch: {
+    tilesetFeature() {
+      this.selectedFeatureDetails = null;
+      this.closeRelatedTableDetails();
+    },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
@@ -187,11 +182,6 @@ export default {
   },
   methods: {
     closeInfoPanel() {
-      if (this.is3d) {
-        this.$emit("close-globe-feature");
-        return;
-      }
-
       this.searchQuery = "";
       this.resetSidePanel = false;
       this.selectedFeatureDetails = null;
@@ -207,10 +197,6 @@ export default {
       this.$emit("set-position", value);
     },
     toggleSidePanelSize(value) {
-      if (this.is3d) {
-        return;
-      }
-
       this.resetSidePanel = value;
       this.$emit("expanded-info-panel", value);
     },

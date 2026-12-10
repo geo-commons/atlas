@@ -115,7 +115,7 @@ export default {
       return this.store.getActiveLayersWithFilterCount;
     },
     visibleLayers() {
-      return this.store ? this.store.visibleLayersForDataPanel : [];
+      return this.layers ?? [];
     },
     selectedLayer() {
       if (this.selectedLayerId != null) {

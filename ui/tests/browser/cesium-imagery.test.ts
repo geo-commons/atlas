@@ -1,8 +1,8 @@
 import { Resource, WebMapTileServiceImageryProvider } from "cesium";
 import { afterEach, expect, it, vi } from "vitest";
-import { ELayerTypes } from "@/types/layer";
-import { createImageryProvider } from "@/components/MapRenderer/renderers/Cesium/imagery";
-import { createLayer } from "../unit/factories/layer.factory";
+import WMTSCapabilities from "ol/format/WMTSCapabilities";
+import { optionsFromCapabilities } from "ol/source/WMTS";
+import { createWmtsImageryProvider } from "@/components/MapRenderer/renderers/Cesium/imagery";
 
 const capabilities = `
   <Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1">
@@ -29,20 +29,15 @@ const capabilities = `
     </Contents>
   </Capabilities>`;
 
-const layer = createLayer({ source_type: ELayerTypes.WMTS, name: "Parcels", url: "https://example.com/wmts" });
+const readOptions = (xml: string) =>
+  optionsFromCapabilities(new WMTSCapabilities().read(xml), { layer: "Parcels", projection: "EPSG:3857" })!;
 
 afterEach(() => vi.restoreAllMocks());
 
 it("uses WMTS capabilities to request the right matrix and tile in the browser", async () => {
-  const fetchCapabilities = vi.spyOn(window, "fetch").mockResolvedValue(new Response(capabilities));
   const fetchImage = vi.spyOn(Resource.prototype, "fetchImage").mockReturnValue(undefined);
-  const { signal } = new AbortController();
-  const provider = await createImageryProvider(layer, signal);
+  const provider = await createWmtsImageryProvider(readOptions(capabilities));
 
-  expect(fetchCapabilities).toHaveBeenCalledWith(
-    new URL("https://example.com/wmts?service=WMTS&request=GetCapabilities"),
-    { signal },
-  );
   expect(provider).toBeInstanceOf(WebMapTileServiceImageryProvider);
   provider?.requestImage(0, 0, 0);
 
@@ -52,15 +47,5 @@ it("uses WMTS capabilities to request the right matrix and tile in the browser",
 
 it("skips a WMTS grid that does not match Cesium's tile grid", async () => {
   const shiftedGrid = capabilities.replace("-20037508.342789244", "-20030000");
-  vi.spyOn(window, "fetch").mockResolvedValue(new Response(shiftedGrid));
-
-  await expect(createImageryProvider(layer, new AbortController().signal)).resolves.toBeUndefined();
-});
-
-it("reports a failed WMTS request", async () => {
-  vi.spyOn(window, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
-
-  await expect(createImageryProvider(layer, new AbortController().signal)).rejects.toThrow(
-    "Could not load WMTS capabilities (503)",
-  );
+  await expect(createWmtsImageryProvider(readOptions(shiftedGrid))).resolves.toBeUndefined();
 });

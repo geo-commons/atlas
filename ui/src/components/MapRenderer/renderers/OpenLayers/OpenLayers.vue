@@ -5,7 +5,15 @@
     :show-compare-slider="showCompareSlider"
     @set-selected-features="setSelectedFeatures"
   >
-    <ol-view ref="view" :position="position" :padding="padding" :tool="tool" @position-changed="onPositionChanged" />
+    <ol-view
+      ref="view"
+      :position="position"
+      :padding="padding"
+      :tool="tool"
+      :show3d="show3d"
+      @position-changed="onPositionChanged"
+      @view-navigated="sync3DCamera"
+    />
     <ol-draw-interaction
       v-if="tool"
       :tool="tool"
@@ -27,6 +35,8 @@
       :name="layer.name"
       :url="layer.url"
       :format="layer.format"
+      :projection="layer.projection"
+      :show3d="show3d"
       :is-visible="layer.is_visible === true"
       :is-selectable="layer.is_selectable === true"
       :is-clustered="layer.is_clustered === true"
@@ -127,6 +137,7 @@
 </template>
 
 <script>
+import { markRaw, toRaw } from "vue";
 import { Circle, Fill, Icon, Stroke, Style, Text } from "ol/style";
 import Feature from "ol/Feature";
 import { Point, Polygon } from "ol/geom";
@@ -152,6 +163,7 @@ import { useMapStore } from "@/stores/map_store";
 import { clearMeasurementTooltips } from "@/utils/measure-tooltip";
 import OlModifyInteraction from "./components/OlModifyInteraction.vue";
 import { EditLayerMode } from "@/types/map";
+import { CesiumMap } from "../Cesium/ol-cesium";
 
 const MAP_AREA_STYLE = new Style({
   stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 2 }),
@@ -206,12 +218,23 @@ export default {
     strokeWidth: Number,
     fontSize: Number,
     showCompareSlider: Boolean,
+    show3d: Boolean,
+    tilesetLayers: { type: Array, default: () => [] },
   },
-  emits: ["position-changed", "tool-used", "on-fit", "set-selected-features", "loading-print-to-pdf"],
+  emits: [
+    "position-changed",
+    "tool-used",
+    "on-fit",
+    "set-selected-features",
+    "loading-print-to-pdf",
+    "3d-pick",
+    "3d-message",
+  ],
   data() {
     return {
       undoRedoInteraction: null,
       store: null,
+      cesium: null,
     };
   },
   computed: {
@@ -384,6 +407,9 @@ export default {
         clearMeasurementTooltips(this.$refs.map.map);
       }
     },
+    tilesetLayers(layers) {
+      this.cesium?.setLayers(layers ?? []);
+    },
   },
   created() {
     const appPrimaryColor = getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim();
@@ -414,6 +440,25 @@ export default {
     this.HIGHLIGHTED_SELECTION_STYLE = HIGHLIGHTED_SELECTION_STYLE;
 
     this.store = useMapStore(this.mapId);
+  },
+  mounted() {
+    const olMap = this.$refs.map?.map;
+    if (!olMap) {
+      return;
+    }
+
+    this.cesium = markRaw(
+      new CesiumMap({
+        map: toRaw(olMap),
+        onPick: (pick) => this.$emit("3d-pick", pick),
+        onMessage: (message) => this.$emit("3d-message", message),
+      }),
+    );
+    this.cesium.setLayers(this.tilesetLayers ?? []);
+  },
+  beforeUnmount() {
+    this.cesium?.destroy();
+    this.cesium = null;
   },
   methods: {
     fetchLegendImage,
@@ -454,6 +499,17 @@ export default {
     },
     getView() {
       return this.$refs.map?.map?.getView();
+    },
+    /** Switches the map between the flat OpenLayers view and the Cesium globe. */
+    set3DEnabled(enabled) {
+      return this.cesium?.setEnabled(enabled);
+    },
+    /** Removes the highlight from the selected 3D object. */
+    clear3DSelection() {
+      this.cesium?.clearSelection();
+    },
+    sync3DCamera() {
+      this.cesium?.syncCameraFromView();
     },
     setSelectedFeatures(selectedFeatures) {
       this.$emit("set-selected-features", selectedFeatures);

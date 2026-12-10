@@ -95,6 +95,9 @@ importers:
       ol:
         specifier: 10.9.0
         version: 10.9.0
+      olcs:
+        specifier: 2.23.1
+        version: 2.23.1(cesium@1.148.1)(ol@10.9.0)
       pinia:
         specifier: 3.0.4
         version: 3.0.4(typescript@5.9.3)(vue@3.5.46(typescript@5.9.3))
@@ -1943,6 +1946,12 @@ packages:
 
   ol@10.9.0:
     resolution: {integrity: sha512-svbbgVQUmEHaKpLQ8kRySojs59Brvgl2zYIrqG9eQNXGfsbi55rQasZIDpwpQzDL6OlzrUb0H4hQaiX9wDoGmA==}
+
+  olcs@2.23.1:
+    resolution: {integrity: sha512-gASWNYiMiERqjhOUdyQq/XYWi5B/s990PErITSZl6qBjFVPl9922Q/gKoIof1j0InV+2keqFlg22oeX6V6TDkw==}
+    peerDependencies:
+      cesium: '>= 1.90.0'
+      ol: '>= 9.2, >= 10'
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -4486,6 +4495,11 @@ snapshots:
       pbf: 4.0.1
       rbush: 4.0.1
       zarrita: 0.7.5
+
+  olcs@2.23.1(cesium@1.148.1)(ol@10.9.0):
+    dependencies:
+      cesium: 1.148.1
+      ol: 10.9.0
 
   optionator@0.9.4:
     dependencies:

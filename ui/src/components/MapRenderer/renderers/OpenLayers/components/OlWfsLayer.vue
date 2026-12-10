@@ -4,6 +4,7 @@
 
 <script setup>
 import { inject, onMounted, onUnmounted, toRaw, watch } from "vue";
+import { unByKey } from "ol/Observable";
 import VectorLayer from "ol/layer/Vector";
 import { bbox as bboxStrategy } from "ol/loadingstrategy";
 import GeoJSON from "ol/format/GeoJSON";
@@ -51,6 +52,7 @@ const props = defineProps({
   zIndex: Number,
   minZoom: Number,
   maxZoom: Number,
+  show3d: Boolean,
 });
 
 const map = inject("map");
@@ -59,6 +61,19 @@ const mapStore = useMapStore(props.mapId);
 let featureSource;
 let source;
 let tileLayer;
+let moveEndListener;
+
+const loadVisibleFeaturesIn3D = () => {
+  const view = map.getView();
+  const size = map.getSize();
+  const zoom = view.getZoom();
+  if (!props.show3d || !props.isVisible || !size || zoom <= tileLayer.getMinZoom() || zoom > tileLayer.getMaxZoom()) {
+    return;
+  }
+
+  // OL-Cesium hides the OL renderer, which normally loads the WFS bounding box.
+  featureSource.loadFeatures(view.calculateExtent(size), view.getResolution(), view.getProjection());
+};
 
 const getStyle = async (inputStyle) => {
   if (!inputStyle || Object.keys(inputStyle).length === 0) {
@@ -139,6 +154,7 @@ onMounted(async () => {
   tileLayer = new VectorLayer({
     id: props.id,
     name: props.name,
+    altitudeMode: "clampToGround",
     visible: props.isVisible,
     source: source,
     opacity: props.opacity,
@@ -148,16 +164,24 @@ onMounted(async () => {
     maxZoom: props.maxZoom ? props.maxZoom : undefined,
   });
 
-  map.addLayer(tileLayer);
-
   const style = await getStyle(
     props.clientStyle && props.clientStyle["default"] ? props.clientStyle["default"] : props.clientStyle,
   );
+  if (!tileLayer) {
+    return;
+  }
   tileLayer.setStyle(props.isClustered ? getClusterStyle(style) : style);
+  map.addLayer(tileLayer);
+  moveEndListener = map.on("moveend", loadVisibleFeaturesIn3D);
+  loadVisibleFeaturesIn3D();
 });
 
 onUnmounted(() => {
   map.removeLayer(tileLayer);
+  tileLayer = null;
+  if (moveEndListener) {
+    unByKey(moveEndListener);
+  }
 });
 
 // Watch for prop changes
@@ -179,6 +203,7 @@ watch(
   () => props.isVisible,
   (value) => {
     tileLayer.setVisible(value);
+    loadVisibleFeaturesIn3D();
   },
 );
 
@@ -193,7 +218,7 @@ watch(
   () => props.clientStyle,
   async (value) => {
     const style = await getStyle(value);
-    tileLayer.setStyle(props.isClustered ? getClusterStyle(style) : style);
+    tileLayer?.setStyle(props.isClustered ? getClusterStyle(style) : style);
   },
 );
 
@@ -201,7 +226,9 @@ watch(
   () => mapStore.layerFilters,
   () => {
     featureSource.refresh();
+    loadVisibleFeaturesIn3D();
   },
   { deep: true },
 );
+watch(() => props.show3d, loadVisibleFeaturesIn3D);
 </script>

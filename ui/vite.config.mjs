@@ -24,6 +24,10 @@ export default defineConfig({
     }),
   ],
   base: "/atlas/static/",
+  optimizeDeps: {
+    // Both renderers must share the same OL projection registry and layer classes.
+    exclude: ["ol", "olcs"],
+  },
   build: {
     outDir: path.resolve(__dirname, "../homepage/static/dist"),
     manifest: "manifest.json",
@@ -39,6 +43,7 @@ export default defineConfig({
     },
   },
   resolve: {
+    dedupe: ["ol"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
