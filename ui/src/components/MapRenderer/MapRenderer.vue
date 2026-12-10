@@ -1062,6 +1062,9 @@ export default {
     },
     async getFeatureInfo(position) {
       this.highlightedFeatures = [];
+      if (this.selectedTilesetFeature) {
+        return;
+      }
 
       this.mapStore.visibleLayersForFeatures
         .filter((layer) => layer.source_type === ELayerTypes.WMS || layer.source_type === ELayerTypes.WMS_WFS)
@@ -1096,7 +1099,10 @@ export default {
               throw new Error(`Could not load feature information (${result.status})`);
             }
             const data = await result.json();
-            if (!this.position.marker?.every((coordinate, index) => coordinate === position.marker[index])) {
+            if (
+              this.selectedTilesetFeature ||
+              !this.position.marker?.every((coordinate, index) => coordinate === position.marker[index])
+            ) {
               return;
             }
             const features = data.features.map((feature) => new GeoJSON().readFeature(feature));
