@@ -190,7 +190,8 @@ export class CesiumMap {
       this.cesium = Cesium;
       scene.backgroundColor = Cesium.Color.fromCssColorString(GLOBE_COLOR);
       scene.globe.baseColor = Cesium.Color.fromCssColorString(GLOBE_COLOR);
-      scene.globe.depthTestAgainstTerrain = true;
+      // Let the 3D tileset render over the globe's separate elevation mesh.
+      scene.globe.depthTestAgainstTerrain = false;
       ol3d.setRefresh2DAfterCameraMoveEndOnly(true);
       ol3d.enableAutoRenderLoop();
 

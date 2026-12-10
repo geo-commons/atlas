@@ -81,6 +81,7 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   expect(result.location.coordinate[1]).toBeCloseTo(center[1], -1);
 
   const scene = pick.mock.contexts[0] as Scene;
+  expect(scene.globe.depthTestAgainstTerrain).toBe(false);
   view.setCenter([155500, 463500]);
   view.setZoom(17);
   const nextCameraPosition = Cartesian3.clone(scene.camera.positionWC);
