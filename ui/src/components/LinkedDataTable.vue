@@ -1,12 +1,12 @@
 <template>
   <Accordion :value="isOpen ? 'related' : undefined" @update:value="onShowContentChange(!!$event)">
     <RelatedTableAccordionPanel value="related" :title="linkedData.title" :result-count="numberMatched">
-      <div>
+      <RelatedDataOverlay v-slot="{ close }" :title="computedTitle">
         <span v-if="error">{{ error }}</span>
         <span v-if="loading">Bezig met laden...</span>
         <span v-if="!loading && !error && displayProperties.length === 0">Geen weergave beschikbaar.</span>
-        <div v-if="!loading && !error && displayProperties.length > 0">
-          <div class="table-wrapper">
+        <div v-if="!loading && !error && displayProperties.length > 0" class="related-table-body">
+          <RelatedTableScroll :title="linkedData.title">
             <table class="linked-data-table">
               <thead>
                 <tr>
@@ -31,7 +31,10 @@
                       class="iconbutton __small __round"
                       content="Bekijk op kaart"
                       aria-label="Bekijk op kaart"
-                      @click="() => showFeature(feature)"
+                      @click="
+                        showFeature(feature);
+                        close();
+                      "
                     >
                       <MarkerIcon class="icon __small __marker" />
                     </button>
@@ -41,7 +44,10 @@
                       v-tippy="{ placement: 'right' }"
                       class="iconbutton __small __round"
                       content="Toon meer informatie"
-                      @click="selectRow(feature)"
+                      @click="
+                        selectRow(feature);
+                        close();
+                      "
                     >
                       <InformationCircleIcon class="icon __small" />
                     </button>
@@ -52,9 +58,9 @@
                 </tr>
               </tbody>
             </table>
-          </div>
+          </RelatedTableScroll>
         </div>
-      </div>
+      </RelatedDataOverlay>
     </RelatedTableAccordionPanel>
   </Accordion>
 </template>
@@ -70,11 +76,15 @@ import InformationCircleIcon from "@/assets/icons/information-circle-icon.svg";
 import { formatRawString } from "@/utils/string-helpers";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import RichValue from "@/components/RichValue.vue";
+import RelatedTableScroll from "@/components/related-tables/RelatedTableScroll.vue";
+import RelatedDataOverlay from "@/components/related-tables/RelatedDataOverlay.vue";
 
 export default {
   name: "LinkedDataTable",
   components: {
     RichValue,
+    RelatedTableScroll,
+    RelatedDataOverlay,
     InformationCircleIcon,
     MarkerIcon,
     RelatedTableAccordionPanel,
@@ -285,16 +295,10 @@ export default {
 </script>
 
 <style scoped>
-.table-wrapper {
-  word-wrap: break-word;
-  overflow: auto;
-  flex: 1 1 auto;
-}
-
 .linked-data-table {
   font-size: var(--font-size-small);
-  overflow-x: auto;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
 }
 

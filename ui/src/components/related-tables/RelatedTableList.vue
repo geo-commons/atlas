@@ -1,14 +1,14 @@
 <template>
-  <div>
-    <div v-if="!loading && relatedTableData.length > 0">
+  <RelatedDataOverlay v-slot="{ close }" :title="relatedTableTitle">
+    <RelatedTableScroll v-if="!loading && relatedTableData.length > 0" :title="relatedTableTitle">
       <DataTable
         :value="relatedTableData"
         size="small"
-        scrollable
-        responsive-layout="scroll"
         class="tw-w-full !tw-text-black"
         removable-sort
         :pt="{
+          tableContainer: { style: { overflow: 'visible' } },
+          bodyRow: 'hover:!tw-bg-[var(--color-grey-40)]',
           column: {
             columnTitle: '!tw-font-normal !tw-text-[var(--color-text-grey)]',
           },
@@ -24,7 +24,10 @@
               rounded
               size="small"
               aria-label="Bekijk details"
-              @click="onSelectRelatedData(data)"
+              @click="
+                onSelectRelatedData(data);
+                close();
+              "
             />
           </template>
         </Column>
@@ -56,35 +59,45 @@
           <span class="tw-text-gray-400">Geen items</span>
         </template>
       </DataTable>
-      <div class="tw-flex tw-items-start">
+    </RelatedTableScroll>
+    <div v-else-if="loading" class="related-table-body tw-flex tw-justify-center tw-items-center tw-mt-2 tw-mb-2">
+      <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
+    </div>
+    <div v-else-if="errorMessage" class="related-table-body tw-mt-2 tw-mb-2 tw-mb-0">
+      <Message severity="error">{{ errorMessage }}</Message>
+    </div>
+    <div v-else class="related-table-body tw-mt-2 tw-mb-0 tw-mb-2">
+      <Message severity="secondary">Geen resultaten gevonden</Message>
+    </div>
+    <div
+      v-if="showPaginator && totalItems > 0"
+      :aria-label="`Paginering ${relatedTableTitle}`"
+      role="group"
+      class="[container-type:inline-size] tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-px-3 tw-py-2 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-60)] tw-bg-[var(--color-white)] tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)]"
+    >
+      <span>{{ resultRange }}</span>
+      <div
+        class="tw-flex tw-items-center tw-gap-2 tw-ml-auto [@container_(max-width:600px)]:tw-w-full [@container_(max-width:600px)]:tw-justify-end"
+      >
+        <span class="tw-whitespace-nowrap [@container_(max-width:600px)]:tw-hidden">Rijen per pagina:</span>
         <Paginator
-          v-if="showPaginator"
           :template="{
-            default: 'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
+            default: 'RowsPerPageDropdown CurrentPageReport PrevPageLink NextPageLink',
           }"
-          class="tw-mb-4 tw-mt-2"
           :rows="pageState.rows"
           :total-records="totalItems"
           current-page-report-template="Pagina {currentPage} van {totalPages}"
-          :first="pageState.page * pageState.rows - 1 + pageState.rows"
+          :first="pageState.first"
           :rows-per-page-options="[10, 20, 30, 50, 100]"
           :pt="{
-            root: '!tw-p-0',
+            root: '!tw-p-0 !tw-justify-end [@container_(max-width:600px)]:!tw-flex-nowrap [@container_(max-width:600px)]:!tw-gap-1',
+            current: '!tw-ml-3',
           }"
           @page="updatePageState"
         ></Paginator>
       </div>
     </div>
-    <div v-else-if="loading" class="tw-flex tw-justify-center tw-items-center tw-mt-2 tw-mb-2">
-      <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
-    </div>
-    <div v-else-if="errorMessage" class="tw-mt-2 tw-mb-2 tw-mb-0">
-      <Message severity="error">{{ errorMessage }}</Message>
-    </div>
-    <div v-else class="tw-mt-2 tw-mb-0 tw-mb-2">
-      <Message severity="secondary">Geen resultaten gevonden</Message>
-    </div>
-  </div>
+  </RelatedDataOverlay>
 </template>
 
 <script setup lang="ts">
@@ -98,6 +111,8 @@ import { formatFriendlyFieldLabel, formatRawString } from "@/utils/string-helper
 import { pickTemplateValues } from "@/components/related-tables/utils";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import { useGlobalStore } from "@/stores";
+import RelatedTableScroll from "./RelatedTableScroll.vue";
+import RelatedDataOverlay from "./RelatedDataOverlay.vue";
 
 const { layerFeature, tableFeature, fieldMapping, relatedTable, relatedTableTitle, position } = defineProps<{
   layerFeature?: Record<string, string>;
@@ -121,11 +136,17 @@ const relatedTableData = ref<Record<string, string>[]>([]);
 const loading = ref<boolean>(false);
 const pageState = ref({
   page: 0,
-  first: 10,
+  first: 0,
   rows: 10,
 });
 const totalItems = ref<number>(0);
 const errorMessage = ref<string | null>(null);
+
+const resultRange = computed(() => {
+  const first = totalItems.value ? pageState.value.first + 1 : 0;
+  const last = Math.min(pageState.value.first + relatedTableData.value.length, totalItems.value);
+  return `${first}–${last} van ${totalItems.value} resultaten`;
+});
 
 const showPaginator = computed(() => {
   // Don't show paginator if pagination is not enabled for REST source type
