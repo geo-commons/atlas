@@ -1,6 +1,6 @@
 <template>
-  <ExpandButton :title="computedTitle" :is-open="isOpen" @show-content="onShowContentChange">
-    <template #default>
+  <Accordion :value="isOpen ? 'related' : undefined" @update:value="onShowContentChange(!!$event)">
+    <RelatedTableAccordionPanel value="related" :title="linkedData.title" :result-count="numberMatched">
       <div>
         <span v-if="error">{{ error }}</span>
         <span v-if="loading">Bezig met laden...</span>
@@ -55,14 +55,14 @@
           </div>
         </div>
       </div>
-    </template>
-  </ExpandButton>
+    </RelatedTableAccordionPanel>
+  </Accordion>
 </template>
 
 <script>
 import GeoJSON from "ol/format/GeoJSON";
 
-import ExpandButton from "./ExpandButton";
+import RelatedTableAccordionPanel from "./related-tables/RelatedTableAccordionPanel.vue";
 import StackSortableTableHeaderItem from "./StackSortableTableHeaderItem.vue";
 import { getFeatureCenterCoordinates } from "@/utils/geometry-helpers";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
@@ -77,7 +77,7 @@ export default {
     RichValue,
     InformationCircleIcon,
     MarkerIcon,
-    ExpandButton,
+    RelatedTableAccordionPanel,
     StackSortableTableHeaderItem,
   },
   props: {
