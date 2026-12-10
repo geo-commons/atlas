@@ -6,5 +6,5 @@ declare module "*.vue" {
 }
 
 declare module "vitest/browser" {
-  export { page } from "@vitest/browser/context";
+  export { page, userEvent } from "@vitest/browser/context";
 }
