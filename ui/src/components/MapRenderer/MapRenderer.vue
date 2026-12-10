@@ -1340,9 +1340,7 @@ export default {
       await this.setPosition(
         {
           ...this.position,
-          center,
           marker: center,
-          zoom: 19,
           source: "show-feature",
         },
         false,

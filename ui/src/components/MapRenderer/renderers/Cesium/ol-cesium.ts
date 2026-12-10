@@ -105,6 +105,10 @@ export class CesiumMap {
         this.syncTilesets();
       } else if (!enabled && ol3d.getEnabled()) {
         const view = this.map.getView();
+        if (view.getAnimating()) {
+          this.cancelViewAnimation();
+          this.syncCameraFromView();
+        }
         const center = view.getCenter();
         const resolution = view.getResolution();
         const cameraUnchanged = this.cesium?.Matrix4.equalsEpsilon(
@@ -143,6 +147,13 @@ export class CesiumMap {
     }
   }
 
+  private cancelViewAnimation = () => {
+    const view = this.map.getView();
+    if (view.getAnimating()) {
+      view.cancelAnimations();
+    }
+  };
+
   /** Releases all Cesium resources. */
   destroy() {
     this.destroyed = true;
@@ -150,6 +161,11 @@ export class CesiumMap {
   }
 
   private releaseScene() {
+    if (this.ol3d?.getEnabled()) {
+      this.cancelViewAnimation();
+    }
+    this.scene?.canvas.removeEventListener("pointerdown", this.cancelViewAnimation);
+    this.scene?.canvas.removeEventListener("wheel", this.cancelViewAnimation);
     this.clickHandler?.destroy();
     this.clickHandler = null;
     this.tilesets.clear();
@@ -194,6 +210,20 @@ export class CesiumMap {
       scene.globe.depthTestAgainstTerrain = false;
       ol3d.setRefresh2DAfterCameraMoveEndOnly(true);
       ol3d.enableAutoRenderLoop();
+      scene.preUpdate.addEventListener(() => {
+        if (!this.map.getView().getAnimating()) {
+          return;
+        }
+
+        if (Cesium.Matrix4.equals(this.cameraFromView, scene.camera.viewMatrix)) {
+          // OL-Cesium may briefly ignore view changes after writing back a camera movement.
+          this.syncCameraFromView();
+        } else {
+          this.rememberCameraFromView();
+        }
+      });
+      scene.canvas.addEventListener("pointerdown", this.cancelViewAnimation);
+      scene.canvas.addEventListener("wheel", this.cancelViewAnimation, { passive: true });
 
       this.addHighlight(scene, Cesium);
       this.addClickHandler(scene, Cesium);

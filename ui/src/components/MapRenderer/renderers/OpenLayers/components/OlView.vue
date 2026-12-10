@@ -41,11 +41,17 @@ export default {
       }
 
       if (value.zoom !== oldValue.zoom) {
-        if (value.animate && !this.show3d) {
-          view.animate({
-            zoom: value.zoom,
-            duration: value.animateFast ? 300 : 1500,
-          });
+        if (value.animate) {
+          if (this.show3d && view.getAnimating()) {
+            view.cancelAnimations();
+          }
+          view.animate(
+            {
+              zoom: value.zoom,
+              duration: value.animateFast ? 300 : 1500,
+            },
+            this.sync3DAfterAnimation,
+          );
           return;
         }
 
@@ -112,8 +118,27 @@ export default {
     });
   },
   methods: {
+    sync3DAfterAnimation(completed) {
+      if (completed && this.show3d && !this.view.getAnimating()) {
+        this.$emit("view-navigated");
+      }
+    },
     fit(geometryOrExtent, options) {
-      this.view.fit(geometryOrExtent, this.show3d ? { ...options, duration: undefined } : options);
+      if (this.show3d && options?.duration !== undefined) {
+        if (this.view.getAnimating()) {
+          this.view.cancelAnimations();
+        }
+        this.view.fit(geometryOrExtent, {
+          ...options,
+          callback: (completed) => {
+            this.sync3DAfterAnimation(completed);
+            options.callback?.(completed);
+          },
+        });
+        return;
+      }
+
+      this.view.fit(geometryOrExtent, options);
       if (this.show3d) {
         this.$emit("view-navigated");
       }

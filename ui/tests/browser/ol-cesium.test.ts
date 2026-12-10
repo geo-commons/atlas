@@ -1,4 +1,4 @@
-import { Cartesian3, Cesium3DTileFeature, Cesium3DTileset, CesiumTerrainProvider, Scene } from "cesium";
+import { Cartesian3, Cesium3DTileFeature, Cesium3DTileset, CesiumTerrainProvider, Globe, Scene } from "cesium";
 import Map from "ol/Map";
 import View from "ol/View";
 import { toLonLat } from "ol/proj";
@@ -38,6 +38,7 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   const controller = new CesiumMap({ map, onPick, onMessage });
   const terrainRequest = Promise.withResolvers<CesiumTerrainProvider>();
   const loadTerrain = vi.spyOn(CesiumTerrainProvider, "fromUrl").mockReturnValue(terrainRequest.promise);
+  vi.spyOn(Globe.prototype, "pick").mockReturnValue(undefined);
   const loadTileset = vi.spyOn(Cesium3DTileset, "fromUrl");
   const pick = vi.spyOn(Scene.prototype, "pick");
   onTestFinished(() => {
@@ -100,4 +101,31 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   await controller.setEnabled(false);
   expect(view.getCenter()).toEqual(center);
   expect(view.getZoom()).toBe(19);
+
+  await controller.setEnabled(true);
+  scene.camera.moveRight(50);
+  scene.camera.moveEnd.raiseEvent();
+  const startZoom = view.getZoom()!;
+  const endZoom = startZoom - 2;
+  const startCameraPosition = Cartesian3.clone(scene.camera.positionWC);
+  const frames: { zoom: number; cameraDistance: number }[] = [];
+  const stopRecording = scene.postRender.addEventListener(() => {
+    frames.push({
+      zoom: view.getZoom()!,
+      cameraDistance: Cartesian3.distance(startCameraPosition, scene.camera.positionWC),
+    });
+  });
+  const animation = Promise.withResolvers<boolean>();
+  view.animate({ zoom: endZoom, duration: 500 }, animation.resolve);
+  expect(await animation.promise).toBe(true);
+  stopRecording();
+
+  expect(frames.some((frame) => frame.zoom < startZoom && frame.zoom > endZoom && frame.cameraDistance > 1)).toBe(true);
+  expect(view.getZoom()).toBeCloseTo(endZoom);
+
+  const interruptedAnimation = Promise.withResolvers<boolean>();
+  view.animate({ zoom: startZoom, duration: 1000 }, interruptedAnimation.resolve);
+  scene.canvas.dispatchEvent(new WheelEvent("wheel"));
+  expect(await interruptedAnimation.promise).toBe(false);
+  expect(view.getAnimating()).toBe(false);
 });
