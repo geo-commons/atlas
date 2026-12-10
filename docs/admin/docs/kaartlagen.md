@@ -191,6 +191,8 @@ Let op: het bewerken van objecten is alleen mogelijk als op de kaart waarop de l
 
 Een kracht van tabellen is dat je ze kan verbinden aan kaartlagen, waardoor je in de detailweergave van een object op een kaartlaag de lijstweergaves van andere tabellen kan tonen. Dit noemen wij ook wel een relatie tussen kaartlaag en tabellen.
 
+Heeft een aangeklikt object gerelateerde gegevens (een relatie of oude gekoppelde data), dan wordt het informatiepaneel automatisch vergroot zodat de tabellen meer ruimte krijgen. Verkleint de gebruiker het paneel, dan blijft het verkleind totdat een andere locatie wordt aangeklikt.
+
 ### Het configureren van een relatie
 
 Voeg een nieuwe relatie toe door op "Nieuwe relatie" te drukken. Kies een tabel die je wil koppelen aan de huidige kaartlaag en klik op "Toevoegen". Nu zie je dat er een relatie voor de kaartlaag is toegevoegd. Via het veld "Field Mapping" configureer je welke velden uit de huidige kaartlaag kunnen worden gebruikt om data op te vragen in de gerelateerde tabel.

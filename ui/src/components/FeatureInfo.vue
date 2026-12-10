@@ -208,6 +208,7 @@ export default {
     "select-feature",
     "select-related-linked-data",
     "select-related-table-object",
+    "related-data-found",
   ],
   data() {
     return {
@@ -236,6 +237,14 @@ export default {
     },
   },
   watch: {
+    features: {
+      handler(features) {
+        if (features.some((feature) => this.hasRelatedData(feature))) {
+          this.$emit("related-data-found");
+        }
+      },
+      deep: true,
+    },
     selectedFeatures: {
       handler(features) {
         if (this.layer.source_type === ELayerTypes.WFS) {
