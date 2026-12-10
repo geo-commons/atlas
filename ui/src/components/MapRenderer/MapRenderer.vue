@@ -433,17 +433,18 @@
         </div>
       </template>
       <GeoLocationButton v-if="features.gps" @set-position="navigateToPosition" />
-      <button
-        v-if="canShow3DPreview || show3DPreview"
-        ref="viewSwitchButton"
-        type="button"
-        class="iconbutton view-switch"
-        :disabled="switchingMapView"
-        :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
-        @click="toggleMapView"
-      >
-        {{ show3DPreview ? "2D" : "3D" }}
-      </button>
+      <div v-if="canShow3DPreview || show3DPreview" class="ui-button-wrapper">
+        <button
+          ref="viewSwitchButton"
+          type="button"
+          class="iconbutton view-switch"
+          :disabled="switchingMapView"
+          :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
+          @click="toggleMapView"
+        >
+          {{ show3DPreview ? "2D" : "3D" }}
+        </button>
+      </div>
       <ZoomPanel v-if="features.zoom" @zoom="zoomMap" />
     </div>
   </div>
@@ -1602,7 +1603,6 @@ export default {
   width: var(--width-button-normal);
   height: var(--width-button-normal);
   font-weight: 600;
-  box-shadow: var(--shadow-normal);
 }
 
 .toggle-buttons {
