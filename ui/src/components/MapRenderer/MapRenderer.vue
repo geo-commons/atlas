@@ -97,8 +97,10 @@
           v-if="show3DPreview"
           ref="cesium"
           :layers="visibleTilesetLayers"
+          :imagery-layers="visibleImageryLayers"
           :base-layer="mapStore.selectedBaseLayer"
           :initial-view="globeView"
+          :map-id="mapId"
           @select-feature="selectedGlobeFeature = $event"
         />
       </div>
@@ -301,7 +303,7 @@
         >
           <LayersPanel
             v-if="features.layerlist || features.legend"
-            :layers="show3DPreview ? tilesetLayers : regularLayers"
+            :layers="show3DPreview ? globeLayers : regularLayers"
             :is-3d="show3DPreview"
             :layer-tree="layerTree"
             :position="position"
@@ -313,7 +315,7 @@
             :show-compare-slider="!show3DPreview && compareLayers"
             :show-toggle-all-layers-in-legend="features.show_toggle_all_layers_in_legend !== false"
             :show-sort-layers-in-legend="!show3DPreview && features.show_sort_layers_in_legend !== false"
-            :show-transparency-in-legend="!show3DPreview && features.show_transparency_in_legend !== false"
+            :show-transparency-in-legend="features.show_transparency_in_legend !== false"
             :show-not-selectable-in-legend="features.show_not_selectable_in_legend !== false"
             :show-information-in-legend="features.show_information_in_legend !== false"
             :layer-panel-collapsed="features.layerPanelCollapsed"
@@ -485,7 +487,7 @@ import MapIcon from "../../assets/icons/map-icon.svg";
 import ObliqueIcon from "../../assets/icons/oblique-icon.svg";
 import PanoramaIcon from "../../assets/icons/panorama-icon.svg";
 import CompareLayersIcon from "../../assets/icons/compare-layers-icon.svg";
-import { getFetchParameters } from "../../utils/auth";
+import { canEnableLayer, getFetchParameters } from "../../utils/auth";
 import AboutPanel from "../AboutPanel";
 import DataPanel from "../DataPanel";
 import DataPanelButton from "../DataPanelButton.vue";
@@ -501,6 +503,7 @@ import SearchPanel from "../SearchPanel";
 import ToolsPanel from "../tools/ToolsPanel.vue";
 import ZoomPanel from "../ZoomPanel";
 import CesiumPreview from "./renderers/Cesium/CesiumPreview.vue";
+import { supportsGlobeImagery } from "./renderers/Cesium/imagery";
 import OpenLayersRenderer from "./renderers/OpenLayers/OpenLayers";
 import CompareLayersPanel from "@/components/compare-layers/CompareLayersPanel.vue";
 import CompareLayersSlider from "@/components/compare-layers/CompareLayersSlider.vue";
@@ -691,6 +694,22 @@ export default {
     },
     visibleTilesetLayers() {
       return this.tilesetLayers.filter((layer) => layer.is_visible);
+    },
+    /** Returns the layers that can appear in the 3D layer list. */
+    globeLayers() {
+      return this.regularLayers.filter((layer) => {
+        if (layer.source_type === ELayerTypes.TILES_3D) {
+          return Boolean(layer.url);
+        }
+
+        return supportsGlobeImagery(layer);
+      });
+    },
+    /** Returns the ground layers that are turned on and can be loaded for this user. */
+    visibleImageryLayers() {
+      return this.globeLayers.filter(
+        (layer) => layer.source_type !== ELayerTypes.TILES_3D && layer.is_visible && canEnableLayer(layer, this.user),
+      );
     },
     measuredAreas() {
       return this.mapStore.measuredAreas;

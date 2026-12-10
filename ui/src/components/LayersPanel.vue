@@ -256,6 +256,7 @@
           :map-id="mapId"
           :position="position"
           :layer="layer"
+          :is-3d="is3d"
           :layer-is-closable="!isEmbed"
           :layer-opacity-is-changable="!isEmbed"
           :is-open="layersOpen[layer.id] !== undefined ? layersOpen[layer.id] : i === 0"

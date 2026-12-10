@@ -161,6 +161,7 @@ export default {
   },
   props: {
     layer: Object,
+    is3d: Boolean,
     layerIsClosable: Boolean,
     layerOpacityIsChangable: Boolean,
     position: Object,
@@ -207,11 +208,17 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
+    /** Ground layers support transparency in both views. */
     showTransparencyControl() {
-      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
+      return (
+        this.layerOpacityIsChangable &&
+        this.showTransparencyInLegend &&
+        (!this.is3d || this.layer.source_type !== ELayerTypes.TILES_3D)
+      );
     },
+    /** In 3D, only tilesets support selecting features. */
     showSelectableControl() {
-      return this.showNotSelectableInLegend;
+      return this.showNotSelectableInLegend && (!this.is3d || this.layer.source_type === ELayerTypes.TILES_3D);
     },
     showInformationControl() {
       return this.showInformationInLegend;

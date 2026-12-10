@@ -2,13 +2,13 @@
   <section class="preview" aria-label="3D-kaart">
     <div ref="container" class="scene"></div>
     <div
-      v-if="loading || message || tilesetMessages.length || baseLayerMessage || terrainMessage"
+      v-if="loading || message || tilesetMessages.length || imageryMessages.length || terrainMessage"
       class="status"
       role="status"
     >
       <div v-if="loading || message">{{ message || "3D-kaartlagen worden geladen…" }}</div>
       <div v-for="{ id, message: tilesetMessage } in tilesetMessages" :key="id">{{ tilesetMessage }}</div>
-      <div v-if="baseLayerMessage">{{ baseLayerMessage }}</div>
+      <div v-for="{ id, message: imageryMessage } in imageryMessages" :key="`imagery-${id}`">{{ imageryMessage }}</div>
       <div v-if="terrainMessage">{{ terrainMessage }}</div>
     </div>
   </section>
@@ -19,21 +19,23 @@ import type {
   Cartesian3 as CartesianPosition,
   Cesium3DTileset,
   CesiumWidget,
-  ImageryLayer,
   ScreenSpaceEventHandler,
   TerrainProvider,
 } from "cesium";
 import type { ILayer } from "@/types/layer";
 import type { IGlobeFeature, IGlobeView } from "@/types/map";
+import { useMapStore } from "@/stores/map_store";
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from "vue";
-import { createImageryProvider } from "./imagery";
+import { useGlobeImagery } from "./useGlobeImagery";
 
 const terrainUrl =
   "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/digitaalterreinmodel/quantized-mesh/";
 const props = defineProps<{
   layers: ILayer[];
+  imageryLayers: ILayer[];
   baseLayer?: ILayer | null;
   initialView: IGlobeView;
+  mapId: string;
 }>();
 const emit = defineEmits<{ "select-feature": [feature: IGlobeFeature | null] }>();
 interface ITilesetState {
@@ -45,9 +47,14 @@ interface ITilesetState {
 const container = ref<HTMLDivElement | null>(null);
 const initializing = ref(true);
 const message = ref("");
-const baseLayerMessage = ref("");
 const terrainMessage = ref("");
 const widget = shallowRef<CesiumWidget>();
+const mapStore = useMapStore(props.mapId);
+const imageryMessages = useGlobeImagery(
+  widget,
+  () => (props.baseLayer ? [props.baseLayer, ...props.imageryLayers] : props.imageryLayers),
+  mapStore,
+);
 const tilesets = shallowReactive(new Map<string, ITilesetState>());
 const loading = computed(
   () => initializing.value || Array.from(tilesets.values()).some((state) => !state.tileset && !state.message),
@@ -55,7 +62,6 @@ const loading = computed(
 const tilesetMessages = computed(() =>
   Array.from(tilesets).flatMap(([id, state]) => (state.message ? [{ id, message: state.message }] : [])),
 );
-let baseImageryLayer: ImageryLayer | undefined;
 let readPosition: (() => IGlobeView | undefined) | undefined;
 let moveToDestination: ((destination: IGlobeView) => Promise<void>) | undefined;
 let clearLocationMarker: (() => void) | undefined;
@@ -119,49 +125,6 @@ watch([widget, () => props.layers], ([activeWidget, layers]) => {
   }
 
   activeWidget.scene.requestRender();
-});
-
-watch([widget, () => props.baseLayer], async ([activeWidget, layer], _, onCleanup) => {
-  if (!activeWidget || activeWidget.isDestroyed()) {
-    return;
-  }
-
-  if (baseImageryLayer) {
-    activeWidget.imageryLayers.remove(baseImageryLayer);
-    baseImageryLayer = undefined;
-    activeWidget.scene.requestRender();
-  }
-  baseLayerMessage.value = "";
-  if (!layer) {
-    return;
-  }
-
-  const controller = new AbortController();
-  onCleanup(() => controller.abort());
-  try {
-    const provider = await createImageryProvider(layer, controller.signal);
-    if (controller.signal.aborted || activeWidget.isDestroyed()) {
-      return;
-    }
-    if (!provider) {
-      baseLayerMessage.value = `${layer.title} is alleen beschikbaar in 2D.`;
-      return;
-    }
-
-    provider.errorEvent.addEventListener(() => {
-      if (!controller.signal.aborted) {
-        baseLayerMessage.value = `Een deel van ${layer.title} kon niet worden geladen.`;
-      }
-    });
-    baseImageryLayer = activeWidget.imageryLayers.addImageryProvider(provider, 0);
-    baseImageryLayer.alpha = layer.opacity;
-    activeWidget.scene.requestRender();
-  } catch (error) {
-    if (!controller.signal.aborted) {
-      console.error("Could not load the 3D base layer", error);
-      baseLayerMessage.value = `${layer.title} kon niet worden geladen.`;
-    }
-  }
 });
 
 defineExpose({
