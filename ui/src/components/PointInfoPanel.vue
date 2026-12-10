@@ -91,6 +91,7 @@
           @on-fit="onFit"
           @select-feature="selectFeature"
           @select-related-table-object="onSelectRelatedTableObject"
+          @related-data-found="onRelatedDataFound"
         />
       </div>
     </template>
@@ -134,6 +135,7 @@ export default {
   data() {
     return {
       resetSidePanel: null,
+      autoExpandedLocation: null,
       selectedFeatureDetails: null,
       selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
@@ -174,6 +176,7 @@ export default {
     closeInfoPanel() {
       this.searchQuery = "";
       this.resetSidePanel = false;
+      this.autoExpandedLocation = null;
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -189,6 +192,20 @@ export default {
     toggleSidePanelSize(value) {
       this.resetSidePanel = value;
       this.$emit("expanded-info-panel", value);
+    },
+    onRelatedDataFound() {
+      const location = this.position?.marker?.join(",");
+      if (!this.showPanel || !location || location === this.autoExpandedLocation) return;
+
+      this.autoExpandedLocation = location;
+      const panelSize = this.resetSidePanel;
+      // Expand once the related tables have rendered, otherwise the panel jumps open instead of sliding out
+      const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 300));
+      whenIdle(() => {
+        if (this.showPanel && this.position?.marker?.join(",") === location && this.resetSidePanel === panelSize) {
+          this.toggleSidePanelSize(true);
+        }
+      });
     },
     onSelectRelatedTableObject(attributes) {
       if (attributes) {
