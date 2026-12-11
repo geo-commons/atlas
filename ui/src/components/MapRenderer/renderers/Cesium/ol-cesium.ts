@@ -3,6 +3,8 @@ import type {
   Cartesian3,
   Cesium3DTileFeature,
   Cesium3DTileset,
+  Entity,
+  EntityCollection,
   JulianDate,
   Matrix4,
   PostProcessStage,
@@ -25,6 +27,7 @@ const DEFAULT_TERRAIN_URL =
   "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/digitaalterreinmodel/quantized-mesh/";
 const HIGHLIGHT_COLOR = "#0066ff";
 const GLOBE_COLOR = "#dce4ef";
+const measurementMeters = new Intl.NumberFormat("nl-NL", { style: "unit", unit: "meter", maximumFractionDigits: 1 });
 
 /** The clicked point in the OpenLayers view projection. */
 export interface ICesiumLocation {
@@ -44,9 +47,18 @@ export interface ICesiumPick {
 export interface ICesiumMapOptions {
   map: OlMap;
   onPick: (pick: ICesiumPick) => void;
+  onMeasurementChange?: (measurement: TCesiumMeasurement | null) => void;
   onMessage?: (message: string) => void;
   terrainUrl?: string;
 }
+
+interface IMeasurementResult {
+  step: "complete";
+  distance: number;
+  heightDifference: number;
+}
+
+export type TCesiumMeasurement = { step: "first" | "second" } | IMeasurementResult;
 
 interface ITilesetState {
   url: string;
@@ -56,11 +68,12 @@ interface ITilesetState {
 /**
  * Adds a 3D Cesium view to an existing OpenLayers map and keeps both in sync.
  * Raster and vector layers are synchronized by OL-Cesium; this controller only
- * adds terrain, 3D Tiles, picking, the selection highlight and sunlight settings.
+ * adds Atlas's 3D layers, picking and tools.
  */
 export class CesiumMap {
   private readonly map: OlMap;
   private readonly onPick: (pick: ICesiumPick) => void;
+  private readonly onMeasurementChange?: ICesiumMapOptions["onMeasurementChange"];
   private readonly onMessage?: (message: string) => void;
   private readonly terrainUrl: string;
   private cesium: CesiumModule | null = null;
@@ -71,6 +84,12 @@ export class CesiumMap {
   private silhouette: PostProcessStageComposite | null = null;
   private cameraFromView: Matrix4 | undefined;
   private sunTime: JulianDate | undefined;
+  private measuring = false;
+  private measurementStart: Cartesian3 | undefined;
+  private measurementEnd: Cartesian3 | undefined;
+  private measurementEntities: Entity[] = [];
+  private measurementTooltip: HTMLDivElement | null = null;
+  private measurementPreviewFrame = 0;
   private tilesets = new Map<string, ITilesetState>();
   private layers: ILayer[] = [];
   private initializing: Promise<void> | null = null;
@@ -79,6 +98,7 @@ export class CesiumMap {
   constructor(options: ICesiumMapOptions) {
     this.map = options.map;
     this.onPick = options.onPick;
+    this.onMeasurementChange = options.onMeasurementChange;
     this.onMessage = options.onMessage;
     this.terrainUrl = options.terrainUrl ?? DEFAULT_TERRAIN_URL;
   }
@@ -123,6 +143,7 @@ export class CesiumMap {
           1e-7,
         );
         this.setSunAndShadows(false, null);
+        this.setMeasurementEnabled(false);
         ol3d.setEnabled(false);
         // Keep the exact OL target if the user did not move the camera after navigating.
         // A ray cast into newly loaded terrain can otherwise shift that target.
@@ -150,6 +171,58 @@ export class CesiumMap {
     this.sunTime = enabled && date ? this.cesium.JulianDate.fromDate(date, this.sunTime) : undefined;
     this.scene.shadowMap.enabled = enabled;
     this.scene.requestRender();
+  }
+
+  /** Rotates around the middle of the view at the current distance and tilt. */
+  resetNorth() {
+    const Cesium = this.cesium;
+    const scene = this.scene;
+    if (!Cesium || !scene || !this.ol3d?.getEnabled()) {
+      return;
+    }
+
+    this.cancelViewAnimation();
+    const { camera, canvas, globe } = scene;
+    camera.cancelFlight();
+    const center = new Cesium.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2);
+    const ray = camera.getPickRay(center);
+    const target = (ray && globe.pick(ray, scene)) ?? camera.pickEllipsoid(center);
+    if (target) {
+      const offset = Cesium.Cartesian3.subtract(target, camera.positionWC, new Cesium.Cartesian3());
+      const range = Cesium.Cartesian3.magnitude(offset);
+      const up = globe.ellipsoid.geodeticSurfaceNormal(target);
+      const pitch = Cesium.Math.asinClamped(Cesium.Cartesian3.dot(offset, up) / range);
+      camera.lookAt(target, new Cesium.HeadingPitchRange(0, pitch, range));
+      camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+    } else {
+      // When looking above the horizon there is no ground point to orbit.
+      camera.setView({ orientation: { heading: 0, pitch: camera.pitch, roll: 0 } });
+    }
+    scene.requestRender();
+  }
+
+  /** Starts a new measurement, or closes the tool and removes its graphics. */
+  setMeasurementEnabled(enabled: boolean) {
+    const entities = this.ol3d?.getDataSourceDisplay().defaultDataSource.entities;
+    for (const entity of this.measurementEntities) {
+      entities?.remove(entity);
+    }
+    this.measurementEntities = [];
+    this.measurementStart = undefined;
+    this.measurementEnd = undefined;
+    cancelAnimationFrame(this.measurementPreviewFrame);
+    this.measurementTooltip?.remove();
+    this.measurementTooltip = null;
+    this.measuring = Boolean(enabled && this.ol3d?.getEnabled());
+    if (this.measuring && this.scene) {
+      const tooltip = document.createElement("div");
+      tooltip.className = "ol-tooltip ol-tooltip-measure cesium-measure-tooltip";
+      tooltip.hidden = true;
+      this.scene.canvas.parentElement?.appendChild(tooltip);
+      this.measurementTooltip = tooltip;
+    }
+    this.onMeasurementChange?.(this.measuring ? { step: "first" } : null);
+    this.scene?.requestRender();
   }
 
   /** Removes the 3D Tiles selection highlight. */
@@ -184,9 +257,11 @@ export class CesiumMap {
     }
     this.scene?.canvas.removeEventListener("pointerdown", this.cancelViewAnimation);
     this.scene?.canvas.removeEventListener("wheel", this.cancelViewAnimation);
+    this.scene?.canvas.removeEventListener("pointerleave", this.hideMeasurementPreview);
     this.clickHandler?.destroy();
     this.clickHandler = null;
     this.tilesets.clear();
+    this.setMeasurementEnabled(false);
     this.ol3d?.setEnabled(false);
     this.ol3d?.getAutoRenderLoop()?.disable();
     this.ol3d?.destroy();
@@ -310,6 +385,16 @@ export class CesiumMap {
       (event: ScreenSpaceEventHandler.PositionedEvent) => this.handleClick(event.position),
       Cesium.ScreenSpaceEventType.LEFT_CLICK,
     );
+    handler.setInputAction(
+      ({ endPosition }: ScreenSpaceEventHandler.MotionEvent) => this.previewMeasurement(endPosition, scene, Cesium),
+      Cesium.ScreenSpaceEventType.MOUSE_MOVE,
+    );
+    scene.canvas.addEventListener("pointerleave", this.hideMeasurementPreview);
+    scene.postRender.addEventListener(() => {
+      if (this.measurementEnd) {
+        this.positionMeasurementTooltip(scene.cartesianToCanvasCoordinates(this.measurementEnd));
+      }
+    });
     this.clickHandler = handler;
   }
 
@@ -317,7 +402,16 @@ export class CesiumMap {
   private handleClick(position: Cartesian2) {
     const Cesium = this.cesium;
     const scene = this.scene;
-    if (!Cesium || !scene || !this.ol3d?.getEnabled()) {
+    const ol3d = this.ol3d;
+    if (!Cesium || !scene || !ol3d?.getEnabled()) {
+      return;
+    }
+
+    if (this.measuring) {
+      const point = this.pickMeasurementPoint(position, scene, Cesium);
+      if (point) {
+        this.addMeasurementPoint(point, position, Cesium, ol3d.getDataSourceDisplay().defaultDataSource.entities);
+      }
       return;
     }
 
@@ -334,6 +428,113 @@ export class CesiumMap {
     this.setHighlight(feature && !feature.layer.disable_highlighted_style ? (picked as Cesium3DTileFeature) : null);
 
     this.onPick({ feature, wfsFeature, location });
+  }
+
+  private pickMeasurementPoint(position: Cartesian2, scene: Scene, Cesium: CesiumModule) {
+    const picked = scene.pick(position);
+    if (picked instanceof Cesium.Cesium3DTileFeature || picked?.primitive instanceof Cesium.Cesium3DTileset) {
+      return scene.pickPositionSupported ? scene.pickPosition(position) : undefined;
+    }
+    const ray = scene.camera.getPickRay(position);
+    return ray && scene.globe.pick(ray, scene);
+  }
+
+  private addMeasurementPoint(
+    position: Cartesian3,
+    screenPosition: Cartesian2,
+    Cesium: CesiumModule,
+    entities: EntityCollection,
+  ) {
+    cancelAnimationFrame(this.measurementPreviewFrame);
+    const start = this.measurementStart;
+    const color = Cesium.Color.fromCssColorString(HIGHLIGHT_COLOR);
+    const point = {
+      pixelSize: 9,
+      color,
+      outlineColor: Cesium.Color.WHITE,
+      outlineWidth: 2,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    };
+    if (!start) {
+      this.measurementStart = position;
+      this.measurementEntities.push(entities.add({ position, point }));
+      this.onMeasurementChange?.({ step: "second" });
+      this.showMeasurementTooltip(screenPosition);
+    } else {
+      this.measurementEntities.push(
+        entities.add({
+          position,
+          point,
+          polyline: {
+            positions: [start, position],
+            arcType: Cesium.ArcType.NONE,
+            material: color,
+            depthFailMaterial: new Cesium.PolylineDashMaterialProperty({ color }),
+            width: 3,
+          },
+        }),
+      );
+      this.measuring = false;
+      this.measurementEnd = position;
+      const result = this.getMeasurementResult(start, position, Cesium);
+      this.measurementTooltip?.classList.replace("ol-tooltip-measure", "ol-tooltip-static");
+      this.showMeasurementTooltip(screenPosition, result);
+      this.onMeasurementChange?.(result);
+    }
+    this.scene?.requestRender();
+  }
+
+  private previewMeasurement(position: Cartesian2, scene: Scene, Cesium: CesiumModule) {
+    if (!this.measuring) {
+      return;
+    }
+
+    cancelAnimationFrame(this.measurementPreviewFrame);
+    const pixel = Cesium.Cartesian2.clone(position);
+    this.measurementPreviewFrame = requestAnimationFrame(() => {
+      const start = this.measurementStart;
+      const end = start && this.pickMeasurementPoint(pixel, scene, Cesium);
+      this.showMeasurementTooltip(pixel, start && end ? this.getMeasurementResult(start, end, Cesium) : undefined);
+    });
+  }
+
+  private hideMeasurementPreview = () => {
+    if (this.measuring) {
+      cancelAnimationFrame(this.measurementPreviewFrame);
+      this.positionMeasurementTooltip(undefined);
+    }
+  };
+
+  private getMeasurementResult(start: Cartesian3, end: Cartesian3, Cesium: CesiumModule): IMeasurementResult {
+    return {
+      step: "complete",
+      distance: Cesium.Cartesian3.distance(start, end),
+      heightDifference: Math.abs(
+        Cesium.Cartographic.fromCartesian(end).height - Cesium.Cartographic.fromCartesian(start).height,
+      ),
+    };
+  }
+
+  private showMeasurementTooltip(position: Cartesian2, result?: IMeasurementResult) {
+    if (!this.measurementTooltip) {
+      return;
+    }
+    this.measurementTooltip.textContent = result
+      ? `3D-afstand: ${measurementMeters.format(result.distance)}\nHoogteverschil: ${measurementMeters.format(result.heightDifference)}`
+      : `Klik op het ${this.measurementStart ? "tweede" : "eerste"} punt`;
+    this.positionMeasurementTooltip(position);
+  }
+
+  private positionMeasurementTooltip(position: Cartesian2 | undefined) {
+    const tooltip = this.measurementTooltip;
+    if (!tooltip) {
+      return;
+    }
+    tooltip.hidden = !position;
+    if (position) {
+      tooltip.style.left = `${position.x}px`;
+      tooltip.style.top = `${position.y}px`;
+    }
   }
 
   /** Converts a Cesium position to the OpenLayers view projection. */

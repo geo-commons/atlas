@@ -220,6 +220,7 @@ export default {
     "loading-print-to-pdf",
     "3d-pick",
     "3d-message",
+    "3d-measurement-change",
   ],
   data() {
     return {
@@ -443,6 +444,7 @@ export default {
         map: toRaw(olMap),
         onPick: (pick) => this.$emit("3d-pick", pick),
         onMessage: (message) => this.$emit("3d-message", message),
+        onMeasurementChange: (measurement) => this.$emit("3d-measurement-change", measurement),
       }),
     );
     this.cesium.setLayers(this.tilesetLayers ?? []);
@@ -497,6 +499,12 @@ export default {
     },
     setSunAndShadows(enabled, date) {
       this.cesium?.setSunAndShadows(enabled, date);
+    },
+    reset3DNorth() {
+      this.cesium?.resetNorth();
+    },
+    set3DMeasurementEnabled(enabled) {
+      this.cesium?.setMeasurementEnabled(enabled);
     },
     /** Removes the highlight from the selected 3D object. */
     clear3DSelection() {
@@ -582,6 +590,17 @@ export default {
 
 .map :deep(.ol-tooltip-static:before) {
   border-top-color: #000000;
+}
+
+.map :deep(.cesium-measure-tooltip) {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 7px));
+  pointer-events: none;
+  white-space: pre;
+}
+
+.map :deep(.cesium-measure-tooltip.ol-tooltip-measure) {
+  transform: translate(-50%, calc(-100% - 15px));
 }
 
 .map :deep(.ol-box) {

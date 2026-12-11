@@ -43,10 +43,11 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   const interactionCount = map.getInteractions().getLength();
   const onPick = vi.fn();
   const onMessage = vi.fn();
-  const controller = new CesiumMap({ map, onPick, onMessage });
+  const onMeasurementChange = vi.fn();
+  const controller = new CesiumMap({ map, onPick, onMessage, onMeasurementChange });
   const terrainRequest = Promise.withResolvers<CesiumTerrainProvider>();
   const loadTerrain = vi.spyOn(CesiumTerrainProvider, "fromUrl").mockReturnValue(terrainRequest.promise);
-  vi.spyOn(Globe.prototype, "pick").mockReturnValue(undefined);
+  const pickGround = vi.spyOn(Globe.prototype, "pick").mockReturnValue(undefined);
   const loadTileset = vi.spyOn(Cesium3DTileset, "fromUrl");
   const pick = vi.spyOn(Scene.prototype, "pick");
   onTestFinished(() => {
@@ -99,6 +100,27 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   expect(scene.shadowMap.enabled).toBe(true);
   await vi.waitFor(() => expect(scene.lastRenderTime).toEqual(julianSunTime));
 
+  controller.setMeasurementEnabled(true);
+  pick.mockReturnValue(undefined);
+  pickGround.mockReturnValue(worldCenter);
+  await page.elementLocator(canvas).click();
+  expect(onMeasurementChange).toHaveBeenLastCalledWith({ step: "second" });
+
+  const roof = Cartesian3.fromDegrees(longitude, latitude + 0.0001, 18);
+  pick.mockReturnValue(feature);
+  vi.spyOn(scene, "pickPosition").mockReturnValue(roof);
+  const tooltip = target.querySelector(".cesium-measure-tooltip")!;
+  await page.elementLocator(canvas).hover({ position: { x: 200, y: 180 } });
+  await vi.waitFor(() => expect(tooltip.textContent).toContain("Hoogteverschil: 18 m"));
+  await page.elementLocator(canvas).click();
+  const [measurement] = onMeasurementChange.mock.lastCall!;
+  expect(measurement.step).toBe("complete");
+  expect(measurement.heightDifference).toBeCloseTo(18);
+  expect(measurement.distance).toBeCloseTo(Cartesian3.distance(worldCenter, roof));
+  expect(onPick).toHaveBeenCalledTimes(1);
+  expect(tooltip.classList.contains("ol-tooltip-static")).toBe(true);
+  pickGround.mockReturnValue(undefined);
+
   view.setCenter([155500, 463500]);
   view.setZoom(17);
   const nextCameraPosition = Cartesian3.clone(scene.camera.positionWC);
@@ -106,6 +128,8 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
   expect(Cartesian3.distance(nextCameraPosition, scene.camera.positionWC)).toBeGreaterThan(200);
   expect(await controller.setEnabled(false)).toBe(false);
   expect(scene.shadowMap.enabled).toBe(false);
+  expect(onMeasurementChange).toHaveBeenLastCalledWith(null);
+  expect(target.querySelector(".cesium-measure-tooltip")).toBeNull();
   expect(view.getCenter()?.[0]).toBeGreaterThan(155600);
   expect(view.getZoom()).toBeCloseTo(17, 0);
   expect(view.getRotation()).toBe(0);

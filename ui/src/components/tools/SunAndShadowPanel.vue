@@ -1,11 +1,11 @@
 <template>
-  <div class="tools-panel__buttons">
+  <div class="tools-panel__button-container">
     <Button
       v-tippy="{ placement: 'bottom' }"
       unstyled
       type="button"
-      icon="pi pi-sun"
-      class="tools-panel__button tw-rounded-[inherit]"
+      icon="pi pi-sun !tw-text-2xl"
+      class="tools-panel__button"
       :class="{ 'tools-panel__button--active': expanded || showShadows }"
       aria-label="Zon en schaduw"
       aria-haspopup="dialog"

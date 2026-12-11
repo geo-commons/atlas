@@ -59,6 +59,7 @@
               @loading-print-to-pdf="setLoadingPrint"
               @3d-pick="handle3DPick"
               @3d-message="showMessage"
+              @3d-measurement-change="measurement3D = $event"
             />
           </SplitterPanel>
         </Splitter>
@@ -93,6 +94,7 @@
           @loading-print-to-pdf="setLoadingPrint"
           @3d-pick="handle3DPick"
           @3d-message="showMessage"
+          @3d-measurement-change="measurement3D = $event"
         />
       </div>
       <AboutPanel
@@ -275,7 +277,26 @@
             @set-stroke-width="setStrokeWidth"
             @set-font-size="setFontSize"
           />
-          <SunAndShadowPanel v-if="show3DPreview" @change="setSunAndShadows" />
+          <div v-if="show3DPreview" class="tools-panel__buttons">
+            <div class="tools-panel__button-container">
+              <PrimeButton
+                v-tippy="{ placement: 'bottom' }"
+                unstyled
+                type="button"
+                icon="pi pi-compass !tw-text-2xl"
+                class="tools-panel__button"
+                aria-label="Richt naar noorden"
+                content="Richt naar noorden"
+                @click="reset3DNorth"
+              />
+            </div>
+            <SunAndShadowPanel @change="setSunAndShadows" />
+            <Measure3DPanel
+              v-if="features.measure"
+              :measurement="measurement3D"
+              @set-enabled="set3DMeasurementEnabled"
+            />
+          </div>
           <MorePanel
             v-if="features.morepanel && !isEmbed && (show3DPreview || !showPanoramaPanel)"
             :user="user"
@@ -468,6 +489,7 @@ import TileWMS from "ol/source/TileWMS";
 import View from "ol/View";
 import { mapStores } from "pinia";
 import { useConfirm } from "primevue";
+import PrimeButton from "primevue/button";
 import FilterListIcon from "../../assets/icons/filter-list-icon.svg";
 import ListIcon from "../../assets/icons/list-icon.svg";
 import MapIcon from "../../assets/icons/map-icon.svg";
@@ -487,6 +509,7 @@ import PanoramaPanel from "../PanoramaPanel.vue";
 import PointInfoPanel from "../PointInfoPanel";
 import PrimaryButton from "../PrimaryButton";
 import SearchPanel from "../SearchPanel";
+import Measure3DPanel from "../tools/Measure3DPanel.vue";
 import ToolsPanel from "../tools/ToolsPanel.vue";
 import SunAndShadowPanel from "../tools/SunAndShadowPanel.vue";
 import ZoomPanel from "../ZoomPanel";
@@ -514,6 +537,8 @@ const DEFAULT_PANEL_WIDTH = 280;
 export default {
   name: "MapRenderer",
   components: {
+    PrimeButton,
+    Measure3DPanel,
     TimeSliderSlider,
     TimeSliderPanel,
     CompareLayersSlider,
@@ -622,6 +647,7 @@ export default {
       show3DPreview: false,
       switchingMapView: false,
       selectedTilesetFeature: null,
+      measurement3D: null,
       drawFeatures: [],
       removedDrawFeatures: [],
       highlightedFeatures: [],
@@ -823,6 +849,9 @@ export default {
     features: {
       handler(value) {
         this.showAbout = value.showAbout ? value.showAbout : false;
+        if (!value.measure && this.measurement3D) {
+          this.set3DMeasurementEnabled(false);
+        }
       },
       deep: true,
     },
@@ -918,6 +947,12 @@ export default {
     },
     setSunAndShadows(enabled, date) {
       this.$refs.map?.setSunAndShadows(enabled, date);
+    },
+    reset3DNorth() {
+      this.$refs.map?.reset3DNorth();
+    },
+    set3DMeasurementEnabled(enabled) {
+      this.$refs.map?.set3DMeasurementEnabled(enabled);
     },
     async toggleMapView({ focusButton = true } = {}) {
       if (this.switchingMapView || (!this.show3DPreview && !this.canShow3DPreview)) {
