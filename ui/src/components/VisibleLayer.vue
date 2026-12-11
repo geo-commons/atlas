@@ -223,6 +223,7 @@ export default {
         this.showNotSelectableInLegend &&
         (!this.is3d ||
           this.layer.source_type === ELayerTypes.TILES_3D ||
+          this.layer.source_type === ELayerTypes.WFS ||
           supportsImageryFeatureInfo(this.layer.source_type))
       );
     },

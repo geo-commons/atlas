@@ -440,7 +440,7 @@
           class="iconbutton view-switch"
           :disabled="switchingMapView"
           :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
-          @click="toggleMapView"
+          @click="toggleMapView()"
         >
           {{ show3DPreview ? "2D" : "3D" }}
         </button>
@@ -756,15 +756,6 @@ export default {
     },
   },
   watch: {
-    visibleTilesetLayers(layers) {
-      const selectedLayer = this.selectedTilesetFeature?.layer;
-      if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
-        this.clearTilesetFeature();
-      }
-      if (this.show3DPreview && layers.length === 0) {
-        void this.toggleMapView();
-      }
-    },
     initialPosition: {
       handler(value) {
         this.position = value;
@@ -854,6 +845,22 @@ export default {
     }
   },
   mounted() {
+    // Start watching after the initial layers are set, so preconfigured layers don't switch the view.
+    this.$watch("visibleTilesetLayers", (layers, previousLayers) => {
+      const selectedLayer = this.selectedTilesetFeature?.layer;
+      if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
+        this.clearTilesetFeature();
+      }
+
+      const shouldEnter3D =
+        !this.show3DPreview &&
+        this.canShow3DPreview &&
+        layers.some((layer) => !previousLayers.some((previousLayer) => previousLayer.id === layer.id));
+      const shouldLeave3D = this.show3DPreview && layers.length === 0;
+      if (shouldEnter3D || shouldLeave3D) {
+        void this.toggleMapView({ focusButton: false });
+      }
+    });
     window.addEventListener("resize", this.onResizeWindow);
     document.addEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
     this.$nextTick(() => {
@@ -906,7 +913,7 @@ export default {
     showMessage(message) {
       this.$toast?.add({ severity: "warn", summary: "3D-kaart", detail: message, life: 5000 });
     },
-    async toggleMapView() {
+    async toggleMapView({ focusButton = true } = {}) {
       if (this.switchingMapView || (!this.show3DPreview && !this.canShow3DPreview)) {
         return;
       }
@@ -933,7 +940,9 @@ export default {
         this.switchingMapView = false;
         this.$nextTick(() => {
           this.setViewportHeight();
-          this.$refs.viewSwitchButton?.focus();
+          if (focusButton) {
+            this.$refs.viewSwitchButton?.focus();
+          }
         });
       }
     },
