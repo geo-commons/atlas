@@ -36,7 +36,7 @@ import KeyboardZoom from "ol/interaction/KeyboardZoom";
 import MouseWheelZoom from "ol/interaction/MouseWheelZoom";
 import PinchZoom from "ol/interaction/PinchZoom";
 import Select from "ol/interaction/Select";
-import { Circle, Fill, Stroke, Style } from "ol/style";
+import { SELECTION_STYLE } from "../selection-style";
 
 const DEFAULT_DPI = 25.4 / 0.28;
 
@@ -58,15 +58,7 @@ export default {
   data() {
     const selectInteraction = new Select({
       layers: (layer) => layer.get("selectable") === true,
-      style: new Style({
-        stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-        fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-        image: new Circle({
-          radius: 10,
-          fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-          stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-        }),
-      }),
+      style: SELECTION_STYLE,
     });
 
     return {

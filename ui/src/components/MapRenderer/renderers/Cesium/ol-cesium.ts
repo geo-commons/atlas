@@ -9,6 +9,8 @@ import type {
   Scene,
   ScreenSpaceEventHandler,
 } from "cesium";
+import Feature from "ol/Feature";
+import type Layer from "ol/layer/Layer";
 import type OlMap from "ol/Map";
 import { transform } from "ol/proj";
 import type { ILayer } from "@/types/layer";
@@ -32,6 +34,8 @@ export interface ICesiumLocation {
 export interface ICesiumPick {
   /** The picked 3D Tiles object, when it belongs to a selectable layer. */
   feature: IGlobeFeature | null;
+  /** The original OpenLayers feature behind a picked WFS object. */
+  wfsFeature: Feature | null;
   /** The ground point below the cursor, when the click hit the globe. */
   location: ICesiumLocation | null;
 }
@@ -290,7 +294,7 @@ export class CesiumMap {
     this.clickHandler = handler;
   }
 
-  /** Reads the picked 3D Tiles object and the ground point below the cursor. */
+  /** Reads the picked object and the ground point below the cursor. */
   private handleClick(position: Cartesian2) {
     const Cesium = this.cesium;
     const scene = this.scene;
@@ -307,9 +311,10 @@ export class CesiumMap {
     const location = groundPoint ? this.getLocation(groundPoint, Cesium) : null;
 
     const feature = this.readTilesetFeature(picked);
+    const wfsFeature = this.readWfsFeature(picked);
     this.setHighlight(feature && !feature.layer.disable_highlighted_style ? (picked as Cesium3DTileFeature) : null);
 
-    this.onPick({ feature, location });
+    this.onPick({ feature, wfsFeature, location });
   }
 
   /** Converts a Cesium position to the OpenLayers view projection. */
@@ -322,6 +327,23 @@ export class CesiumMap {
       projection,
     ) as [number, number];
     return { coordinate };
+  }
+
+  /** OL-Cesium attaches the source feature and layer to the picked primitive. */
+  private readWfsFeature(picked: { primitive?: { olLayer?: Layer; olFeature?: Feature } } | undefined): Feature | null {
+    // Tileset features expose a primitive getter instead of this vector pick wrapper.
+    const { olLayer, olFeature } = picked && Object.hasOwn(picked, "primitive") ? (picked.primitive ?? {}) : {};
+    if (!(olFeature instanceof Feature) || !olLayer?.get("selectable") || !olLayer.getVisible()) {
+      return null;
+    }
+
+    const zoom = this.map.getView().getZoom();
+    if (zoom === undefined || zoom <= olLayer.getMinZoom() || zoom > olLayer.getMaxZoom()) {
+      return null;
+    }
+
+    const layerId = olFeature.get("layer_id");
+    return layerId && layerId === olLayer.get("id") ? olFeature : null;
   }
 
   /** Reads the properties of a picked 3D Tiles object if its layer may show details. */

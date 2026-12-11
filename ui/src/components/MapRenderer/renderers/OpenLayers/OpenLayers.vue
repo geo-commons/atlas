@@ -102,7 +102,7 @@
       name="highlightedSelection"
       :selectable="true"
       :is-visible="true"
-      :vector-style="HIGHLIGHTED_SELECTION_STYLE"
+      :vector-style="SELECTION_STYLE"
       :features="highlightedFeatures"
       :z-index="mapObjectsIndex"
     />
@@ -164,6 +164,7 @@ import { clearMeasurementTooltips } from "@/utils/measure-tooltip";
 import OlModifyInteraction from "./components/OlModifyInteraction.vue";
 import { EditLayerMode } from "@/types/map";
 import { CesiumMap } from "../Cesium/ol-cesium";
+import { SELECTION_STYLE } from "./selection-style";
 
 const MAP_AREA_STYLE = new Style({
   stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 2 }),
@@ -172,16 +173,6 @@ const MAP_AREA_STYLE = new Style({
 const SELECTED_AREA_STYLE = new Style({
   stroke: new Stroke({ color: "rgba(0, 102, 255, 1)" }),
   fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-});
-
-const HIGHLIGHTED_SELECTION_STYLE = new Style({
-  stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-  fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-  image: new Circle({
-    radius: 10,
-    fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-    stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-  }),
 });
 
 export default {
@@ -437,7 +428,7 @@ export default {
     this.MARKER_STYLE = MARKER_STYLE;
     this.GEOLOCATION_STYLE = GEOLOCATION_STYLE;
     this.SELECTED_AREA_STYLE = SELECTED_AREA_STYLE;
-    this.HIGHLIGHTED_SELECTION_STYLE = HIGHLIGHTED_SELECTION_STYLE;
+    this.SELECTION_STYLE = SELECTION_STYLE;
 
     this.store = useMapStore(this.mapId);
   },

@@ -277,6 +277,7 @@ export default {
         .map((feature) => {
           const geoJsonFeature = new GeoJSON().writeFeatureObject(feature);
           delete geoJsonFeature.properties.layer_id;
+          delete geoJsonFeature.properties.cesiumOptions;
 
           return geoJsonFeature;
         });

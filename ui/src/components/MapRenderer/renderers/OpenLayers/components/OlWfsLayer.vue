@@ -3,7 +3,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, onUnmounted, toRaw, watch } from "vue";
+import { computed, inject, onMounted, onUnmounted, toRaw, watch } from "vue";
 import { unByKey } from "ol/Observable";
 import VectorLayer from "ol/layer/Vector";
 import { bbox as bboxStrategy } from "ol/loadingstrategy";
@@ -11,9 +11,11 @@ import GeoJSON from "ol/format/GeoJSON";
 import Cluster from "ol/source/Cluster";
 import VectorSource from "ol/source/Vector";
 import { Circle, Fill, Stroke, Style, Text } from "ol/style";
+import { toFunction } from "ol/style/Style";
 import OpenLayersParser from "geostyler-openlayers-parser";
 import { useMapStore } from "@/stores/map_store";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
+import { SELECTION_STYLE } from "../selection-style";
 
 const olParser = new OpenLayersParser();
 
@@ -57,6 +59,17 @@ const props = defineProps({
 
 const map = inject("map");
 const mapStore = useMapStore(props.mapId);
+const canvasSymbols = new WeakMap();
+
+const selectedFeature = computed(() => {
+  if (!props.show3d || !props.isVisible || !props.isSelectable) {
+    return;
+  }
+  if (mapStore.layers.some((layer) => layer.id === props.id && layer.disable_highlighted_style)) {
+    return;
+  }
+  return toRaw(props.selectedFeatures?.find((feature) => feature.get("layer_id") === props.id));
+});
 
 let featureSource;
 let source;
@@ -97,10 +110,13 @@ const getStyle = async (inputStyle) => {
  */
 const getClusterStyle = (style) => {
   const styles = {};
+  const normalStyle = toFunction(style);
 
-  return (feature) => {
+  return (feature, resolution) => {
     const clusteredFeatures = feature.get("features");
-    if (!clusteredFeatures || clusteredFeatures.length === 1) return style;
+    if (!clusteredFeatures || clusteredFeatures.length === 1) {
+      return normalStyle(clusteredFeatures?.[0] ?? feature, resolution);
+    }
 
     const count = clusteredFeatures.length;
     if (!styles[count]) {
@@ -118,6 +134,38 @@ const getClusterStyle = (style) => {
 
     return styles[count];
   };
+};
+
+const withCanvasSymbol = (style) => {
+  const symbol = style.getImage();
+  const bitmap = symbol?.getImage(1);
+  if (typeof ImageBitmap === "undefined" || !(bitmap instanceof ImageBitmap)) {
+    return style;
+  }
+
+  // OpenLayers caches point symbols as ImageBitmaps; OL-Cesium needs a canvas or image.
+  let canvas = canvasSymbols.get(bitmap);
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    canvasSymbols.set(bitmap, canvas);
+  }
+  const canvasSymbol = Object.create(symbol, {
+    getImage: { value: (pixelRatio) => (pixelRatio === 1 ? canvas : symbol.getImage(pixelRatio)) },
+  });
+  return Object.create(style, { getImage: { value: () => canvasSymbol } });
+};
+
+const setLayerStyle = (style) => {
+  const normalStyle = props.isClustered ? getClusterStyle(style) : toFunction(style);
+  tileLayer?.setStyle((feature, resolution) => {
+    const resolvedStyle = selectedFeature.value === feature ? SELECTION_STYLE : normalStyle(feature, resolution);
+    return Array.isArray(resolvedStyle)
+      ? resolvedStyle.map(withCanvasSymbol)
+      : resolvedStyle && withCanvasSymbol(resolvedStyle);
+  });
 };
 
 onMounted(async () => {
@@ -146,6 +194,9 @@ onMounted(async () => {
 
   featureSource.on("addfeature", ({ feature }) => {
     feature.set("layer_id", props.id, true);
+    const options = feature.get("cesiumOptions");
+    // OL-Cesium's default eye offset can push ground symbols into the terrain when zooming.
+    feature.set("cesiumOptions", { eyeOffset: { x: 0, y: 0, z: 0 }, ...options }, true);
   });
 
   // If features on layer should be clustered we change the source to a Cluster source
@@ -170,7 +221,7 @@ onMounted(async () => {
   if (!tileLayer) {
     return;
   }
-  tileLayer.setStyle(props.isClustered ? getClusterStyle(style) : style);
+  setLayerStyle(style);
   map.addLayer(tileLayer);
   moveEndListener = map.on("moveend", loadVisibleFeaturesIn3D);
   loadVisibleFeaturesIn3D();
@@ -208,6 +259,13 @@ watch(
 );
 
 watch(
+  () => props.isSelectable,
+  (value) => {
+    tileLayer?.set("selectable", value);
+  },
+);
+
+watch(
   () => props.opacity,
   (value) => {
     tileLayer.set("opacity", value);
@@ -217,10 +275,15 @@ watch(
 watch(
   () => props.clientStyle,
   async (value) => {
-    const style = await getStyle(value);
-    tileLayer?.setStyle(props.isClustered ? getClusterStyle(style) : style);
+    setLayerStyle(await getStyle(value));
   },
 );
+
+watch(selectedFeature, (feature, previousFeature) => {
+  // OL-Cesium updates the existing symbol when the vector source reports a feature change.
+  previousFeature?.changed();
+  feature?.changed();
+});
 
 watch(
   () => mapStore.layerFilters,

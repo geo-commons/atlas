@@ -690,7 +690,9 @@ export default {
       return this.mapStore.measuredAreas;
     },
     showInfoPanel() {
-      return Boolean(this.position.marker || this.selectedTilesetFeature);
+      return Boolean(
+        this.position.marker || this.selectedTilesetFeature || (this.show3DPreview && this.selectedFeatures.length),
+      );
     },
     panoramaViewers() {
       return this.config.viewers.filter((v) => !v.is_oblique);
@@ -866,6 +868,9 @@ export default {
   methods: {
     navigateToPosition(position) {
       this.clearTilesetFeature();
+      if (this.show3DPreview) {
+        this.setSelectedFeatures([]);
+      }
       this.setPosition({ ...position, source: "navigation" });
     },
     zoomMap(levels) {
@@ -873,10 +878,13 @@ export default {
       const zoom = (view?.getZoom() ?? this.position.zoom) + levels;
       this.setPosition({ ...this.position, zoom, source: "zoom" }, true);
     },
-    /** Handles a click in the 3D view: selects a tile and looks up the 2D layers at the clicked point. */
-    handle3DPick({ feature, location }) {
+    /** Handles a click in the 3D view and looks up the ground layers at the clicked point. */
+    handle3DPick({ feature, wfsFeature, location }) {
+      if (wfsFeature && this.showDataPanel) {
+        this.toggleDataPanel();
+      }
       this.selectedTilesetFeature = feature;
-      this.setSelectedFeatures([]);
+      this.setSelectedFeatures(wfsFeature ? [wfsFeature] : []);
       const view = this.$refs.map?.getView();
       this.setPosition(
         {
@@ -915,9 +923,10 @@ export default {
           await map.set3DEnabled(false);
           this.show3DPreview = false;
         }
-        if (this.show3DPreview) {
+        if (this.show3DPreview || !enabled) {
           this.setSelectedFeatures([]);
-        } else {
+        }
+        if (!this.show3DPreview) {
           this.clearTilesetFeature();
         }
       } finally {

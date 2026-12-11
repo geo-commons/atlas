@@ -8,8 +8,9 @@ export default mergeConfig(
     cacheDir: "node_modules/.vite/atlas-browser",
     optimizeDeps: {
       entries: ["tests/browser/**/*.test.ts"],
-      // These imports are added by the PrimeVue resolver when the panels compile.
+      // Prebundle dependencies used when the browser test components compile.
       include: [
+        "geostyler-openlayers-parser",
         "primevue/accordion",
         "primevue/accordioncontent",
         "primevue/accordionheader",
