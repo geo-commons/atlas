@@ -1,4 +1,12 @@
-import { Cartesian3, Cesium3DTileFeature, Cesium3DTileset, CesiumTerrainProvider, Globe, Scene } from "cesium";
+import {
+  Cartesian3,
+  Cesium3DTileFeature,
+  Cesium3DTileset,
+  CesiumTerrainProvider,
+  Globe,
+  JulianDate,
+  Scene,
+} from "cesium";
 import Map from "ol/Map";
 import View from "ol/View";
 import { toLonLat } from "ol/proj";
@@ -83,12 +91,21 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
 
   const scene = pick.mock.contexts[0] as Scene;
   expect(scene.globe.depthTestAgainstTerrain).toBe(false);
+  expect(scene.shadowMap.enabled).toBe(false);
+
+  const sunTime = new Date("2026-06-21T07:00:00Z");
+  const julianSunTime = JulianDate.fromDate(sunTime);
+  controller.setSunAndShadows(true, sunTime);
+  expect(scene.shadowMap.enabled).toBe(true);
+  await vi.waitFor(() => expect(scene.lastRenderTime).toEqual(julianSunTime));
+
   view.setCenter([155500, 463500]);
   view.setZoom(17);
   const nextCameraPosition = Cartesian3.clone(scene.camera.positionWC);
   scene.camera.moveRight(250);
   expect(Cartesian3.distance(nextCameraPosition, scene.camera.positionWC)).toBeGreaterThan(200);
   expect(await controller.setEnabled(false)).toBe(false);
+  expect(scene.shadowMap.enabled).toBe(false);
   expect(view.getCenter()?.[0]).toBeGreaterThan(155600);
   expect(view.getZoom()).toBeCloseTo(17, 0);
   expect(view.getRotation()).toBe(0);

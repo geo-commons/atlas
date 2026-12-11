@@ -3,6 +3,7 @@ import type {
   Cartesian3,
   Cesium3DTileFeature,
   Cesium3DTileset,
+  JulianDate,
   Matrix4,
   PostProcessStage,
   PostProcessStageComposite,
@@ -55,7 +56,7 @@ interface ITilesetState {
 /**
  * Adds a 3D Cesium view to an existing OpenLayers map and keeps both in sync.
  * Raster and vector layers are synchronized by OL-Cesium; this controller only
- * adds terrain, 3D Tiles, picking and the selection highlight.
+ * adds terrain, 3D Tiles, picking, the selection highlight and sunlight settings.
  */
 export class CesiumMap {
   private readonly map: OlMap;
@@ -69,6 +70,7 @@ export class CesiumMap {
   private edge: EdgeDetectionStage | null = null;
   private silhouette: PostProcessStageComposite | null = null;
   private cameraFromView: Matrix4 | undefined;
+  private sunTime: JulianDate | undefined;
   private tilesets = new Map<string, ITilesetState>();
   private layers: ILayer[] = [];
   private initializing: Promise<void> | null = null;
@@ -120,6 +122,7 @@ export class CesiumMap {
           this.scene?.camera.viewMatrix,
           1e-7,
         );
+        this.setSunAndShadows(false, null);
         ol3d.setEnabled(false);
         // Keep the exact OL target if the user did not move the camera after navigating.
         // A ray cast into newly loaded terrain can otherwise shift that target.
@@ -136,6 +139,17 @@ export class CesiumMap {
       this.onMessage?.("De 3D-kaart kan niet worden geopend.");
       return false;
     }
+  }
+
+  /** Shows shadows for the selected time, or uses the live clock when no date is set. */
+  setSunAndShadows(enabled: boolean, date: Date | null) {
+    if (!this.cesium || !this.scene) {
+      return;
+    }
+
+    this.sunTime = enabled && date ? this.cesium.JulianDate.fromDate(date, this.sunTime) : undefined;
+    this.scene.shadowMap.enabled = enabled;
+    this.scene.requestRender();
   }
 
   /** Removes the 3D Tiles selection highlight. */
@@ -182,6 +196,7 @@ export class CesiumMap {
     this.edge = null;
     this.silhouette = null;
     this.cameraFromView = undefined;
+    this.sunTime = undefined;
   }
 
   private rememberCameraFromView() {
@@ -203,7 +218,11 @@ export class CesiumMap {
         return;
       }
 
-      const ol3d = new OLCesium({ map: this.map, stopOpenLayersEventsPropagation: true });
+      const ol3d = new OLCesium({
+        map: this.map,
+        stopOpenLayersEventsPropagation: true,
+        time: () => this.sunTime ?? Cesium.JulianDate.now(),
+      });
       this.ol3d = ol3d;
       const scene = ol3d.getCesiumScene();
       this.scene = scene;

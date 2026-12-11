@@ -275,6 +275,7 @@
             @set-stroke-width="setStrokeWidth"
             @set-font-size="setFontSize"
           />
+          <SunAndShadowPanel v-if="show3DPreview" @change="setSunAndShadows" />
           <MorePanel
             v-if="features.morepanel && !isEmbed && (show3DPreview || !showPanoramaPanel)"
             :user="user"
@@ -487,6 +488,7 @@ import PointInfoPanel from "../PointInfoPanel";
 import PrimaryButton from "../PrimaryButton";
 import SearchPanel from "../SearchPanel";
 import ToolsPanel from "../tools/ToolsPanel.vue";
+import SunAndShadowPanel from "../tools/SunAndShadowPanel.vue";
 import ZoomPanel from "../ZoomPanel";
 import OpenLayersRenderer from "./renderers/OpenLayers/OpenLayers";
 import CompareLayersPanel from "@/components/compare-layers/CompareLayersPanel.vue";
@@ -538,6 +540,7 @@ export default {
     FilterPanel,
     OpenLayersRenderer,
     ToolsPanel,
+    SunAndShadowPanel,
     ZoomPanel,
     GeoLocationButton,
     DataPanelButton,
@@ -912,6 +915,9 @@ export default {
     },
     showMessage(message) {
       this.$toast?.add({ severity: "warn", summary: "3D-kaart", detail: message, life: 5000 });
+    },
+    setSunAndShadows(enabled, date) {
+      this.$refs.map?.setSunAndShadows(enabled, date);
     },
     async toggleMapView({ focusButton = true } = {}) {
       if (this.switchingMapView || (!this.show3DPreview && !this.canShow3DPreview)) {

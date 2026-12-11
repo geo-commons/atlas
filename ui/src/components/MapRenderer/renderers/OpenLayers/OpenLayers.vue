@@ -495,6 +495,9 @@ export default {
     set3DEnabled(enabled) {
       return this.cesium?.setEnabled(enabled);
     },
+    setSunAndShadows(enabled, date) {
+      this.cesium?.setSunAndShadows(enabled, date);
+    },
     /** Removes the highlight from the selected 3D object. */
     clear3DSelection() {
       this.cesium?.clearSelection();
