@@ -87749,5 +87749,52 @@
       "settings": {},
       "ordering": 107
     }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 27,
+    "fields": {
+      "title": "Bomen 3D – DigiTwin Databank",
+      "slug": "digitwin-bomen-3d",
+      "source_type": "3D_TILES",
+      "url": "https://storage.googleapis.com/ahp-research/maquette/cesium/nl_niveau_1_z_7415/",
+      "created_at": "2026-12-11T11:50:56Z",
+      "updated_at": "2026-12-11T11:50:56Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 305,
+    "fields": {
+      "title": "Bomen 3D (Boomregister)",
+      "slug": "bomen-3d-boomregister",
+      "description": "Landelijke 3D-boommodellen op basis van het Boomregister, gepubliceerd in de [DigiTwin Databank](https://data.beta.geodan.nl/dataset/3d-bomen).",
+      "layer_source": 27,
+      "layer_name": "tileset2k.json",
+      "source_type": "3D_TILES",
+      "layer_type": 8,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-11T11:50:56Z",
+      "updated_at": "2026-12-11T11:50:56Z",
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false,
+      "_popup_attributes": "hoogte\r\ngemeente",
+      "friendly_fields": {
+        "hoogte": "Hoogte",
+        "gemeente": "Gemeente"
+      }
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 231,
+    "fields": {
+      "layer": 305,
+      "map": 4,
+      "map_category": 7,
+      "settings": {},
+      "ordering": 108
+    }
   }
 ]
