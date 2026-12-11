@@ -35,6 +35,7 @@ export default {
     this.vectorLayer = new VectorLayer({
       id: this.id,
       name: this.name,
+      altitudeMode: "clampToGround",
       source: this.vectorSource,
       style: toRaw(this.vectorStyle),
       visible: this.isVisible,

@@ -22,10 +22,15 @@ export default {
     padding: Array,
     isVisible: Boolean,
     tool: String,
+    show3d: Boolean,
   },
-  emits: ["position-changed"],
+  emits: ["position-changed", "view-navigated"],
   watch: {
     position(value, oldValue) {
+      if (value.source === "ol-view") {
+        return;
+      }
+
       const view = this.map.getView();
 
       const centerChanged =
@@ -37,14 +42,25 @@ export default {
 
       if (value.zoom !== oldValue.zoom) {
         if (value.animate) {
-          view.animate({
-            zoom: value.zoom,
-            duration: value.animateFast ? 300 : 1500,
-          });
+          if (this.show3d && view.getAnimating()) {
+            view.cancelAnimations();
+          }
+          view.animate(
+            {
+              zoom: value.zoom,
+              duration: value.animateFast ? 300 : 1500,
+            },
+            this.sync3DAfterAnimation,
+          );
           return;
         }
 
         view.setZoom(value.zoom);
+      }
+
+      if (this.show3d && value.source !== "map" && (centerChanged || value.zoom !== oldValue.zoom)) {
+        // Explicit navigation must reach Cesium even just after it writes back to the OL view.
+        this.$emit("view-navigated");
       }
     },
     padding: {
@@ -90,7 +106,7 @@ export default {
     });
 
     this.map.on("singleclick", (e) => {
-      if (this.tool !== "") {
+      if (this.show3d || this.tool !== "") {
         return;
       }
 
@@ -102,8 +118,30 @@ export default {
     });
   },
   methods: {
+    sync3DAfterAnimation(completed) {
+      if (completed && this.show3d && !this.view.getAnimating()) {
+        this.$emit("view-navigated");
+      }
+    },
     fit(geometryOrExtent, options) {
+      if (this.show3d && options?.duration !== undefined) {
+        if (this.view.getAnimating()) {
+          this.view.cancelAnimations();
+        }
+        this.view.fit(geometryOrExtent, {
+          ...options,
+          callback: (completed) => {
+            this.sync3DAfterAnimation(completed);
+            options.callback?.(completed);
+          },
+        });
+        return;
+      }
+
       this.view.fit(geometryOrExtent, options);
+      if (this.show3d) {
+        this.$emit("view-navigated");
+      }
     },
   },
 };

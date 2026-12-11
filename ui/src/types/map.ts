@@ -1,7 +1,14 @@
+import type { ILayer } from "@/types/layer";
+
 export enum EditLayerMode {
   ADD = "ADD",
   EDIT = "EDIT",
   NONE = "NONE",
+}
+
+export interface IGlobeFeature {
+  layer: ILayer;
+  properties: Record<string, string | number | boolean>;
 }
 
 /**

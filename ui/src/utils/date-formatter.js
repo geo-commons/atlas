@@ -1,4 +1,16 @@
+import { addHours, differenceInMilliseconds, format, isValid, parseISO, subMilliseconds } from "date-fns";
+
 const defaultOptions = { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" };
+const amsterdamFormatter = new Intl.DateTimeFormat("nl-NL", {
+  timeZone: "Europe/Amsterdam",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const localDateTimeFormat = "yyyy-MM-dd'T'HH:mm";
 
 /**
  * Formats a given date string into a localized date and time string.
@@ -69,3 +81,50 @@ export function formatDateForInput(dateValue) {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+/** @param {Date} date */
+const formatAmsterdamDateTime = (date) => {
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    amsterdamFormatter.formatToParts(date).map(({ type, value }) => [type, value]),
+  );
+  return `${year.padStart(4, "0")}-${month}-${day}T${hour}:${minute}`;
+};
+
+/**
+ * Converts Dutch local time to an instant, or returns null for an invalid or skipped time.
+ * @param {string} value - Local date and time in YYYY-MM-DDTHH:mm format.
+ * @returns {Date | null}
+ */
+export const parseAmsterdamDateTime = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
+    return null;
+  }
+  const utc = parseISO(`${value}Z`);
+  if (!isValid(utc)) {
+    return null;
+  }
+
+  // Try both sides of a clock change, preferring the first occurrence of a repeated hour.
+  for (const hours of [-24, 24]) {
+    const reference = addHours(utc, hours);
+    const amsterdamAsUtc = parseISO(`${formatAmsterdamDateTime(reference)}Z`);
+    const candidate = subMilliseconds(utc, differenceInMilliseconds(amsterdamAsUtc, reference));
+    if (isValid(candidate) && formatAmsterdamDateTime(candidate) === value) {
+      return candidate;
+    }
+  }
+  return null;
+};
+
+/**
+ * Puts Amsterdam's date and clock time in the local fields read by a date picker.
+ * @param {Date} [date] - Instant to display. Defaults to now.
+ */
+export const toAmsterdamPickerDate = (date = new Date()) => parseISO(formatAmsterdamDateTime(date));
+
+/**
+ * Reads a date picker's local fields as Amsterdam time and returns the corresponding instant.
+ * @param {Date} date
+ * @returns {Date | null}
+ */
+export const fromAmsterdamPickerDate = (date) => parseAmsterdamDateTime(format(date, localDateTimeFormat));

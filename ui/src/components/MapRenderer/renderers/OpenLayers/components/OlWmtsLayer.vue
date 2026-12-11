@@ -3,13 +3,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, inject } from "vue";
+import { ref, shallowRef, watch, onMounted, onUnmounted, inject } from "vue";
 import TileLayer from "ol/layer/Tile";
 import Projection from "ol/proj/Projection";
 import WMTSCapabilities from "ol/format/WMTSCapabilities";
-import WMTSSource, { optionsFromCapabilities } from "ol/source/WMTS";
+import WMTSSource, { optionsFromCapabilities, type Options } from "ol/source/WMTS";
 import { useCompareLayers } from "@/composables/useCompareLayers";
 import { useMapStore } from "@/stores/map_store";
+import { createWmtsImageryProvider } from "../../Cesium/imagery";
 import Map from "ol/Map";
 
 interface OlWmtsLayerProps {
@@ -18,6 +19,7 @@ interface OlWmtsLayerProps {
   name: string;
   url: string;
   isVisible: boolean;
+  show3d?: boolean;
   opacity: number;
   serverStyle?: string;
   zIndex: number;
@@ -26,7 +28,7 @@ interface OlWmtsLayerProps {
   maxZoom?: number;
 }
 
-const { id, mapId, name, url, isVisible, opacity, serverStyle, zIndex, format, minZoom, maxZoom } =
+const { id, mapId, name, url, isVisible, show3d, opacity, serverStyle, zIndex, format, minZoom, maxZoom } =
   defineProps<OlWmtsLayerProps>();
 
 const map = inject("map") as Map;
@@ -42,38 +44,79 @@ const handlePrerender = ref<null | ((event: any) => void)>(null);
 const handlePostrender = ref<null | ((event: any) => void)>(null);
 const compareLayerSettings = ref<{ active: boolean; id: string | null }>({ active: false, id: null });
 
-let tileLayer: TileLayer<any> | null = null;
+let tileLayer: TileLayer<WMTSSource> | null = null;
+const webMercatorSource = shallowRef<{ source: WMTSSource; options: Options }>();
+let capabilitiesRequest: AbortController | undefined;
 
 const setSource = async () => {
-  const response = await fetch(`${url}?REQUEST=GetCapabilities&service=wmts`);
-  const body = await response.text();
-  const caps = new WMTSCapabilities().read(body);
+  capabilitiesRequest?.abort();
+  const { signal } = (capabilitiesRequest = new AbortController());
+  try {
+    const capabilitiesUrl = new URL(url, window.location.href);
+    capabilitiesUrl.searchParams.set("REQUEST", "GetCapabilities");
+    capabilitiesUrl.searchParams.set("service", "wmts");
+    const response = await fetch(capabilitiesUrl, { signal });
+    if (!response.ok) {
+      throw new Error(`Could not load WMTS capabilities (${response.status})`);
+    }
+    const caps = new WMTSCapabilities().read(await response.text());
+    if (signal.aborted || !tileLayer) {
+      return;
+    }
 
-  const options = optionsFromCapabilities(caps, {
-    layer: name,
-    matrixSet: "EPSG:28992",
-    projection: rdProjection,
-    format: format,
-    crossOrigin: "anonymous",
-    style: serverStyle || null,
-  });
+    const layerOptions = { layer: name, format, style: serverStyle || null };
+    const options = optionsFromCapabilities(caps, {
+      ...layerOptions,
+      matrixSet: "EPSG:28992",
+      projection: rdProjection,
+      crossOrigin: "anonymous",
+    });
 
-  if (!options) {
-    return;
+    if (!options) {
+      return;
+    }
+
+    const wmtsSource = new WMTSSource(options);
+    wmtsSource.set("olcs_skip", true);
+    const mercatorOptions = optionsFromCapabilities(caps, { ...layerOptions, projection: "EPSG:3857" });
+
+    wmtsSource.on("tileloadend", () => {
+      if (!compareLayerSettings.value.active) return;
+      setupSwipeEffect.value?.();
+      map.render();
+    });
+
+    tileLayer.setSource(wmtsSource);
+    webMercatorSource.value = mercatorOptions ? { source: wmtsSource, options: mercatorOptions } : undefined;
+  } catch (error) {
+    if (!signal.aborted) {
+      console.error("Could not load WMTS layer", name, error);
+    }
   }
-
-  const wmtsSource = new WMTSSource(options);
-
-  // Wait for the first tile to load before attaching swipe
-  wmtsSource.on("tileloadend", () => {
-    if (!compareLayerSettings.value.active) return;
-
-    setupSwipeEffect.value?.();
-    map.render();
-  });
-
-  tileLayer?.setSource(wmtsSource);
 };
+
+watch(
+  () => (show3d && isVisible ? webMercatorSource.value : undefined),
+  async (imagery, _, onCleanup) => {
+    if (!imagery || imagery.source.get("olcs_provider")) {
+      return;
+    }
+    let active = true;
+    onCleanup(() => {
+      active = false;
+    });
+
+    try {
+      const provider = await createWmtsImageryProvider(imagery.options);
+      if (active && provider) {
+        imagery.source.set("olcs_provider", provider);
+        tileLayer?.changed();
+      }
+    } catch (error) {
+      console.error("Could not prepare WMTS layer for 3D", name, error);
+    }
+  },
+);
 
 onMounted(() => {
   // Create tile layer with undefined source initially
@@ -101,6 +144,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  capabilitiesRequest?.abort();
   if (tileLayer) {
     map.removeLayer(tileLayer);
   }

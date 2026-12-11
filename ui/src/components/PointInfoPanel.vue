@@ -81,6 +81,7 @@
           :key="visibleLayer.id"
           :is-open="true"
           :layer="visibleLayer"
+          :tileset-properties="visibleLayer.id === tilesetFeature?.layer.id ? tilesetFeature.properties : null"
           :map-id="mapId"
           :position="position"
           :config="config"
@@ -122,8 +123,8 @@ export default {
     position: Object,
     config: Object,
     features: Object,
-    layers: Array,
     showPanel: Boolean,
+    tilesetFeature: Object,
     mapId: String,
     selectedFeatures: {
       type: Array,
@@ -144,14 +145,19 @@ export default {
   computed: {
     ...mapStores(useGlobalStore),
     visibleLayers() {
-      return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
+      const layers = this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
+      if (!this.tilesetFeature) {
+        return layers;
+      }
+
+      return [this.tilesetFeature.layer, ...layers.filter((layer) => layer.id !== this.tilesetFeature.layer.id)];
     },
     showAddressInPointInfoPanel() {
       return this.config?.features?.showAddressInPointInfoPanel !== false;
     },
     searchQuery: {
       get() {
-        return this.globalStore.searchQuery;
+        return this.globalStore.searchQuery ?? {};
       },
       set(value) {
         this.globalStore.setSearchQuery({ title: value, coordinates: null });
@@ -159,6 +165,10 @@ export default {
     },
   },
   watch: {
+    tilesetFeature() {
+      this.selectedFeatureDetails = null;
+      this.closeRelatedTableDetails();
+    },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {

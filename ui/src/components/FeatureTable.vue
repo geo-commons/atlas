@@ -610,8 +610,10 @@ export default {
         this.isDownloadPending = false;
       }
     },
+    /** Keeps the coordinate system of the WFS response when choosing a feature. */
     showFeature(feature) {
-      this.$emit("show-feature-on-map", feature);
+      const { crs } = this.featureCollection;
+      this.$emit("show-feature-on-map", crs && !feature.crs ? { ...feature, crs } : feature);
     },
     sortColumn(column, ascending) {
       const index = this.sortStack.findIndex((item) => item.id === column);

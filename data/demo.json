@@ -87619,5 +87619,182 @@
       "history_type": "+",
       "history_user": null
     }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 24,
+    "fields": {
+      "title": "3DBAG",
+      "slug": "3dbag",
+      "source_type": "3D_TILES",
+      "url": "https://data.3dbag.nl/v20250903/cesium3dtiles/",
+      "created_at": "2026-12-09T13:17:00Z",
+      "updated_at": "2026-12-09T13:17:00Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 302,
+    "fields": {
+      "title": "3DBAG LoD2.2",
+      "slug": "3dbag-lod22",
+      "layer_source": 24,
+      "layer_name": "lod22/tileset.json",
+      "source_type": "3D_TILES",
+      "layer_type": 2,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-09T13:17:00Z",
+      "updated_at": "2026-12-09T13:17:00Z",
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false,
+      "_popup_attributes": "identificatie\r\noorspronkelijkbouwjaar\r\nb3_bouwlagen\r\nb3_dak_type",
+      "friendly_fields": {
+        "identificatie": "BAG-identificatie",
+        "oorspronkelijkbouwjaar": "Bouwjaar",
+        "b3_bouwlagen": "Bouwlagen",
+        "b3_dak_type": "Daktype"
+      }
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 228,
+    "fields": {
+      "layer": 302,
+      "map": 4,
+      "map_category": 4,
+      "settings": {},
+      "ordering": 105
+    }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 25,
+    "fields": {
+      "title": "Rotterdam 3D",
+      "slug": "rotterdam-3d",
+      "source_type": "3D_TILES",
+      "url": "https://www.3drotterdam.nl/datasource-data/06595036-c78e-4081-ab25-e8f88b66bc19/",
+      "created_at": "2026-12-09T14:43:17Z",
+      "updated_at": "2026-12-09T14:43:17Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 303,
+    "fields": {
+      "title": "Rotterdam 3D - Bruggen",
+      "slug": "rotterdam-3d-bruggen",
+      "layer_source": 25,
+      "layer_name": "tileset.json",
+      "source_type": "3D_TILES",
+      "layer_type": 2,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-09T14:43:17Z",
+      "updated_at": "2026-12-09T14:43:17Z",
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 229,
+    "fields": {
+      "layer": 303,
+      "map": 4,
+      "map_category": 4,
+      "settings": {},
+      "ordering": 106
+    }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 26,
+    "fields": {
+      "title": "PDOK 3D Basisvoorziening",
+      "slug": "pdok-3d-basisvoorziening",
+      "source_type": "3D_TILES",
+      "url": "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/terreinen/",
+      "created_at": "2026-12-09T14:43:17Z",
+      "updated_at": "2026-12-09T14:43:17Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 304,
+    "fields": {
+      "title": "PDOK - 3D Tiles Terreinen",
+      "slug": "pdok-3d-terreinen",
+      "layer_source": 26,
+      "layer_name": "3dtiles?f=json",
+      "source_type": "3D_TILES",
+      "layer_type": 2,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-09T14:43:17Z",
+      "updated_at": "2026-12-09T14:43:17Z",
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 230,
+    "fields": {
+      "layer": 304,
+      "map": 4,
+      "map_category": 4,
+      "settings": {},
+      "ordering": 107
+    }
+  },
+  {
+    "model": "webservice.source",
+    "pk": 27,
+    "fields": {
+      "title": "Bomen 3D – DigiTwin Databank",
+      "slug": "digitwin-bomen-3d",
+      "source_type": "3D_TILES",
+      "url": "https://storage.googleapis.com/ahp-research/maquette/cesium/nl_niveau_1_z_7415/",
+      "created_at": "2026-12-11T11:50:56Z",
+      "updated_at": "2026-12-11T11:50:56Z"
+    }
+  },
+  {
+    "model": "webservice.layer",
+    "pk": 305,
+    "fields": {
+      "title": "Bomen 3D (Boomregister)",
+      "slug": "bomen-3d-boomregister",
+      "description": "Landelijke 3D-boommodellen op basis van het Boomregister, gepubliceerd in de [DigiTwin Databank](https://data.beta.geodan.nl/dataset/3d-bomen).",
+      "layer_source": 27,
+      "layer_name": "tileset2k.json",
+      "source_type": "3D_TILES",
+      "layer_type": 8,
+      "projection": "EPSG:4978",
+      "created_at": "2026-12-11T11:50:56Z",
+      "updated_at": "2026-12-11T11:50:56Z",
+      "is_selectable": true,
+      "show_in_detail_panel": true,
+      "is_exportable": false,
+      "_popup_attributes": "hoogte\r\ngemeente",
+      "friendly_fields": {
+        "hoogte": "Hoogte",
+        "gemeente": "Gemeente"
+      }
+    }
+  },
+  {
+    "model": "webservice.maplayer",
+    "pk": 231,
+    "fields": {
+      "layer": 305,
+      "map": 4,
+      "map_category": 7,
+      "settings": {},
+      "ordering": 108
+    }
   }
 ]

@@ -1,8 +1,11 @@
 <template>
-  <ExpandButton v-if="features.length > 0 || html" :title="featureInfoTitle" :is-open="isOpen" class="feature">
+  <ExpandButton v-if="displayedFeatures.length > 0 || html" :title="featureInfoTitle" :is-open="isOpen" class="feature">
     <div v-if="html" class="html" v-html="html" />
-    <div v-for="feature in features" :key="feature.id" class="border-bottom">
+    <div v-for="feature in displayedFeatures" :key="feature.id" class="border-bottom">
       <div class="feature-select">
+        <p v-if="tilesetProperties && filterProperties(feature.properties).length === 0" class="tw-px-5">
+          Voor dit object zijn geen eigenschappen beschikbaar.
+        </p>
         <table-list>
           <table>
             <tbody>
@@ -12,7 +15,10 @@
                   <RichValue :data-key="property" :data-value="feature.properties[property]" />
                 </td>
               </tr>
-              <tr v-for="property in Object.keys(layer.templated_properties)" :key="property">
+              <tr
+                v-for="property in tilesetProperties ? [] : Object.keys(layer.templated_properties ?? {})"
+                :key="property"
+              >
                 <td>
                   {{ formatProperty(property) }}
                 </td>
@@ -28,7 +34,7 @@
         </table-list>
       </div>
 
-      <div class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
+      <div v-if="!tilesetProperties" class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
         <Button
           v-if="!shouldHideSelectButton(feature)"
           v-tippy
@@ -57,6 +63,7 @@
           <EditIcon />
         </Button>
         <Button
+          v-if="feature.geometry"
           v-tippy
           aria-label="Bekijk object"
           content="Bekijk object"
@@ -86,7 +93,7 @@
         </Button>
       </div>
 
-      <div v-for="(linkedData, key) in layer.linked_data" :key="key">
+      <div v-for="(linkedData, key) in tilesetProperties ? [] : layer.linked_data" :key="key">
         <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData" class="linked-data">
           <LinkedDataTable
             :linked-data="linkedData"
@@ -98,7 +105,7 @@
         </div>
       </div>
 
-      <div v-for="(template, key) in layer.templates" :key="key">
+      <div v-for="(template, key) in tilesetProperties ? [] : layer.templates" :key="key">
         <FeatureInfoTemplate
           v-if="showTemplatesAndLinkedData"
           :layer="layer"
@@ -108,7 +115,12 @@
         />
       </div>
 
-      <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple class="tw-ml-2">
+      <Accordion
+        v-if="!tilesetProperties && showNewTables && layer.related_tables?.length"
+        :value="[0]"
+        multiple
+        class="tw-ml-2"
+      >
         <RelatedTableAccordionPanel
           v-for="(relatedTable, key) in layer.related_tables"
           :key="key"
@@ -153,7 +165,6 @@ import { useEditLayerStore } from "@/stores/edit_layer_store";
 import { EditLayerMode } from "@/types/map";
 import GeoJSON from "ol/format/GeoJSON";
 import { ELayerTypes } from "@/types/layer";
-import { WMTS } from "ol/source";
 import { optionsFromCapabilities } from "ol/source/WMTS";
 import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import RelatedTableAccordionPanel from "@/components/related-tables/RelatedTableAccordionPanel.vue";
@@ -161,6 +172,7 @@ import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
 import { useMapStore } from "@/stores/map_store";
 import { getWmsTimeParameter } from "@/utils/wms-time";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
+import { getWmtsFeatureInfoUrl } from "@/utils/imagery-feature-info";
 
 export default {
   name: "FeatureInfo",
@@ -180,6 +192,7 @@ export default {
   },
   props: {
     layer: Object,
+    tilesetProperties: Object,
     mapId: String,
     position: Object,
     config: Object,
@@ -203,7 +216,8 @@ export default {
     return {
       features: [],
       html: "",
-      mapStore: null,
+      mapStore: useMapStore(this.mapId),
+      featureInfoRequest: null,
       onCopy: {},
     };
   },
@@ -211,9 +225,12 @@ export default {
     ...mapStores(useEditLayerStore),
     ...mapStores(useGlobalStore),
     ...mapState(useGlobalStore, ["user"]),
+    displayedFeatures() {
+      return this.tilesetProperties ? [{ id: this.layer.id, properties: this.tilesetProperties }] : this.features;
+    },
     featureInfoTitle() {
-      if (this.features.length > 1) {
-        return `${this.layer.title} (${this.features.length})`;
+      if (this.displayedFeatures.length > 1) {
+        return `${this.layer.title} (${this.displayedFeatures.length})`;
       }
 
       return this.layer.title;
@@ -235,7 +252,7 @@ export default {
       deep: true,
       immediate: true,
     },
-    position: "fetchFeatures",
+    "position.marker": "fetchFeatures",
     "mapStore.selectedTimeSliderLayerId": "fetchFeatures",
     "mapStore.timeSliderDisplayMode": "fetchFeatures",
     "mapStore.timeSliderStartDate": "fetchFeatures",
@@ -247,11 +264,11 @@ export default {
       deep: true,
     },
   },
-  created() {
-    this.mapStore = useMapStore(this.mapId);
-  },
   mounted() {
     this.fetchFeatures();
+  },
+  beforeUnmount() {
+    this.featureInfoRequest?.abort();
   },
   methods: {
     getSelectedWfsFeatures(selectedFeatures) {
@@ -260,15 +277,22 @@ export default {
         .map((feature) => {
           const geoJsonFeature = new GeoJSON().writeFeatureObject(feature);
           delete geoJsonFeature.properties.layer_id;
+          delete geoJsonFeature.properties.cesiumOptions;
 
           return geoJsonFeature;
         });
     },
     fetchFeatures() {
+      this.featureInfoRequest?.abort();
+      if (this.tilesetProperties || !this.position?.marker) {
+        return;
+      }
+
       this.onSelectRelatedTableObject(null);
 
       if (this.layer.source_type === ELayerTypes.WMS || this.layer.source_type === ELayerTypes.WMS_WFS) {
-        return this.fetchFeaturesFromWMS();
+        this.featureInfoRequest = new AbortController();
+        return this.fetchFeaturesFromWMS(this.featureInfoRequest.signal);
       }
 
       if (this.layer.source_type === ELayerTypes.WFS) {
@@ -278,10 +302,12 @@ export default {
       }
 
       if (this.layer.source_type === ELayerTypes.WMTS) {
-        return this.fetchFeaturesFromWMTS();
+        this.featureInfoRequest = new AbortController();
+        return this.fetchFeaturesFromWMTS(this.featureInfoRequest.signal);
       }
     },
-    async fetchFeaturesFromWMS() {
+    /** Gets WMS details using the projection and scale of the selected point. */
+    async fetchFeaturesFromWMS(signal) {
       const timeParameter = getWmsTimeParameter(this.mapStore, this.layer.id, this.layer.is_time_enabled === true);
       const filter = getLayerFilter(this.mapStore.layerFilters, this.layer.id);
 
@@ -296,133 +322,95 @@ export default {
         },
       });
 
-      const view = new View({
-        center: this.position.center,
-        zoom: this.position.zoom,
-      });
-
-      const url = wmsSource.getFeatureInfoUrl(this.position.marker, view.getResolution(), "EPSG:28992", {
+      const { coordinate, projection, resolution } = this.getImageryQuery();
+      const url = wmsSource.getFeatureInfoUrl(coordinate, resolution, projection, {
         info_format: this.layer.use_html_info_format ? "text/html" : "application/json",
         feature_count: 100,
       });
 
-      try {
-        const result = await fetch(url, this.getFetchParameters());
-
-        if (this.layer.use_html_info_format) {
-          const data = await result.text();
-          this.html = data;
-          this.features = [];
-        }
-
-        if (!this.layer.use_html_info_format) {
-          const data = await result.json();
-          this.features = data.features;
-        }
-      } catch (e) {
-        console.error(e);
+      if (url) {
+        await this.loadImageryFeatureInfo(url, signal);
       }
     },
-    /**
-     * Fetches feature information from a WMTS layer at the current map position.
-     *
-     * This method:
-     *  1. Requests and parses the WMTS GetCapabilities document.
-     *  2. Builds a WMTS source from the capabilities and layer configuration.
-     *  3. Constructs an OpenLayers View to determine the map resolution and the WMTS zoom level.
-     *  4. Computes the WMTS tile (TileMatrix, TileRow, TileCol) that contains the user-selected coordinate.
-     *  5. Calculates the pixel position (I, J) of the coordinate within that tile.
-     *  6. Issues a WMTS GetFeatureInfo request using those computed values.
-     *  7. Stores the returned HTML or GeoJSON features depending on configuration.
-     *
-     * WMTS Specification Reference:
-     *   For definitions of TileMatrix, TileRow, TileCol, I, J, and the GetFeatureInfo
-     *   request structure, see the OGC WMTS 1.0.0 standard:
-     *   - Overview page: https://www.ogc.org/standards/wmts
-     *   - Direct PDF:    https://portal.ogc.org/files/?artifact_id=35326  (OGC 07-057r7)
-     */
-    async fetchFeaturesFromWMTS() {
-      const capabilitiesUrl = new URL(this.layer.url);
-
-      const capabilitiesParams = new URLSearchParams({
-        REQUEST: "GetCapabilities",
-        service: "wmts",
-      });
-
-      capabilitiesUrl.search = capabilitiesParams.toString();
-
-      const response = await fetch(capabilitiesUrl);
-      const text = await response.text();
-      const caps = new WMTSCapabilities().read(text);
-
-      const options = optionsFromCapabilities(caps, {
-        layer: this.layer.name,
-        matrixSet: this.layer.projection,
-        projection: this.layer.projection,
-        format: this.layer.format,
-        crossOrigin: "anonymous",
-        style: this.layer.serverStyle || null,
-      });
-
-      const wmtsSource = new WMTS(options);
-      const tileGrid = wmtsSource.getTileGrid();
-
+    /** Returns the WMS request location for the selected point. */
+    getImageryQuery() {
       const view = new View({
         center: this.position.center,
-        resolutions: tileGrid.getResolutions(),
         zoom: this.position.zoom,
-        projection: this.layer.projection,
       });
-
-      const resolution = view.getResolution();
-      const coord = this.position.marker;
-
-      const z = tileGrid.getZForResolution(resolution);
-
-      const tileCoord = tileGrid.getTileCoordForCoordAndZ(coord, z);
-      const tileCol = tileCoord[1];
-      const tileRow = tileCoord[2];
-
-      const tileOrigin = tileGrid.getOrigin(z);
-      const tileSize = tileGrid.getTileSize(z);
-
-      const xFromOrigin = (coord[0] - tileOrigin[0]) / resolution;
-      const yFromOrigin = (tileOrigin[1] - coord[1]) / resolution;
-
-      const I = Math.floor(xFromOrigin - tileCol * tileSize);
-      const J = Math.floor(yFromOrigin - tileRow * tileSize);
-
-      const url = new URL(this.layer.url);
-
-      const params = new URLSearchParams({
-        SERVICE: "WMTS",
-        VERSION: "1.0.0",
-        REQUEST: "GetFeatureInfo",
-        LAYER: this.layer.name,
-        TileMatrixSet: this.layer.projection,
-        TileMatrix: `${this.layer.projection}:${z}`,
-        TileCol: tileCol,
-        TileRow: tileRow,
-        I: I,
-        J: J,
-        INFOFORMAT: this.layer.use_html_info_format ? "text/html" : "application/json",
-        FEATURE_COUNT: "20",
-      });
-
-      url.search = params.toString();
-
+      return { coordinate: this.position.marker, projection: "EPSG:28992", resolution: view.getResolution() };
+    },
+    /** Gets WMTS details from the tile grid used in the current view. */
+    async fetchFeaturesFromWMTS(signal) {
       try {
-        const result = await fetch(url, this.getFetchParameters());
+        const capabilitiesUrl = new URL(this.layer.url);
+        capabilitiesUrl.search = new URLSearchParams({ REQUEST: "GetCapabilities", SERVICE: "WMTS" }).toString();
+        const response = await fetch(capabilitiesUrl, { ...this.getFetchParameters(), signal });
+        if (!response.ok) {
+          throw new Error(`Could not load WMTS capabilities (${response.status})`);
+        }
+
+        const capabilities = new WMTSCapabilities().read(await response.text());
+        const projection = this.layer.projection;
+        const options = optionsFromCapabilities(capabilities, {
+          layer: this.layer.name,
+          projection,
+          ...(this.layer.format ? { format: this.layer.format } : {}),
+          ...(this.layer.server_style ? { style: this.layer.server_style } : {}),
+        });
+        if (!options) {
+          return;
+        }
+
+        const { tileGrid } = options;
+        const coordinate = this.position.marker;
+        const resolution = new View({ projection, resolutions: tileGrid.getResolutions() }).getResolutionForZoom(
+          this.position.zoom,
+        );
+        const url = getWmtsFeatureInfoUrl(
+          this.layer,
+          tileGrid,
+          options.matrixSet,
+          options.style,
+          coordinate,
+          resolution,
+          this.layer.use_html_info_format ? "text/html" : "application/json",
+        );
+        if (url) {
+          await this.loadImageryFeatureInfo(url, signal);
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          console.error(error);
+        }
+      }
+    },
+    /** Loads imagery details and ignores a response after the selection has changed. */
+    async loadImageryFeatureInfo(url, signal) {
+      try {
+        const response = await fetch(url, { ...this.getFetchParameters(), signal });
+        if (!response.ok) {
+          throw new Error(`Could not load feature information (${response.status})`);
+        }
 
         if (this.layer.use_html_info_format) {
-          this.html = await result.text();
-          this.features = [];
-        } else {
-          const data = await result.json();
+          const html = await response.text();
+          if (!signal.aborted) {
+            this.html = html;
+            this.features = [];
+          }
+          return;
+        }
+
+        const data = await response.json();
+        if (!signal.aborted) {
+          this.html = "";
           this.features = data.features ?? [];
         }
-      } catch (err) {
-        console.error(err);
+      } catch (error) {
+        if (!signal.aborted) {
+          console.error(error);
+        }
       }
     },
     setPosition(value) {
@@ -430,7 +418,7 @@ export default {
       this.globalStore.setPosition(value);
     },
     filterProperties(fetchedProperties) {
-      if (this.layer.display_properties.length > 0) {
+      if (this.layer.display_properties?.length) {
         return this.layer.display_properties.filter((p) => Object.keys(fetchedProperties).includes(p));
       }
 

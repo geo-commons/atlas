@@ -3,6 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import svgLoader from "vite-svg-loader";
 import Components from "unplugin-vue-components/vite";
 import { PrimeVueResolver } from "@primevue/auto-import-resolver";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 import path from "path";
 
 export default defineConfig({
@@ -12,8 +13,21 @@ export default defineConfig({
       resolvers: [PrimeVueResolver()],
     }),
     svgLoader({ defaultImport: "component" }),
+    viteStaticCopy({
+      targets: [
+        {
+          src: "node_modules/cesium/Build/Cesium/{Assets,ThirdParty,Workers,Widgets}",
+          dest: "cesium",
+          rename: { stripBase: 4 },
+        },
+      ],
+    }),
   ],
   base: "/atlas/static/",
+  optimizeDeps: {
+    // Both renderers must share the same OL projection registry and layer classes.
+    exclude: ["ol", "olcs"],
+  },
   build: {
     outDir: path.resolve(__dirname, "../homepage/static/dist"),
     manifest: "manifest.json",
@@ -29,6 +43,7 @@ export default defineConfig({
     },
   },
   resolve: {
+    dedupe: ["ol"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },

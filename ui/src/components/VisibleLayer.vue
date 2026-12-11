@@ -146,6 +146,7 @@ import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
+import { supportsImageryFeatureInfo } from "@/utils/imagery-feature-info";
 
 export default {
   name: "VisibleLayer",
@@ -161,6 +162,7 @@ export default {
   },
   props: {
     layer: Object,
+    is3d: Boolean,
     layerIsClosable: Boolean,
     layerOpacityIsChangable: Boolean,
     position: Object,
@@ -207,11 +209,23 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
+    /** Ground layers support transparency in both views. */
     showTransparencyControl() {
-      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
+      return (
+        this.layerOpacityIsChangable &&
+        this.showTransparencyInLegend &&
+        (!this.is3d || this.layer.source_type !== ELayerTypes.TILES_3D)
+      );
     },
+    /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
-      return this.showNotSelectableInLegend;
+      return (
+        this.showNotSelectableInLegend &&
+        (!this.is3d ||
+          this.layer.source_type === ELayerTypes.TILES_3D ||
+          this.layer.source_type === ELayerTypes.WFS ||
+          supportsImageryFeatureInfo(this.layer.source_type))
+      );
     },
     showInformationControl() {
       return this.showInformationInLegend;

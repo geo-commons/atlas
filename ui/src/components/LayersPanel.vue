@@ -119,6 +119,7 @@
                   :position="position"
                   :user="user"
                   :map-id="mapId"
+                  :is-3d="is3d"
                   @set-position="onSetPosition"
                   @on-fit="onFit"
                 />
@@ -165,6 +166,7 @@
                           :position="position"
                           :user="user"
                           :map-id="mapId"
+                          :is-3d="is3d"
                           @set-position="onSetPosition"
                           @on-fit="onFit"
                         />
@@ -187,6 +189,7 @@
                 :position="position"
                 :user="user"
                 :map-id="mapId"
+                :is-3d="is3d"
                 @set-position="onSetPosition"
                 @on-fit="onFit"
               />
@@ -198,6 +201,7 @@
                   :position="position"
                   :user="user"
                   :map-id="mapId"
+                  :is-3d="is3d"
                   @set-position="onSetPosition"
                   @on-fit="onFit"
                 />
@@ -252,6 +256,7 @@
           :map-id="mapId"
           :position="position"
           :layer="layer"
+          :is-3d="is3d"
           :layer-is-closable="!isEmbed"
           :layer-opacity-is-changable="!isEmbed"
           :is-open="layersOpen[layer.id] !== undefined ? layersOpen[layer.id] : i === 0"
@@ -299,6 +304,7 @@ export default {
     position: Object,
     user: Object,
     mapId: String,
+    is3d: Boolean,
     showSearchBar: Boolean,
     showSimpleLayerList: Boolean,
     showToggleAllLayersInCategory: {
@@ -384,7 +390,7 @@ export default {
       return searchableTextByLayerId;
     },
     visibleLayers() {
-      return this.mapStore ? this.mapStore.visibleLayers : [];
+      return this.mapStore ? this.mapStore.visibleLayers.filter((layer) => this.layerById.has(layer.id)) : [];
     },
     showSortLayersInLegendButton() {
       return this.config.features.sortLayer && this.showSortLayersInLegend;
@@ -394,6 +400,11 @@ export default {
     },
   },
   watch: {
+    visibleLayers(layers) {
+      if (this.is3d && !this.isEmbed && this.panel === "activeLayers" && layers.length === 0) {
+        this.panel = "layers";
+      }
+    },
     searchQuery(newValue) {
       this.updateDebouncedSearchQuery(newValue);
     },
@@ -408,7 +419,7 @@ export default {
       this.debouncedSearchQuery = value;
     }, 150);
     this.mapStore = useMapStore(this.mapId);
-    this.panel = this.layerPanelCollapsed ? null : this.mapStore.visibleLayers.length > 0 ? "activeLayers" : "layers";
+    this.panel = this.layerPanelCollapsed ? null : this.visibleLayers.length > 0 ? "activeLayers" : "layers";
   },
   mounted() {
     // Initialize layersOpen with the first layer open
