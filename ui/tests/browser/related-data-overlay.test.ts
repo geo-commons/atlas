@@ -1,8 +1,8 @@
 import { expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createApp, h, ref } from "vue";
-import PrimeVue from "primevue/config";
-import Aura from "@primevue/themes/aura";
+import PrimeVue from "openvue/config";
+import Aura from "@openvue/themes/aura";
 import RelatedDataOverlay from "@/components/related-tables/RelatedDataOverlay.vue";
 
 it("moves the table and scroll controls into the dialog and back without losing state or focus", async () => {
