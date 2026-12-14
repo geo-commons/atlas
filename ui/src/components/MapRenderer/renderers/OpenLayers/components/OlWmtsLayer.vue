@@ -10,7 +10,7 @@ import WMTSSource, { optionsFromCapabilities, type Options } from "ol/source/WMT
 import { useCompareLayers } from "@/composables/useCompareLayers";
 import { fetchWmtsCapabilities } from "@/services/wmts";
 import { useMapStore } from "@/stores/map_store";
-import { createWmtsImageryProvider } from "../../Cesium/imagery";
+import { createWmtsImageryProvider } from "../../Cesium/wmts";
 import Map from "ol/Map";
 
 interface OlWmtsLayerProps {
