@@ -332,7 +332,7 @@
             :layer-panel-collapsed="features.layerPanelCollapsed"
             :is-embed="features.legend && !features.layerlist"
             @on-fit="(layer) => $refs.map.fit(layer)"
-            @set-position="setPosition"
+            @set-position="navigateToPosition"
           />
         </div>
         <div v-show="!is3DViewActive" class="bottom-center-panels">
