@@ -31,6 +31,7 @@
         </div>
         <div class="tools-panel__draw-menu">
           <button
+            :id="dateLabelId"
             v-tippy="{ placement: 'bottom' }"
             type="button"
             class="tools-panel__button"
