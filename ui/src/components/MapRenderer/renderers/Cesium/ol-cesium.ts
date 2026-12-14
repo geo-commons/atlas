@@ -618,6 +618,7 @@ export class CesiumMap {
       scene.requestRender();
     } catch (error) {
       if (isCurrent()) {
+        this.removeTileset(layer.id, state);
         console.error("Could not load the 3D Tiles layer", error);
         this.onMessage?.(`${layer.title} kon niet worden geladen.`);
       }
