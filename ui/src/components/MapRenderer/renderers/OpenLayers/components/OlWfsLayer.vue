@@ -110,17 +110,16 @@ const getStyle = async (inputStyle) => {
 
 /**
  * Creates styles for clustered features while retaining the configured layer style for individual features.
- * @param style - The layer style used when a cluster contains one feature.
+ * @param individualStyle - The style function used when a cluster contains one feature.
  * @returns An OpenLayers style function for clustered features.
  */
-const getClusterStyle = (style) => {
+const getClusterStyle = (individualStyle) => {
   const styles = {};
-  const normalStyle = toFunction(style);
 
   return (feature, resolution) => {
-    const clusteredFeatures = feature.get("features");
+    const clusteredFeatures = feature.get("layer_id") ? undefined : feature.get("features");
     if (!clusteredFeatures || clusteredFeatures.length === 1) {
-      return normalStyle(clusteredFeatures?.[0] ?? feature, resolution);
+      return individualStyle(clusteredFeatures?.[0] ?? feature, resolution);
     }
 
     const count = clusteredFeatures.length;
@@ -173,9 +172,12 @@ const withCanvasSymbol = (style) => {
 };
 
 const setLayerStyle = (style) => {
-  const normalStyle = props.isClustered ? getClusterStyle(style) : toFunction(style);
+  const normalStyle = toFunction(style);
+  const individualStyle = (feature, resolution) =>
+    selectedFeature.value === feature ? SELECTION_STYLE : normalStyle(feature, resolution);
+  const layerStyle = props.isClustered ? getClusterStyle(individualStyle) : individualStyle;
   tileLayer?.setStyle((feature, resolution) => {
-    const resolvedStyle = selectedFeature.value === feature ? SELECTION_STYLE : normalStyle(feature, resolution);
+    const resolvedStyle = layerStyle(feature, resolution);
     return Array.isArray(resolvedStyle)
       ? resolvedStyle.map(withCanvasSymbol)
       : resolvedStyle && withCanvasSymbol(resolvedStyle);

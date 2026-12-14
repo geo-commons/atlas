@@ -481,7 +481,7 @@ export class CesiumMap {
   /**
    * Reads the OpenLayers feature that OL-Cesium attached to the picked object.
    *
-   * @returns The WFS feature if its layer can be selected at the current zoom, or `null`.
+   * @returns The original WFS feature if it can be selected at the current zoom, or `null`.
    */
   private readWfsFeature(picked: { primitive?: { olLayer?: Layer; olFeature?: Feature } } | undefined): Feature | null {
     // Tileset features expose a primitive getter instead of this vector pick wrapper.
@@ -495,8 +495,14 @@ export class CesiumMap {
       return null;
     }
 
-    const layerId = olFeature.get("layer_id");
-    return layerId && layerId === olLayer.get("id") ? olFeature : null;
+    const clusterMembers: unknown = olFeature.get("layer_id") ? undefined : olFeature.get("features");
+    const feature = Array.isArray(clusterMembers) && clusterMembers.length === 1 ? clusterMembers[0] : olFeature;
+    if (!(feature instanceof Feature)) {
+      return null;
+    }
+
+    const layerId = feature.get("layer_id");
+    return layerId && layerId === olLayer.get("id") ? feature : null;
   }
 
   /** Reads the properties of a picked 3D Tiles object if its layer may show details. */
