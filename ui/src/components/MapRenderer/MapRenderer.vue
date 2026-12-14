@@ -914,7 +914,7 @@ export default {
     },
     handle3DPick(pick) {
       const { feature, wfsFeature, location } = pick;
-      if (wfsFeature && this.showDataPanel) {
+      if ((feature || wfsFeature) && this.showDataPanel) {
         this.toggleDataPanel();
       }
       this.selectedTilesetFeature = feature;
