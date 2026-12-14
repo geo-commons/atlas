@@ -1,8 +1,8 @@
 import { Resource, WebMapTileServiceImageryProvider } from "cesium";
 import { afterEach, expect, it, vi } from "vitest";
-import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import { optionsFromCapabilities } from "ol/source/WMTS";
 import { createWmtsImageryProvider } from "@/components/MapRenderer/renderers/Cesium/imagery";
+import { fetchWmtsCapabilities } from "@/services/wmts";
 
 const capabilities = `
   <Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1">
@@ -29,14 +29,17 @@ const capabilities = `
     </Contents>
   </Capabilities>`;
 
-const readOptions = (xml: string) =>
-  optionsFromCapabilities(new WMTSCapabilities().read(xml), { layer: "Parcels", projection: "EPSG:3857" })!;
+const readOptions = async (xml: string) => {
+  vi.spyOn(window, "fetch").mockResolvedValueOnce(new Response(xml));
+  const service = await fetchWmtsCapabilities("https://example.com/wmts");
+  return optionsFromCapabilities(service, { layer: "Parcels", projection: "EPSG:3857" })!;
+};
 
 afterEach(() => vi.restoreAllMocks());
 
 it("uses WMTS capabilities to request the right matrix and tile in the browser", async () => {
   const fetchImage = vi.spyOn(Resource.prototype, "fetchImage").mockReturnValue(undefined);
-  const provider = await createWmtsImageryProvider(readOptions(capabilities));
+  const provider = await createWmtsImageryProvider(await readOptions(capabilities));
 
   expect(provider).toBeInstanceOf(WebMapTileServiceImageryProvider);
   provider?.requestImage(0, 0, 0);
@@ -47,5 +50,5 @@ it("uses WMTS capabilities to request the right matrix and tile in the browser",
 
 it("skips a WMTS grid that does not match Cesium's tile grid", async () => {
   const shiftedGrid = capabilities.replace("-20037508.342789244", "-20030000");
-  await expect(createWmtsImageryProvider(readOptions(shiftedGrid))).resolves.toBeUndefined();
+  await expect(createWmtsImageryProvider(await readOptions(shiftedGrid))).resolves.toBeUndefined();
 });

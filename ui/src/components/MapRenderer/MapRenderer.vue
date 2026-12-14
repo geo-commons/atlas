@@ -487,8 +487,6 @@ import { isMobile } from "@/utils/helpers";
 import { renderTemplate } from "@/utils/template-renderer";
 import GeoJSON from "ol/format/GeoJSON";
 import { transform } from "ol/proj";
-import TileWMS from "ol/source/TileWMS";
-import View from "ol/View";
 import { mapStores } from "pinia";
 import { useConfirm } from "primevue";
 import PrimeButton from "primevue/button";
@@ -529,8 +527,7 @@ import { getFeatureCenterCoordinates } from "@/utils/geometry-helpers";
 import { pushHistoryState } from "@/utils/map-url-utils";
 import { ELayerTypes } from "@/types/layer";
 import { finalizeMultipartFeatureOnEnter, handleEditLayerToolUsed } from "@/components/MapRenderer/utils/edit-layer";
-import { getWmsTimeParameter } from "@/utils/wms-time";
-import { getLayerFilter } from "@/utils/layer-filter-wfs";
+import { getWmsFeatureInfoUrl } from "@/services/wms";
 
 const reverseGeocodingEndpoint = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse";
 const MAP_PADDING_RIGHT_INDEX = 3;
@@ -1129,31 +1126,16 @@ export default {
       this.mapStore.visibleLayersForFeatures
         .filter((layer) => layer.source_type === ELayerTypes.WMS || layer.source_type === ELayerTypes.WMS_WFS)
         .map(async (layer) => {
-          const timeParameter = getWmsTimeParameter(this.mapStore, layer.id, layer.is_time_enabled === true);
-          const filter = getLayerFilter(this.mapStore.layerFilters, layer.id);
-
-          const wmsSource = new TileWMS({
-            url: layer.url,
-            servertype: layer.server_type,
-            params: {
-              LAYERS: layer.name,
-              ...(timeParameter ? { TIME: timeParameter } : {}),
-              ...(filter ? { FILTER: filter } : {}),
-              TILED: true,
-            },
-          });
-
-          const view = new View({
-            center: this.position.center,
-            zoom: this.position.zoom,
-          });
-
-          const url = wmsSource.getFeatureInfoUrl(position.marker, view.getResolution(), "EPSG:28992", {
-            info_format: "application/json",
-            feature_count: 20,
-          });
-
           try {
+            const url = getWmsFeatureInfoUrl(
+              layer,
+              this.mapStore,
+              { center: this.position.center, zoom: this.position.zoom, marker: position.marker },
+              { infoFormat: "application/json", featureCount: 20 },
+            );
+            if (!url) {
+              return;
+            }
             const result = await fetch(url, getFetchParameters(layer, this.user));
             if (!result.ok) {
               throw new Error(`Could not load feature information (${result.status})`);

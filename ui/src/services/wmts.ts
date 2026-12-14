@@ -1,11 +1,48 @@
 import type { Coordinate } from "ol/coordinate";
+import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import type WMTSTileGrid from "ol/tilegrid/WMTS";
-import { ELayerTypes, type ILayer } from "@/types/layer";
+import { parse } from "ol/xml";
+import type { ILayer } from "@/types/layer";
 
-/** Checks if an imagery source can return details for a point on the map. */
-export const supportsImageryFeatureInfo = (type: ELayerTypes): boolean => {
-  return type === ELayerTypes.WMS || type === ELayerTypes.WMS_WFS || type === ELayerTypes.WMTS;
+/**
+ * Loads the WMTS service document as XML.
+ *
+ * @remarks
+ * Keep other query parameters, such as a service's access key. WMTS parameter names
+ * can use upper or lower case.
+ *
+ * @param serviceUrl - The URL of the WMTS service.
+ * @param requestOptions - Fetch options such as access headers and an abort signal.
+ * @returns The XML document, also used to read older legend formats.
+ */
+export const fetchWmtsCapabilitiesDocument = async (
+  serviceUrl: string,
+  requestOptions?: RequestInit,
+): Promise<Document> => {
+  const url = new URL(serviceUrl, globalThis.location?.href);
+  for (const name of [...url.searchParams.keys()]) {
+    if (["SERVICE", "REQUEST"].includes(name.toUpperCase())) {
+      url.searchParams.delete(name);
+    }
+  }
+  url.searchParams.set("SERVICE", "WMTS");
+  url.searchParams.set("REQUEST", "GetCapabilities");
+
+  const response = await fetch(url, requestOptions);
+  if (!response.ok) {
+    throw new Error(`Could not load WMTS capabilities (${response.status})`);
+  }
+  return parse(await response.text());
 };
+
+/**
+ * Reads the layers and tile grids offered by a WMTS service.
+ *
+ * @param serviceUrl - The URL of the WMTS service.
+ * @param requestOptions - Fetch options such as access headers and an abort signal.
+ */
+export const fetchWmtsCapabilities = async (serviceUrl: string, requestOptions?: RequestInit) =>
+  new WMTSCapabilities().read(await fetchWmtsCapabilitiesDocument(serviceUrl, requestOptions));
 
 /**
  * Builds a WMTS GetFeatureInfo URL for a point inside a tile.

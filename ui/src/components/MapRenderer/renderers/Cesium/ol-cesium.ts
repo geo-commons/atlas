@@ -3,8 +3,6 @@ import type {
   Cartesian3,
   Cesium3DTileFeature,
   Cesium3DTileset,
-  Entity,
-  EntityCollection,
   JulianDate,
   Matrix4,
   PostProcessStage,
@@ -18,6 +16,7 @@ import type OlMap from "ol/Map";
 import { transform } from "ol/proj";
 import type { ILayer } from "@/types/layer";
 import type { IGlobeFeature } from "@/types/map";
+import { CesiumMeasurement, type TCesiumMeasurement } from "./measurement";
 
 type CesiumModule = typeof import("cesium");
 type OLCesiumInstance = import("olcs").default;
@@ -27,7 +26,6 @@ const DEFAULT_TERRAIN_URL =
   "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/digitaalterreinmodel/quantized-mesh/";
 const HIGHLIGHT_COLOR = "#0066ff";
 const GLOBE_COLOR = "#dce4ef";
-const measurementMeters = new Intl.NumberFormat("nl-NL", { style: "unit", unit: "meter", maximumFractionDigits: 1 });
 
 /** A point in the coordinate system of the OpenLayers view. */
 export interface ICesiumLocation {
@@ -59,22 +57,6 @@ export interface ICesiumMapOptions {
   terrainUrl?: string;
 }
 
-interface IMeasurementResult {
-  step: "complete";
-  /** The straight-line distance between the two 3D points in metres. */
-  distance: number;
-  /** The absolute difference in height in metres. */
-  heightDifference: number;
-}
-
-/**
- * The current step of the measurement tool.
- *
- * @remarks
- * `first` and `second` tell the user which point to click. `complete` includes the result.
- */
-export type TCesiumMeasurement = { step: "first" | "second" } | IMeasurementResult;
-
 /** A layer URL and its Cesium tileset once loading is complete. */
 interface ITilesetState {
   url: string;
@@ -102,12 +84,7 @@ export class CesiumMap {
   private silhouette: PostProcessStageComposite | null = null;
   private lastCameraMatrix: Matrix4 | undefined;
   private sunTime: JulianDate | undefined;
-  private measuring = false;
-  private measurementStart: Cartesian3 | undefined;
-  private measurementEnd: Cartesian3 | undefined;
-  private measurementEntities: Entity[] = [];
-  private measurementTooltip: HTMLDivElement | null = null;
-  private measurementPreviewFrame = 0;
+  private measurement: CesiumMeasurement | null = null;
   private tilesets = new Map<string, ITilesetState>();
   private layers: ILayer[] = [];
   private initializing: Promise<void> | null = null;
@@ -232,26 +209,11 @@ export class CesiumMap {
    * @param enabled - Whether to start a new measurement while 3D is active.
    */
   setMeasurementEnabled(enabled: boolean): void {
-    const entities = this.ol3d?.getDataSourceDisplay().defaultDataSource.entities;
-    for (const entity of this.measurementEntities) {
-      entities?.remove(entity);
+    if (this.measurement) {
+      this.measurement.setEnabled(Boolean(enabled && this.ol3d?.getEnabled()));
+    } else {
+      this.onMeasurementChange?.(null);
     }
-    this.measurementEntities = [];
-    this.measurementStart = undefined;
-    this.measurementEnd = undefined;
-    cancelAnimationFrame(this.measurementPreviewFrame);
-    this.measurementTooltip?.remove();
-    this.measurementTooltip = null;
-    this.measuring = Boolean(enabled && this.ol3d?.getEnabled());
-    if (this.measuring && this.scene) {
-      const tooltip = document.createElement("div");
-      tooltip.className = "ol-tooltip ol-tooltip-measure cesium-measure-tooltip";
-      tooltip.hidden = true;
-      this.scene.canvas.parentElement?.appendChild(tooltip);
-      this.measurementTooltip = tooltip;
-    }
-    this.onMeasurementChange?.(this.measuring ? { step: "first" } : null);
-    this.scene?.requestRender();
   }
 
   /** Removes the 3D Tiles selection highlight. */
@@ -320,11 +282,15 @@ export class CesiumMap {
     }
     this.scene?.canvas.removeEventListener("pointerdown", this.cancelViewAnimation);
     this.scene?.canvas.removeEventListener("wheel", this.cancelViewAnimation);
-    this.scene?.canvas.removeEventListener("pointerleave", this.hideMeasurementPreview);
     this.clickHandler?.destroy();
     this.clickHandler = null;
     this.tilesets.clear();
-    this.setMeasurementEnabled(false);
+    if (this.measurement) {
+      this.measurement.destroy();
+      this.measurement = null;
+    } else {
+      this.onMeasurementChange?.(null);
+    }
     this.ol3d?.setEnabled(false);
     this.ol3d?.getAutoRenderLoop()?.disable();
     this.ol3d?.destroy();
@@ -391,6 +357,13 @@ export class CesiumMap {
       scene.canvas.addEventListener("wheel", this.cancelViewAnimation, { passive: true });
 
       this.addHighlight(scene, Cesium);
+      this.measurement = new CesiumMeasurement(
+        scene,
+        Cesium,
+        ol3d.getDataSourceDisplay().defaultDataSource.entities,
+        HIGHLIGHT_COLOR,
+        this.onMeasurementChange,
+      );
       this.bindSceneInput(scene, Cesium);
       void this.loadTerrain(Cesium, scene);
     } catch (error) {
@@ -446,24 +419,18 @@ export class CesiumMap {
     this.silhouette = silhouette;
   }
 
-  /** Connects clicks and pointer moves, and keeps the finished measurement label on its end point. */
+  /** Connects clicks and pointer moves to the scene and measurement tool. */
   private bindSceneInput(scene: Scene, Cesium: CesiumModule): void {
     const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
+    this.clickHandler = handler;
     handler.setInputAction(
       (event: ScreenSpaceEventHandler.PositionedEvent) => this.handleClick(event.position),
       Cesium.ScreenSpaceEventType.LEFT_CLICK,
     );
     handler.setInputAction(
-      ({ endPosition }: ScreenSpaceEventHandler.MotionEvent) => this.previewMeasurement(endPosition, scene, Cesium),
+      ({ endPosition }: ScreenSpaceEventHandler.MotionEvent) => this.measurement?.preview(endPosition),
       Cesium.ScreenSpaceEventType.MOUSE_MOVE,
     );
-    scene.canvas.addEventListener("pointerleave", this.hideMeasurementPreview);
-    scene.postRender.addEventListener(() => {
-      if (this.measurementEnd) {
-        this.positionMeasurementTooltip(scene.cartesianToCanvasCoordinates(this.measurementEnd));
-      }
-    });
-    this.clickHandler = handler;
   }
 
   /**
@@ -479,11 +446,7 @@ export class CesiumMap {
       return;
     }
 
-    if (this.measuring) {
-      const point = this.pickMeasurementPoint(position, scene, Cesium);
-      if (point) {
-        this.addMeasurementPoint(point, position, Cesium, ol3d.getDataSourceDisplay().defaultDataSource.entities);
-      }
+    if (this.measurement?.handleClick(position)) {
       return;
     }
 
@@ -501,132 +464,6 @@ export class CesiumMap {
     this.setHighlight(feature && !feature.layer.disable_highlighted_style ? (picked as Cesium3DTileFeature) : null);
 
     this.onPick({ feature, wfsFeature, location });
-  }
-
-  /**
-   * Finds the point on a 3D object or on the terrain at the given pixel.
-   *
-   * @returns A point in world coordinates, or `undefined` if it cannot be measured.
-   */
-  private pickMeasurementPoint(position: Cartesian2, scene: Scene, Cesium: CesiumModule): Cartesian3 | undefined {
-    const picked = scene.pick(position);
-    if (picked instanceof Cesium.Cesium3DTileFeature || picked?.primitive instanceof Cesium.Cesium3DTileset) {
-      return scene.pickPositionSupported ? scene.pickPosition(position) : undefined;
-    }
-    const ray = scene.camera.getPickRay(position);
-    return ray && scene.globe.pick(ray, scene);
-  }
-
-  /**
-   * Marks the first point, or draws the line and reports the result after the second point.
-   *
-   * @param position - The point in world coordinates.
-   * @param screenPosition - Where to show the label, in canvas pixels.
-   * @param Cesium - The Cesium module used to create the graphics.
-   * @param entities - The collection that owns the measurement graphics.
-   */
-  private addMeasurementPoint(
-    position: Cartesian3,
-    screenPosition: Cartesian2,
-    Cesium: CesiumModule,
-    entities: EntityCollection,
-  ) {
-    cancelAnimationFrame(this.measurementPreviewFrame);
-    const start = this.measurementStart;
-    const color = Cesium.Color.fromCssColorString(HIGHLIGHT_COLOR);
-    const point = {
-      pixelSize: 9,
-      color,
-      outlineColor: Cesium.Color.WHITE,
-      outlineWidth: 2,
-      disableDepthTestDistance: Number.POSITIVE_INFINITY,
-    };
-    if (!start) {
-      this.measurementStart = position;
-      this.measurementEntities.push(entities.add({ position, point }));
-      this.onMeasurementChange?.({ step: "second" });
-      this.showMeasurementTooltip(screenPosition);
-    } else {
-      this.measurementEntities.push(
-        entities.add({
-          position,
-          point,
-          polyline: {
-            positions: [start, position],
-            arcType: Cesium.ArcType.NONE,
-            material: color,
-            depthFailMaterial: new Cesium.PolylineDashMaterialProperty({ color }),
-            width: 3,
-          },
-        }),
-      );
-      this.measuring = false;
-      this.measurementEnd = position;
-      const result = this.getMeasurementResult(start, position, Cesium);
-      this.measurementTooltip?.classList.replace("ol-tooltip-measure", "ol-tooltip-static");
-      this.showMeasurementTooltip(screenPosition, result);
-      this.onMeasurementChange?.(result);
-    }
-    this.scene?.requestRender();
-  }
-
-  /** Updates the measurement label at most once per frame as the pointer moves. */
-  private previewMeasurement(position: Cartesian2, scene: Scene, Cesium: CesiumModule) {
-    if (!this.measuring) {
-      return;
-    }
-
-    cancelAnimationFrame(this.measurementPreviewFrame);
-    // Cesium can reuse the pointer position before the next frame.
-    const pixel = Cesium.Cartesian2.clone(position);
-    this.measurementPreviewFrame = requestAnimationFrame(() => {
-      const start = this.measurementStart;
-      const end = start && this.pickMeasurementPoint(pixel, scene, Cesium);
-      this.showMeasurementTooltip(pixel, start && end ? this.getMeasurementResult(start, end, Cesium) : undefined);
-    });
-  }
-
-  /** Hides the live label when the pointer leaves the map. A finished label stays visible. */
-  private hideMeasurementPreview = () => {
-    if (this.measuring) {
-      cancelAnimationFrame(this.measurementPreviewFrame);
-      this.positionMeasurementTooltip(undefined);
-    }
-  };
-
-  /** Measures a straight line in 3D and the height difference, both in metres. */
-  private getMeasurementResult(start: Cartesian3, end: Cartesian3, Cesium: CesiumModule): IMeasurementResult {
-    return {
-      step: "complete",
-      distance: Cesium.Cartesian3.distance(start, end),
-      heightDifference: Math.abs(
-        Cesium.Cartographic.fromCartesian(end).height - Cesium.Cartographic.fromCartesian(start).height,
-      ),
-    };
-  }
-
-  /** Shows the result, or tells the user which point to click next. */
-  private showMeasurementTooltip(position: Cartesian2, result?: IMeasurementResult) {
-    if (!this.measurementTooltip) {
-      return;
-    }
-    this.measurementTooltip.textContent = result
-      ? `3D-afstand: ${measurementMeters.format(result.distance)}\nHoogteverschil: ${measurementMeters.format(result.heightDifference)}`
-      : `Klik op het ${this.measurementStart ? "tweede" : "eerste"} punt`;
-    this.positionMeasurementTooltip(position);
-  }
-
-  /** Moves the label to a canvas pixel, or hides it when no pixel is given. */
-  private positionMeasurementTooltip(position: Cartesian2 | undefined) {
-    const tooltip = this.measurementTooltip;
-    if (!tooltip) {
-      return;
-    }
-    tooltip.hidden = !position;
-    if (position) {
-      tooltip.style.left = `${position.x}px`;
-      tooltip.style.top = `${position.y}px`;
-    }
   }
 
   /** Converts a Cesium position to the OpenLayers view projection. */

@@ -7,10 +7,10 @@ import Projection from "ol/proj/Projection";
 import { Style, Fill, Stroke, Circle } from "ol/style";
 import VectorTileLayer from "ol/layer/VectorTile";
 import VectorTileSource from "ol/source/VectorTile";
-import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import MVT from "ol/format/MVT";
 import WMTSSource, { optionsFromCapabilities } from "ol/source/WMTS";
 import OpenLayersParser from "geostyler-openlayers-parser";
+import { fetchWmtsCapabilities } from "@/services/wmts";
 
 const olParser = new OpenLayersParser();
 
@@ -100,9 +100,7 @@ export default {
   },
   methods: {
     async setSource(url, name) {
-      const response = await fetch(`${url}?REQUEST=GetCapabilities`);
-      const body = await response.text();
-      const caps = new WMTSCapabilities().read(body);
+      const caps = await fetchWmtsCapabilities(url);
       const wmts = new WMTSSource(
         optionsFromCapabilities(caps, {
           layer: name,

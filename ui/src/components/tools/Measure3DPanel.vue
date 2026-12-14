@@ -38,7 +38,7 @@ import Button from "primevue/button";
 import { useId } from "vue";
 import DeleteIcon from "@/assets/icons/delete-icon.svg";
 import RulerIcon from "@/assets/icons/ruler-icon.svg";
-import type { TCesiumMeasurement } from "@/components/MapRenderer/renderers/Cesium/ol-cesium";
+import type { TCesiumMeasurement } from "@/components/MapRenderer/renderers/Cesium/measurement";
 
 defineProps<{ measurement: TCesiumMeasurement | null }>();
 const emit = defineEmits<{ "set-enabled": [enabled: boolean] }>();

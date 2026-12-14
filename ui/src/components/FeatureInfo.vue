@@ -148,7 +148,6 @@
 <script>
 import LinkedDataTable from "./LinkedDataTable.vue";
 import TableList from "./TableList";
-import TileWMS from "ol/source/TileWMS";
 import View from "ol/View";
 import ExpandButton from "./ExpandButton";
 import RichValue from "./RichValue";
@@ -166,13 +165,12 @@ import { EditLayerMode } from "@/types/map";
 import GeoJSON from "ol/format/GeoJSON";
 import { ELayerTypes } from "@/types/layer";
 import { optionsFromCapabilities } from "ol/source/WMTS";
-import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import RelatedTableAccordionPanel from "@/components/related-tables/RelatedTableAccordionPanel.vue";
 import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
 import { useMapStore } from "@/stores/map_store";
-import { getWmsTimeParameter } from "@/utils/wms-time";
-import { getLayerFilter } from "@/utils/layer-filter-wfs";
-import { getWmtsFeatureInfoUrl } from "@/utils/imagery-feature-info";
+import { getFetchParameters } from "@/utils/auth";
+import { getWmsFeatureInfoUrl } from "@/services/wms";
+import { fetchWmtsCapabilities, getWmtsFeatureInfoUrl } from "@/services/wmts";
 
 export default {
   name: "FeatureInfo",
@@ -313,37 +311,14 @@ export default {
      * @param signal - Stops the request if the selection changes.
      */
     async fetchFeaturesFromWMS(signal) {
-      const timeParameter = getWmsTimeParameter(this.mapStore, this.layer.id, this.layer.is_time_enabled === true);
-      const filter = getLayerFilter(this.mapStore.layerFilters, this.layer.id);
-
-      const wmsSource = new TileWMS({
-        url: this.layer.url,
-        servertype: this.layer.server_type,
-        params: {
-          LAYERS: this.layer.name,
-          ...(timeParameter ? { TIME: timeParameter } : {}),
-          ...(filter ? { FILTER: filter } : {}),
-          TILED: true,
-        },
-      });
-
-      const { coordinate, projection, resolution } = this.getWmsQuery();
-      const url = wmsSource.getFeatureInfoUrl(coordinate, resolution, projection, {
-        info_format: this.layer.use_html_info_format ? "text/html" : "application/json",
-        feature_count: 100,
+      const url = getWmsFeatureInfoUrl(this.layer, this.mapStore, this.position, {
+        infoFormat: this.layer.use_html_info_format ? "text/html" : "application/json",
+        featureCount: 100,
       });
 
       if (url) {
-        await this.loadImageryFeatureInfo(url, signal);
+        await this.loadFeatureInfo(url, signal);
       }
-    },
-    /** Returns the WMS request location for the selected point. */
-    getWmsQuery() {
-      const view = new View({
-        center: this.position.center,
-        zoom: this.position.zoom,
-      });
-      return { coordinate: this.position.marker, projection: "EPSG:28992", resolution: view.getResolution() };
     },
     /**
      * Reads the WMTS service settings and requests details for the tile at the map marker.
@@ -352,14 +327,13 @@ export default {
      */
     async fetchFeaturesFromWMTS(signal) {
       try {
-        const capabilitiesUrl = new URL(this.layer.url);
-        capabilitiesUrl.search = new URLSearchParams({ REQUEST: "GetCapabilities", SERVICE: "WMTS" }).toString();
-        const response = await fetch(capabilitiesUrl, { ...this.getFetchParameters(), signal });
-        if (!response.ok) {
-          throw new Error(`Could not load WMTS capabilities (${response.status})`);
+        const capabilities = await fetchWmtsCapabilities(this.layer.url, {
+          ...getFetchParameters(this.layer, this.user),
+          signal,
+        });
+        if (signal.aborted) {
+          return;
         }
-
-        const capabilities = new WMTSCapabilities().read(await response.text());
         const projection = this.layer.projection;
         const options = optionsFromCapabilities(capabilities, {
           layer: this.layer.name,
@@ -386,7 +360,7 @@ export default {
           this.layer.use_html_info_format ? "text/html" : "application/json",
         );
         if (url) {
-          await this.loadImageryFeatureInfo(url, signal);
+          await this.loadFeatureInfo(url, signal);
         }
       } catch (error) {
         if (!signal.aborted) {
@@ -400,9 +374,9 @@ export default {
      * @param url - The GetFeatureInfo URL.
      * @param signal - Keeps an old response from changing the current selection.
      */
-    async loadImageryFeatureInfo(url, signal) {
+    async loadFeatureInfo(url, signal) {
       try {
-        const response = await fetch(url, { ...this.getFetchParameters(), signal });
+        const response = await fetch(url, { ...getFetchParameters(this.layer, this.user), signal });
         if (!response.ok) {
           throw new Error(`Could not load feature information (${response.status})`);
         }
@@ -437,15 +411,6 @@ export default {
       }
 
       return Object.keys(fetchedProperties);
-    },
-    getFetchParameters() {
-      if (this.layer.source && this.layer.source.authenticate && this.user && this.user.token) {
-        return {
-          headers: { Authorization: `Bearer ${this.user.token}` },
-        };
-      }
-
-      return {};
     },
     getTemplatedPropertiesData(properties) {
       return {

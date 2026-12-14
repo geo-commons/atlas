@@ -146,7 +146,14 @@ import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
-import { supportsImageryFeatureInfo } from "@/utils/imagery-feature-info";
+
+const SELECTABLE_3D_LAYER_TYPES = [
+  ELayerTypes.TILES_3D,
+  ELayerTypes.WFS,
+  ELayerTypes.WMS,
+  ELayerTypes.WMS_WFS,
+  ELayerTypes.WMTS,
+];
 
 export default {
   name: "VisibleLayer",
@@ -220,11 +227,7 @@ export default {
     /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
       return (
-        this.showNotSelectableInLegend &&
-        (!this.is3d ||
-          this.layer.source_type === ELayerTypes.TILES_3D ||
-          this.layer.source_type === ELayerTypes.WFS ||
-          supportsImageryFeatureInfo(this.layer.source_type))
+        this.showNotSelectableInLegend && (!this.is3d || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
       );
     },
     showInformationControl() {

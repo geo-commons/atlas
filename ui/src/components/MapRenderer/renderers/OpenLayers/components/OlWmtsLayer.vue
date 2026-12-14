@@ -6,9 +6,9 @@
 import { ref, shallowRef, watch, onMounted, onUnmounted, inject } from "vue";
 import TileLayer from "ol/layer/Tile";
 import Projection from "ol/proj/Projection";
-import WMTSCapabilities from "ol/format/WMTSCapabilities";
 import WMTSSource, { optionsFromCapabilities, type Options } from "ol/source/WMTS";
 import { useCompareLayers } from "@/composables/useCompareLayers";
+import { fetchWmtsCapabilities } from "@/services/wmts";
 import { useMapStore } from "@/stores/map_store";
 import { createWmtsImageryProvider } from "../../Cesium/imagery";
 import Map from "ol/Map";
@@ -58,14 +58,7 @@ const setSource = async () => {
   capabilitiesRequest?.abort();
   const { signal } = (capabilitiesRequest = new AbortController());
   try {
-    const capabilitiesUrl = new URL(url, window.location.href);
-    capabilitiesUrl.searchParams.set("REQUEST", "GetCapabilities");
-    capabilitiesUrl.searchParams.set("service", "wmts");
-    const response = await fetch(capabilitiesUrl, { signal });
-    if (!response.ok) {
-      throw new Error(`Could not load WMTS capabilities (${response.status})`);
-    }
-    const caps = new WMTSCapabilities().read(await response.text());
+    const caps = await fetchWmtsCapabilities(url, { signal });
     if (signal.aborted || !tileLayer) {
       return;
     }
