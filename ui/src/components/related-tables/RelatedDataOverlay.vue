@@ -15,30 +15,32 @@
         aria-haspopup="dialog"
         @click="visible = true"
       />
-      <div v-if="hasMoreColumns" class="tw-flex tw-gap-1">
-        <Button
-          v-tippy
-          content="Scroll naar links"
-          icon="pi pi-chevron-left"
-          outlined
-          severity="secondary"
-          size="small"
-          aria-label="Scroll tabel naar links"
-          :disabled="!canScrollLeft"
-          @click="scrollTable(-1)"
-        />
-        <Button
-          v-tippy
-          content="Scroll naar rechts"
-          icon="pi pi-chevron-right"
-          outlined
-          severity="secondary"
-          size="small"
-          aria-label="Scroll tabel naar rechts"
-          :disabled="!canScrollRight"
-          @click="scrollTable(1)"
-        />
-      </div>
+      <Teleport v-if="hasMoreColumns" :to="overlayControls" :disabled="!overlayControls">
+        <div class="tw-flex tw-gap-1">
+          <Button
+            v-tippy
+            content="Scroll naar links"
+            icon="pi pi-chevron-left"
+            outlined
+            severity="secondary"
+            size="small"
+            aria-label="Scroll tabel naar links"
+            :disabled="!canScrollLeft"
+            @click="scrollTable(-1)"
+          />
+          <Button
+            v-tippy
+            content="Scroll naar rechts"
+            icon="pi pi-chevron-right"
+            outlined
+            severity="secondary"
+            size="small"
+            aria-label="Scroll tabel naar rechts"
+            :disabled="!canScrollRight"
+            @click="scrollTable(1)"
+          />
+        </div>
+      </Teleport>
     </div>
     <div ref="inlineContent" />
     <Dialog
@@ -51,6 +53,7 @@
       :style="{ width: '100%', height: '100%', maxHeight: '100%', borderRadius: '0' }"
       :pt="{ content: { style: { display: 'flex', flexDirection: 'column', minHeight: '0', overflow: 'hidden' } } }"
     >
+      <div ref="overlayControls" class="tw-flex tw-shrink-0 tw-justify-end [&:not(:empty)]:tw-pb-2" />
       <!-- Stretch the table up to its scroll viewport, so only the rows scroll and the footer stays in view -->
       <div
         ref="overlayContent"
@@ -72,6 +75,7 @@ defineSlots<{ default(props: { close: () => void }): unknown }>();
 
 const visible = ref(false);
 const inlineContent = useTemplateRef("inlineContent");
+const overlayControls = useTemplateRef("overlayControls");
 const overlayContent = useTemplateRef("overlayContent");
 
 const tableViewport = ref<HTMLElement | null>(null);
