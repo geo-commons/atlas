@@ -14,6 +14,15 @@ Selecteer een kaartlaag door er op te klikken. Achter de categorie staat nu het 
 
 <img src="../images/keuzevandezichtbarekaartlagen2.png" alt="Categorieën" title="Categorieën" width="260" />
 
+## Kaart bekijken in 3D
+
+Zet een 3D-laag aan in de lagenlijst. De kaart schakelt dan over naar 3D. Staat er al een 3D-laag aan bij het openen van de kaart? Klik dan rechtsonder op **3D**. Met **2D** keer je terug naar de platte kaart. Zet je de laatste actieve 3D-laag uit, dan keert Atlas automatisch terug naar 2D. In een embedded kaart is 3D niet beschikbaar.
+
+- **Navigeren:** sleep om de kaart te verplaatsen en gebruik het muiswiel om in of uit te zoomen. Houd de middelste muisknop ingedrukt terwijl je sleept om de kijkhoek te veranderen. Met **Richt naar noorden** draai je de kaart terug naar het noorden.
+- **Objectdetails:** klik op een gebouw of ander 3D-object. Als de laag selecteerbaar is en de beheerder detailweergave heeft ingesteld, verschijnen de beschikbare eigenschappen in het detailpaneel.
+- **Zon en schaduw:** kies **Toon schaduwen** om schaduwen aan te zetten. Kies met **Datum en tijd** een moment in Nederlandse tijd. Klik op **Nu** om de actuele datum en tijd te gebruiken. Dit verandert de stand van de zon.
+- **Opmeten:** als meten beschikbaar is op de kaart, klik je op **Opmeten** en daarna op twee punten, bijvoorbeeld aan de vloer en op het dak van een gebouw. Atlas toont de rechte 3D-afstand en het hoogteverschil tussen de punten in meters. Met **Wis meting** begin je opnieuw.
+
 ##Legenda
 ![icoonzichtbarelagen](images/icoonzichtbarelagen.png)
 
@@ -144,6 +153,8 @@ Het panorama scherm kan vergroot worden en gesloten worden met de getoonde knopp
 ##Meten
 
 Met de meetknop kunnen afstanden en oppervlaktes in de kaart gemeten worden. Kies de gewenste optie en teken een lijn of vlak in de kaart. Het resultaat van de meting verschijnt in een popup scherm.
+
+In de [3D-weergave](#kaart-bekijken-in-3d) meet je de afstand en het hoogteverschil tussen twee punten.
 
 ![meten](images/meten.png)
 

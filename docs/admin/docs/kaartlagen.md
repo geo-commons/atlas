@@ -26,9 +26,9 @@ Onder algemene gegevens van de kaartlaag kent Atlas diverse velden, dat zijn de 
 
 Onder bron valt de bron informatie van de kaartlaag te configureren, ook hier vallen er weer diverse velden te configureren, dat zijn de volgende:
 
-- **Bron:** Selecteer er één zoals die bij 'Bronnen' zijn geconfigureerd .Onder het veld bron kan je een keuze maken uit een van de geconfigureerde bronnen binnen Atlas, vanaf deze bron worden de beschikbare laagnamen opgehaald.
-- **Laagnaam:** De naam van de kaartlaag zoals die in Geoserver geconfigureerd is, bv: topp:BAG_Verblijfseenheid. Topp is hier de naam van de omgeving binnen Geoserver. Indien je de CRUD functionaliteit wil gebruiken voor de kaartlaag is het van belang altijd de GeoServer omgeving in de naam op te nemen.
-- **Brontype:** Onder het veld bron specifieer je wat voor brontype (WMS en WFS, WMS, WFS, WMTS, XYZ of MVT) de laag gebruikt. _De laag types_: Een WMS en WFS, of WFS laag is zowel zichtbaar op de kaart als in het datapaneel. WMS, WMTS, MVT en XYZ lagen worden alleen getoond in de kaart.
+- **Bron:** Selecteer een bron die je onder [Bronnen](bronnen.md) hebt ingesteld. Als de bron een lijst met laagnamen aanbiedt, kun je daaruit kiezen.
+- **Laagnaam:** De naam van de kaartlaag bij de bron, bijvoorbeeld `topp:BAG_Verblijfseenheid` in GeoServer. Neem voor de CRUD-functionaliteit ook de GeoServer-werkruimte op (`topp` in dit voorbeeld). Vul voor **3D Tiles** het pad naar de tileset in, bijvoorbeeld `lod22/tileset.json`.
+- **Brontype:** Kies **WMS en WFS**, **WMS**, **WFS**, **WMTS**, **XYZ**, **MVT** of **3D Tiles**. Lagen van het type **WMS en WFS** of **WFS** kunnen ook in het datapaneel verschijnen. WMS, WMTS, MVT en XYZ worden op de kaart getoond. Een 3D Tiles-laag verschijnt alleen in de 3D-weergave en kan daar objectdetails tonen.
 - **Projectie:** De projectie waarin de kaartlaag bevraagd wordt. Default: EPSG:28992
 - **Server type:** _standaard:_ geoserver
 
@@ -186,6 +186,20 @@ Via toegang valt te regelen wie wel en geen toegang hebben tot het zien van een 
 - **Schrijf groepen:** Onder "schrijf groepen" staat een lijst met groepen die beschikbaar zijn binnen de Atlas omgeving, onder "geselecteerde groepen" staat een lijst met groepen die toegang hebben tot het muteren van objecten op de kaartlaag (toevoegen, bewerken en/of verwijderen van objecten).
 
 Let op: het bewerken van objecten is alleen mogelijk als op de kaart waarop de laag wordt afgebeeld de CRUD-functionaliteit is ingeschakeld. Zie ook [CRUD-functionaliteit](crud_functionaliteit.md).
+
+## 3D Tiles configureren
+
+Met een kaartlaag van het type **3D Tiles** toon je bijvoorbeeld 3D-modellen van gebouwen. De bron levert een tileset: een JSON-bestand dat verwijst naar de bestanden met de 3D-objecten.
+
+De instellingen onder [**Toegang**](#toegang) bepalen wie de kaartlaag in Atlas mag zien. Op dit moment mag iedereen nog elke 3D kaartlaag zien in Atlas. Het instellen van toegangsregels heeft hier nog geen effect op.
+
+### Voorbeeld: 3DBAG LoD2.2 toevoegen
+
+1. Ga naar **Bronnen → Nieuwe bron**. Vul `3DBAG` in als **Titel**, `3dbag` als **Kort kenmerk** en `https://data.3dbag.nl/v20250903/cesium3dtiles/` als **URL**. Klik op **Opslaan en openen** en kies onder **Algemene gegevens** bij **Type bron** voor **3D Tiles**. Laat voor deze openbare bron **Vereis inlog voor deze bron** en **Verstuur authenticatie-informatie naar bron** uit en sla de bron op.
+2. Ga naar **Kaartlagen → Nieuwe laag**. Gebruik `3DBAG LoD2.2` als **Titel**, kies een **Categorie**, bijvoorbeeld **Basisregistraties**, en selecteer **3DBAG** bij **Bron**. Klik op **Opslaan en openen**.
+3. Kies in de kaartlaag onder **Bron** het **Brontype** **3D Tiles** en vul bij **Laagnaam** handmatig `lod22/tileset.json` in. Atlas vraagt dan `https://data.3dbag.nl/v20250903/cesium3dtiles/lod22/tileset.json` op. In de demodata staat het veld **Projectie** op `EPSG:4978`; Atlas gebruikt voor de plaatsing van de modellen de informatie uit de tileset. **Servertype** en **Formaat** zijn voor deze laag niet nodig.
+4. Zet onder **Weergave** de opties **Is selecteerbaar** en **Toon laag in detail- en dataweergave** aan. Selecteer onder [**Gekoppelde kaarten**](#gekoppelde-kaarten) de kaart waarop je de laag wilt aanbieden. Voeg de laag toe als gewone kaartlaag, niet als basislaag, en sla de wijzigingen op.
+5. Open de kaart in de gewone viewer en zet **3DBAG LoD2.2** aan in de lagenlijst. Atlas schakelt naar 3D. Zoom in op een gebouw en klik erop om de beschikbare kenmerken te zien. Als de laag bij het openen van de kaart al aanstaat, gebruik je de knop **3D**.
 
 ## Relaties tussen kaartlaag en tabellen
 

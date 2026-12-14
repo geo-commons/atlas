@@ -17,14 +17,15 @@ Klik op Nieuwe bron om een bron toe te voegen. Vul de Titel in, deze verschijnt 
 - **URL**
   Dit is de URL zoals ingegeven bij het aanmaken van de bron.
 
-- **Verstuur authenticatie-informatie naar bron**
-  Deze optie kan aangevinkt worden wanneer extra beveiliging nodig is om de laag te kunnen bekijken. Wanneer deze optie aangevinkt is, kan de kaartlaag die deze bron gebruikt zo geconfigureerd worden dat deze maar door een beperkte groep gebruikers te zien is. Zie hiervoor het onderdeel [beveiliging](layer_security.md){target="\_blank"}.  
-  Standaard waarde: _uit_
+- **Type bron**
+  Kies **OWS**, **WMTS**, **REST** of **3D Tiles**. Vul voor **3D Tiles** de URL van de bron in. Het pad naar de tileset vul je in bij **Laagnaam** op de kaartlaag. Zie [3D Tiles configureren](kaartlagen.md#3d-tiles-configureren) voor het voorbeeld met 3DBAG.
 
 ### Toegang
 
 - **Vereis inlog voor deze bron**  
   Wanneer deze optie is aangevinkt kan de kaartlaag die deze bron gebruikt, alleen bekeken worden door ingelogde gebruikers.  
   Gebruik dit ook voor ['per layer security'](layer_security.md){target="\_blank"}.
+- **Verstuur authenticatie-informatie naar bron**
+  Schakel dit alleen in voor vertrouwde bronnen die een inlogtoken nodig hebben. Deze instelling staat standaard uit en wordt niet gebruikt voor verzoeken voor 3D Tiles. Zie [beveiliging](layer_security.md) voor de toegangsinstellingen van Atlas.
 - **Groepen**
   Wanneer er [gebruikersgroepen](groepen.md){target="\_blank"} zijn aangemaakt, kunnen hier deze gebruikersgroepen geselecteerd worden. De kaartlagen die deze bron gebruiken, kunnen dan alleen bekeken worden door de geselecteerde gebruikergroepen. Zie ook het onderdeel [beveiliging](layer_security.md){target="\_blank"}.
