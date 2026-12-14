@@ -1,7 +1,10 @@
 import { expect, it, onTestFinished, vi } from "vitest";
-import { createApp, nextTick } from "vue";
+import { page } from "vitest/browser";
+import { createApp, nextTick, reactive } from "vue";
 import { createPinia } from "pinia";
+import { useGlobalStore } from "@/stores";
 import FeatureInfo from "@/components/FeatureInfo.vue";
+import PointInfoPanel from "@/components/PointInfoPanel.vue";
 
 it.each(["legacy", "table"])("signals related %s data only after an object is found", async (source) => {
   const onRelatedDataFound = vi.fn();
@@ -38,4 +41,37 @@ it.each(["legacy", "table"])("signals related %s data only after an object is fo
   instance.features = [];
   await nextTick();
   expect(onRelatedDataFound).toHaveBeenCalledOnce();
+});
+
+it("expands again after visiting a location without related data", async () => {
+  await page.viewport(1280, 800);
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const props = reactive({ position: { marker: [1, 2] }, showPanel: true, mapId: "auto-expand" });
+  const app = createApp(PointInfoPanel, props);
+  app.use(createPinia());
+  app.directive("tippy", {});
+  useGlobalStore().setSearchQuery({ coordinates: "1, 2" });
+  const panel = app.mount(container) as unknown as { onRelatedDataFound: () => void };
+  onTestFinished(() => {
+    app.unmount();
+    container.remove();
+  });
+
+  const collapse = page.getByRole("button", { name: "Verklein paneel" });
+  panel.onRelatedDataFound();
+  await collapse.click();
+
+  props.position.marker = [1, 2];
+  await nextTick();
+  panel.onRelatedDataFound();
+  await new Promise((resolve) => requestIdleCallback(resolve));
+  await expect.element(page.getByRole("button", { name: "Vergroot paneel" })).toBeVisible();
+
+  props.position.marker = [3, 4];
+  await nextTick();
+  props.position.marker = [1, 2];
+  await nextTick();
+  panel.onRelatedDataFound();
+  await expect.element(collapse).toBeVisible();
 });

@@ -135,7 +135,7 @@ export default {
   data() {
     return {
       resetSidePanel: null,
-      autoExpandedLocation: null,
+      hasAutoExpanded: false,
       selectedFeatureDetails: null,
       selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
@@ -145,6 +145,9 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore),
+    markerLocation() {
+      return this.position?.marker?.join(",");
+    },
     visibleLayers() {
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
     },
@@ -161,6 +164,9 @@ export default {
     },
   },
   watch: {
+    markerLocation() {
+      this.hasAutoExpanded = false;
+    },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
@@ -176,7 +182,7 @@ export default {
     closeInfoPanel() {
       this.searchQuery = "";
       this.resetSidePanel = false;
-      this.autoExpandedLocation = null;
+      this.hasAutoExpanded = false;
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -194,15 +200,15 @@ export default {
       this.$emit("expanded-info-panel", value);
     },
     onRelatedDataFound() {
-      const location = this.position?.marker?.join(",");
-      if (!this.showPanel || !location || location === this.autoExpandedLocation) return;
+      const location = this.markerLocation;
+      if (!this.showPanel || !location || this.hasAutoExpanded) return;
 
-      this.autoExpandedLocation = location;
+      this.hasAutoExpanded = true;
       const panelSize = this.resetSidePanel;
       // Expand once the related tables have rendered, otherwise the panel jumps open instead of sliding out
       const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 300));
       whenIdle(() => {
-        if (this.showPanel && this.position?.marker?.join(",") === location && this.resetSidePanel === panelSize) {
+        if (this.showPanel && this.markerLocation === location && this.resetSidePanel === panelSize) {
           this.toggleSidePanelSize(true);
         }
       });

@@ -14,6 +14,7 @@ export default mergeConfig(
         "primevue/accordionheader",
         "primevue/accordionpanel",
         "primevue/button",
+        "primevue/buttongroup",
         "primevue/column",
         "primevue/datatable",
         "primevue/dialog",
@@ -21,6 +22,7 @@ export default mergeConfig(
         "primevue/message",
         "primevue/paginator",
         "primevue/progressspinner",
+        "vue-tippy",
       ],
     },
     test: {
