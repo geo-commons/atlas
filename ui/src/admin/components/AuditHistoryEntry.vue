@@ -3,11 +3,11 @@ import { getAuditActionIndicator, getAuditValueDisplay, type IAuditDetail } from
 import type { IAuditLogEntry } from "@/admin/types/audit-log";
 import { formatDateValue } from "@/utils/date-formatter";
 import { computed } from "vue";
-import AccordionContent from "primevue/accordioncontent";
-import AccordionHeader from "primevue/accordionheader";
-import AccordionPanel from "primevue/accordionpanel";
-import Card from "primevue/card";
-import Tag from "primevue/tag";
+import AccordionContent from "openvue/accordioncontent";
+import AccordionHeader from "openvue/accordionheader";
+import AccordionPanel from "openvue/accordionpanel";
+import Card from "openvue/card";
+import Tag from "openvue/tag";
 
 const props = defineProps<{ entry: IAuditLogEntry }>();
 

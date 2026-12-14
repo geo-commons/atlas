@@ -29,11 +29,11 @@
 </template>
 
 <script setup lang="ts">
-import "primeicons/primeicons.css";
+import "@openvue/openicons/primeicons.css";
 import { ref, computed } from "vue";
 import Cookies from "js-cookie";
 import { useGlobalStore } from "@/stores";
-import type { MenuItem as PrimeMenuItem } from "primevue/menuitem";
+import type { MenuItem as PrimeMenuItem } from "openvue/menuitem";
 
 type CurrentPage = "portaal" | "mapviewer" | "beheer" | null;
 

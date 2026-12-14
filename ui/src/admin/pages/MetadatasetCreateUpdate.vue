@@ -35,7 +35,7 @@ import {
   type AdminFormConfig,
 } from "@/types";
 import { IMetadataset } from "@/types/metadataset";
-import { useToast } from "primevue/usetoast";
+import { useToast } from "openvue/usetoast";
 import { onMounted, ref, type Ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { formatDateForInput } from "@/utils/date-formatter";

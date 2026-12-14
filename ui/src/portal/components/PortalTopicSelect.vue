@@ -1,6 +1,6 @@
 <template>
   <div class="tw-flex tw-gap-2">
-    <Dropdown
+    <Select
       v-model="selectedTopic"
       :options="topicCategories"
       option-label="label"
