@@ -52,6 +52,7 @@ export const createWmtsImageryProvider = async (
     layer: options.layer,
     style: options.style,
     format: options.format,
+    dimensions: options.dimensions,
     tileMatrixSetID: options.matrixSet,
     tileMatrixLabels,
     maximumLevel: tileMatrixLabels.length - 1,
