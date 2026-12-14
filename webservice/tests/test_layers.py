@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.test.client import RequestFactory
 from constance.test import override_config
 
-from webservice.models import Layer, Category
+from webservice.models import Layer, Category, Source
 from webservice.tests.utils import create_test_user, create_test_group, create_test_layer
 
 
@@ -27,6 +27,32 @@ class TestLayerModel(TestCase):
     def test_layer_name(self):
         self.assertEqual(self.closed_dataset.layer_name,
                          "topp:Purm_Stembureaus_2018")
+
+    def test_3d_tiles_url_with_source_query(self):
+        source = Source(url='https://example.com/tiles?key=a%2Bb&version=2026', source_type=Source.SOURCE_3D_TILES)
+        layer = Layer(layer_source=source, source_type=Layer.SOURCE_3D_TILES)
+        cases = [
+            ('lod22/tileset.json', 'https://example.com/tiles/lod22/tileset.json?key=a%2Bb&version=2026'),
+            ('lod22/tileset.json?version=2025', 'https://example.com/tiles/lod22/tileset.json?version=2025'),
+            ('/other/tileset.json', 'https://example.com/other/tileset.json'),
+            ('https://other.example.com/tileset.json', 'https://other.example.com/tileset.json'),
+            ('//other.example.com/tileset.json', 'https://other.example.com/tileset.json'),
+            ('', ''),
+        ]
+        for layer_name, expected_url in cases:
+            with self.subTest(layer_name=layer_name):
+                layer.layer_name = layer_name
+                self.assertEqual(layer.url, expected_url)
+
+    def test_3d_tiles_url_without_source_query(self):
+        source = Source(url='https://example.com/tiles/', source_type=Source.SOURCE_3D_TILES)
+        layer = Layer(layer_source=source, source_type=Layer.SOURCE_3D_TILES, layer_name='lod22/tileset.json')
+        self.assertEqual(layer.url, 'https://example.com/tiles/lod22/tileset.json')
+
+    def test_wms_url_keeps_source_url(self):
+        source = Source(url='https://example.com/geoserver/wms?version=1.3.0')
+        layer = Layer(layer_source=source, source_type=Layer.SOURCE_WMS, layer_name='atlas:buildings')
+        self.assertEqual(layer.url, source.url)
 
     def test_is_closed_dataset(self):
         self.assertTrue(self.closed_dataset.is_closed_dataset)
