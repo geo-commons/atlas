@@ -43,11 +43,11 @@ it.each(["legacy", "table"])("signals related %s data only after an object is fo
   expect(onRelatedDataFound).toHaveBeenCalledOnce();
 });
 
-it("expands again after visiting a location without related data", async () => {
-  await page.viewport(1280, 800);
+it("auto-expands only on wide screens and respects manual collapse until the marker moves", async () => {
   const container = document.createElement("div");
   document.body.appendChild(container);
-  const props = reactive({ position: { marker: [1, 2] }, showPanel: true, mapId: "auto-expand" });
+  const onExpandedInfoPanel = vi.fn();
+  const props = reactive({ position: { marker: [1, 2] }, showPanel: true, mapId: "auto-expand", onExpandedInfoPanel });
   const app = createApp(PointInfoPanel, props);
   app.use(createPinia());
   app.directive("tippy", {});
@@ -58,20 +58,33 @@ it("expands again after visiting a location without related data", async () => {
     container.remove();
   });
 
+  await page.viewport(1024, 800);
+  panel.onRelatedDataFound();
+  await nextTick();
+  expect(onExpandedInfoPanel).not.toHaveBeenCalled();
+
+  await page.viewport(1280, 800);
   const collapse = page.getByRole("button", { name: "Verklein paneel" });
   panel.onRelatedDataFound();
-  await collapse.click();
+  await expect.element(collapse).toBeVisible();
 
-  props.position.marker = [1, 2];
+  // Collapse at a new location before its feature data arrives.
+  props.position.marker = [3, 4];
   await nextTick();
-  panel.onRelatedDataFound();
-  await new Promise((resolve) => requestIdleCallback(resolve));
-  await expect.element(page.getByRole("button", { name: "Vergroot paneel" })).toBeVisible();
+  await collapse.click();
 
   props.position.marker = [3, 4];
   await nextTick();
+  panel.onRelatedDataFound();
+  await nextTick();
+  await expect.element(page.getByRole("button", { name: "Vergroot paneel" })).toBeVisible();
+
   props.position.marker = [1, 2];
+  await nextTick();
+  props.position.marker = [3, 4];
   await nextTick();
   panel.onRelatedDataFound();
   await expect.element(collapse).toBeVisible();
+  await page.getByRole("button", { name: "Sluit paneel" }).click();
+  expect(onExpandedInfoPanel).toHaveBeenLastCalledWith(false);
 });

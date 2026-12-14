@@ -1,10 +1,10 @@
 <template>
   <SidePanel
     initial-size-medium
-    :initial-size-large="resetSidePanel"
+    :initial-size-large="panelExpanded"
     :show-panel="showPanel"
     class="point-info-panel"
-    @expand-side-panel="toggleSidePanelSize"
+    @expand-side-panel="setPanelExpanded"
   >
     <template #search>
       <div class="info-panel-header">
@@ -134,8 +134,8 @@ export default {
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
-      resetSidePanel: null,
-      hasAutoExpanded: false,
+      panelExpanded: false,
+      manuallyCollapsed: false,
       selectedFeatureDetails: null,
       selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
@@ -165,7 +165,7 @@ export default {
   },
   watch: {
     markerLocation() {
-      this.hasAutoExpanded = false;
+      this.manuallyCollapsed = false;
     },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
@@ -181,8 +181,7 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.resetSidePanel = false;
-      this.hasAutoExpanded = false;
+      this.setPanelExpanded(false);
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -195,23 +194,14 @@ export default {
     setPosition(value) {
       this.$emit("set-position", value);
     },
-    toggleSidePanelSize(value) {
-      this.resetSidePanel = value;
-      this.$emit("expanded-info-panel", value);
+    setPanelExpanded(expanded) {
+      this.panelExpanded = expanded;
+      this.manuallyCollapsed = !expanded;
+      this.$emit("expanded-info-panel", expanded);
     },
     onRelatedDataFound() {
-      const location = this.markerLocation;
-      if (!this.showPanel || !location || this.hasAutoExpanded) return;
-
-      this.hasAutoExpanded = true;
-      const panelSize = this.resetSidePanel;
-      // Expand once the related tables have rendered, otherwise the panel jumps open instead of sliding out
-      const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 300));
-      whenIdle(() => {
-        if (this.showPanel && this.markerLocation === location && this.resetSidePanel === panelSize) {
-          this.toggleSidePanelSize(true);
-        }
-      });
+      if (!this.showPanel || !this.markerLocation || this.panelExpanded || this.manuallyCollapsed) return;
+      if (window.matchMedia("(min-width: 1025px)").matches) this.setPanelExpanded(true);
     },
     onSelectRelatedTableObject(attributes) {
       if (attributes) {

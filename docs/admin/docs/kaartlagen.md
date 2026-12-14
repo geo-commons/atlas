@@ -191,7 +191,7 @@ Let op: het bewerken van objecten is alleen mogelijk als op de kaart waarop de l
 
 Een kracht van tabellen is dat je ze kan verbinden aan kaartlagen, waardoor je in de detailweergave van een object op een kaartlaag de lijstweergaves van andere tabellen kan tonen. Dit noemen wij ook wel een relatie tussen kaartlaag en tabellen.
 
-Heeft een aangeklikt object gerelateerde gegevens (een relatie of oude gekoppelde data), dan wordt het informatiepaneel automatisch vergroot zodat de tabellen meer ruimte krijgen. Verkleint de gebruiker het paneel, dan blijft het verkleind totdat een andere locatie wordt aangeklikt.
+Op brede schermen wordt het informatiepaneel automatisch breder als een aangeklikt object gerelateerde gegevens heeft. Verkleint de gebruiker het paneel, dan blijft het verkleind totdat een andere locatie wordt aangeklikt. Op smalle schermen kan de gebruiker het paneel zelf vergroten.
 
 ### Het configureren van een relatie
 

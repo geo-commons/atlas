@@ -237,13 +237,10 @@ export default {
     },
   },
   watch: {
-    features: {
-      handler(features) {
-        if (features.some((feature) => this.hasRelatedData(feature))) {
-          this.$emit("related-data-found");
-        }
-      },
-      deep: true,
+    features(features) {
+      if (features.some((feature) => this.hasRelatedData(feature))) {
+        this.$emit("related-data-found");
+      }
     },
     selectedFeatures: {
       handler(features) {
