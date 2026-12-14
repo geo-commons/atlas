@@ -1,13 +1,14 @@
 <template>
   <RelatedDataOverlay v-slot="{ close }" :title="relatedTableTitle">
-    <RelatedTableScroll v-if="!loading && relatedTableData.length > 0" :title="relatedTableTitle">
+    <RelatedTableScroll v-if="relatedTableData.length > 0" :title="relatedTableTitle" :aria-busy="loading">
       <DataTable
         :value="relatedTableData"
+        :loading="loading"
         size="small"
         class="tw-w-full !tw-text-black"
         removable-sort
         :pt="{
-          tableContainer: { style: { overflow: 'visible' } },
+          tableContainer: { inert: loading, style: { overflow: 'visible' } },
           bodyRow: 'hover:!tw-bg-[var(--color-grey-40)]',
           column: {
             columnTitle: '!tw-font-normal !tw-text-[var(--color-text-grey)]',
@@ -141,6 +142,7 @@ const pageState = ref({
 });
 const totalItems = ref<number>(0);
 const errorMessage = ref<string | null>(null);
+let latestRequestId = 0;
 
 const resultRange = computed(() => {
   const first = totalItems.value ? pageState.value.first + 1 : 0;
@@ -179,7 +181,7 @@ const templateFields = computed<Record<string, string>>(() => {
   return {};
 });
 
-const getRestData = async (table: IRelatedTable) => {
+const getRestData = async (table: IRelatedTable, requestId: number) => {
   const fullUrl = `${table.source.url}${table.list_endpoint}`;
   const renderedUrl = renderTemplate(fullUrl, fieldMappingValues.value);
   const url = new URL(renderedUrl);
@@ -195,6 +197,7 @@ const getRestData = async (table: IRelatedTable) => {
       method: table.method,
       body: table.method === "POST" ? renderJsonTemplate(table.request_body, fieldMappingValues.value) : null,
     });
+    if (requestId !== latestRequestId) return;
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
@@ -226,6 +229,8 @@ const getRestData = async (table: IRelatedTable) => {
     }
 
     const data = await response.json();
+    if (requestId !== latestRequestId) return;
+
     const result = table.list_property ? fetchDot(table.list_property, data) : data;
 
     // Ensure the result is always an array for easier handling in the template
@@ -245,6 +250,8 @@ const getRestData = async (table: IRelatedTable) => {
 
     emit("update-count", table.total_items_page_property ? totalItems.value : relatedTableData.value.length);
   } catch (error) {
+    if (requestId !== latestRequestId) return;
+
     errorMessage.value = (error as Error).message;
     relatedTableData.value = [];
     totalItems.value = 0;
@@ -254,7 +261,7 @@ const getRestData = async (table: IRelatedTable) => {
   loading.value = false;
 };
 
-const getOwsData = async (table: IRelatedTable) => {
+const getOwsData = async (table: IRelatedTable, requestId: number) => {
   const params = new URLSearchParams([
     ["service", "WFS"],
     ["version", "1.0.0"],
@@ -293,12 +300,16 @@ const getOwsData = async (table: IRelatedTable) => {
       }
 
       const data = await result.json();
+      if (requestId !== latestRequestId) return;
+
       const properties = data.features.map((feature: any) => feature.properties);
       totalItems.value = data.numberMatched;
 
       relatedTableData.value = properties;
       emit("update-count", totalItems.value ?? relatedTableData.value.length);
     } catch (e) {
+      if (requestId !== latestRequestId) return;
+
       errorMessage.value = (e as Error).message;
       relatedTableData.value = [];
       totalItems.value = 0;
@@ -314,12 +325,13 @@ const getOwsData = async (table: IRelatedTable) => {
 };
 
 const getRelatedTableData = (table: IRelatedTable) => {
+  const requestId = ++latestRequestId;
   if (table.source_type === SourceType.REST) {
-    getRestData(table);
+    getRestData(table, requestId);
   }
 
   if (table.source_type === SourceType.WMTS || table.source_type === SourceType.OWS) {
-    getOwsData(table);
+    getOwsData(table, requestId);
   }
 };
 
