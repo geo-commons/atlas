@@ -8,15 +8,16 @@ export const supportsImageryFeatureInfo = (type: ELayerTypes): boolean => {
 };
 
 /**
- * Builds a WMTS GetFeatureInfo request for a coordinate inside a tile.
+ * Builds a WMTS GetFeatureInfo URL for a point inside a tile.
+ *
  * @param layer - The WMTS layer and its service URL.
  * @param tileGrid - The tile grid from the service capabilities.
  * @param matrixSet - The matrix set used to draw the layer.
  * @param style - The style used to draw the layer.
  * @param coordinate - The clicked point in the grid's projection.
  * @param resolution - The map resolution at the clicked point.
- * @param infoFormat - The response format agreed with the service.
- * @returns The feature info URL, or null if the point is outside the tile grid.
+ * @param infoFormat - The response format to ask for.
+ * @returns The URL, or `null` if the tile is outside the range given by the service.
  */
 export const getWmtsFeatureInfoUrl = (
   layer: Pick<ILayer, "url" | "name">,

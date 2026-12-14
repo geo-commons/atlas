@@ -59,7 +59,7 @@ export default {
       }
 
       if (this.show3d && value.source !== "map" && (centerChanged || value.zoom !== oldValue.zoom)) {
-        // Explicit navigation must reach Cesium even just after it writes back to the OL view.
+        // Send the new view to Cesium even if it just updated the OpenLayers view.
         this.$emit("view-navigated");
       }
     },
@@ -118,11 +118,22 @@ export default {
     });
   },
   methods: {
+    /**
+     * Asks Cesium to use the final view when an OpenLayers animation ends.
+     *
+     * @param completed - Whether the animation finished without being stopped.
+     */
     sync3DAfterAnimation(completed) {
       if (completed && this.show3d && !this.view.getAnimating()) {
         this.$emit("view-navigated");
       }
     },
+    /**
+     * Fits the OpenLayers view and shares the final view with Cesium in 3D.
+     *
+     * @param geometryOrExtent - The shape or map bounds to fit.
+     * @param options - OpenLayers fit options, including the animation and its callback.
+     */
     fit(geometryOrExtent, options) {
       if (this.show3d && options?.duration !== undefined) {
         if (this.view.getAnimating()) {

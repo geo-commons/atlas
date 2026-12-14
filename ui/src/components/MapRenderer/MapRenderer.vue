@@ -50,7 +50,7 @@
               :stroke-width="strokeWidth"
               :font-size="fontSize"
               :show-compare-slider="compareLayers"
-              :show3d="show3DPreview"
+              :show3d="is3DViewActive"
               :tileset-layers="visibleTilesetLayers"
               @position-changed="setPosition"
               @tool-used="toolUsed"
@@ -85,7 +85,7 @@
           :color="color"
           :stroke-width="strokeWidth"
           :font-size="fontSize"
-          :show3d="show3DPreview"
+          :show3d="is3DViewActive"
           :tileset-layers="visibleTilesetLayers"
           @position-changed="setPosition"
           @tool-used="toolUsed"
@@ -111,7 +111,7 @@
       />
       <ListPanel
         v-if="showList && layers.length > 0"
-        v-show="!show3DPreview"
+        v-show="!is3DViewActive"
         ref="listPanel"
         :map-id="mapId"
         :layer="getSelectedLayer(settings.listLayerId)"
@@ -124,7 +124,7 @@
       />
       <FilterPanel
         v-if="showFilters"
-        v-show="!show3DPreview"
+        v-show="!is3DViewActive"
         ref="filterPanel"
         :layer="getSelectedLayer(settings.filterLayerId)"
         :facets="settings.facets"
@@ -168,7 +168,7 @@
         @toggle-data-panel="toggleDataPanel"
         @toggle-full-side-panel="toggleDataPanelFullScreen"
       />
-      <template v-if="!show3DPreview">
+      <template v-if="!is3DViewActive">
         <AddFeaturePanel
           :user="user"
           :refresh-layer="refreshLayer"
@@ -180,14 +180,14 @@
 
       <CompareLayersPanel
         :map-id="mapId"
-        :show-compare-layer-panel="!show3DPreview && showCompareLayerPanel"
+        :show-compare-layer-panel="!is3DViewActive && showCompareLayerPanel"
         :layers="wmsWfsAndWMTSLayers"
         @close-panel="closeCompareLayerPanel"
         @stop-compare="stopCompareLayers"
       />
       <TimeSliderPanel
         :map-id="mapId"
-        :show-time-slider-panel="!show3DPreview && mapStore.showTimeSliderPanel"
+        :show-time-slider-panel="!is3DViewActive && mapStore.showTimeSliderPanel"
         :layers="layers"
         @close-panel="closeTimeSliderPanel"
         @disable-time-slider="disableTimeSlider"
@@ -197,13 +197,15 @@
         <div class="top-left-panels" :class="{ 'extra-padding': showDataPanel || showInfoPanel }">
           <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
             <div
-              v-if="features.datapanel && !features.searchbar && (!show3DPreview || dataLayers.length || showDataPanel)"
+              v-if="
+                features.datapanel && !features.searchbar && (!is3DViewActive || dataLayers.length || showDataPanel)
+              "
               class="datapanel-btn-wrapper"
             >
               <DataPanelButton :show-data-panel="showDataPanel" :map-id="mapId" @show-data-panel="toggleDataPanel" />
             </div>
             <PrimaryButton
-              v-if="!show3DPreview && features.list && !showList"
+              v-if="!is3DViewActive && features.list && !showList"
               size="large"
               label="Lijst"
               drop-shadow
@@ -212,7 +214,7 @@
               <ListIcon />
             </PrimaryButton>
             <PrimaryButton
-              v-if="!show3DPreview && features.filters && !showFilters"
+              v-if="!is3DViewActive && features.filters && !showFilters"
               size="large"
               label="Verfijn"
               drop-shadow
@@ -223,7 +225,7 @@
             </PrimaryButton>
             <PrimaryButton
               v-if="
-                !show3DPreview &&
+                !is3DViewActive &&
                 features.resetButton &&
                 !isEmbed &&
                 !hideResetButton &&
@@ -256,7 +258,7 @@
 
         <div class="top-right-panels">
           <ToolsPanel
-            v-if="!show3DPreview && !isEmbed && !showPanoramaPanel"
+            v-if="!is3DViewActive && !isEmbed && !showPanoramaPanel"
             :features="features"
             :config="config"
             :draw-features="drawFeatures"
@@ -277,7 +279,7 @@
             @set-stroke-width="setStrokeWidth"
             @set-font-size="setFontSize"
           />
-          <div v-if="show3DPreview" class="tools-panel__buttons">
+          <div v-if="is3DViewActive" class="tools-panel__buttons">
             <div class="tools-panel__button-container">
               <PrimeButton
                 v-tippy="{ placement: 'bottom' }"
@@ -298,9 +300,9 @@
             />
           </div>
           <MorePanel
-            v-if="features.morepanel && !isEmbed && (show3DPreview || !showPanoramaPanel)"
+            v-if="features.morepanel && !isEmbed && (is3DViewActive || !showPanoramaPanel)"
             :user="user"
-            :is-3d="show3DPreview"
+            :is-3d="is3DViewActive"
             :show-disclaimer="config.show_disclaimer"
             @toggle-modal="toggleModal"
             @toggle-about="toggleAbout"
@@ -308,12 +310,12 @@
         </div>
         <div
           class="bottom-left-panels"
-          :class="{ 'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider) }"
+          :class="{ 'bottom-panels-padding': !is3DViewActive && (compareLayers || mapStore.timeSlider) }"
         >
           <LayersPanel
             v-if="features.layerlist || features.legend"
             :layers="regularLayers"
-            :is-3d="show3DPreview"
+            :is-3d="is3DViewActive"
             :layer-tree="layerTree"
             :position="position"
             :user="user"
@@ -321,9 +323,9 @@
             :show-search-bar="features.layerlistsearch"
             :show-simple-layer-list="features.layerlistsimple"
             :show-toggle-all-layers-in-category="features.show_toggle_all_layers_in_category === true"
-            :show-compare-slider="!show3DPreview && compareLayers"
+            :show-compare-slider="!is3DViewActive && compareLayers"
             :show-toggle-all-layers-in-legend="features.show_toggle_all_layers_in_legend !== false"
-            :show-sort-layers-in-legend="!show3DPreview && features.show_sort_layers_in_legend !== false"
+            :show-sort-layers-in-legend="!is3DViewActive && features.show_sort_layers_in_legend !== false"
             :show-transparency-in-legend="features.show_transparency_in_legend !== false"
             :show-not-selectable-in-legend="features.show_not_selectable_in_legend !== false"
             :show-information-in-legend="features.show_information_in_legend !== false"
@@ -333,14 +335,14 @@
             @set-position="setPosition"
           />
         </div>
-        <div v-show="!show3DPreview" class="bottom-center-panels">
+        <div v-show="!is3DViewActive" class="bottom-center-panels">
           <CompareLayersSlider :map-id="mapId" :show-compare-layer-panel="compareLayers" />
           <TimeSliderSlider :map-id="mapId" :show-time-slider="mapStore.timeSlider" />
         </div>
       </div>
 
       <transition name="fade">
-        <div v-if="!show3DPreview && (modal === 'embed' || modal === 'print' || modal === 'drawing')">
+        <div v-if="!is3DViewActive && (modal === 'embed' || modal === 'print' || modal === 'drawing')">
           <EmbedModal
             v-if="modal === 'embed'"
             :map-id="mapId"
@@ -370,8 +372,8 @@
       v-show="!showDataPanel || !showDataPanelFullScreen"
       class="bottom-right-panels"
       :class="{
-        'bottom-panels-padding': !show3DPreview && (compareLayers || mapStore.timeSlider),
-        'above-detail-panel': show3DPreview && (showDataPanel || showInfoPanel),
+        'bottom-panels-padding': !is3DViewActive && (compareLayers || mapStore.timeSlider),
+        'above-detail-panel': is3DViewActive && (showDataPanel || showInfoPanel),
       }"
     >
       <div v-if="features.baselayer" class="bottom-right-buttons">
@@ -394,7 +396,7 @@
           <BaseLayersPanel v-if="showBaseLayersPanel" :map-id="mapId" />
         </transition>
       </div>
-      <template v-if="!show3DPreview">
+      <template v-if="!is3DViewActive">
         <div v-if="mapStore.visibleLayersForTimeSliderPanel.length > 0" class="bottom-right-buttons">
           <div class="ui-button-wrapper">
             <button
@@ -455,16 +457,16 @@
         </div>
       </template>
       <GeoLocationButton v-if="features.gps" @set-position="navigateToPosition" />
-      <div v-if="canShow3DPreview || show3DPreview" class="ui-button-wrapper">
+      <div v-if="canUse3DView" class="ui-button-wrapper">
         <button
           ref="viewSwitchButton"
           type="button"
           class="iconbutton view-switch"
           :disabled="switchingMapView"
-          :aria-label="show3DPreview ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
+          :aria-label="is3DViewActive ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
           @click="toggleMapView()"
         >
-          {{ show3DPreview ? "2D" : "3D" }}
+          {{ is3DViewActive ? "2D" : "3D" }}
         </button>
       </div>
       <ZoomPanel v-if="features.zoom" @zoom="zoomMap" />
@@ -644,7 +646,7 @@ export default {
   data() {
     return {
       position: this.initialPosition,
-      show3DPreview: false,
+      is3DViewActive: false,
       switchingMapView: false,
       selectedTilesetFeature: null,
       measurement3D: null,
@@ -690,17 +692,14 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore, useEditLayerStore, useMapStore),
-    canShow3DPreview() {
-      return (
-        import.meta.env.VITE_ENABLE_3D_PREVIEW === "true" &&
-        !this.isEmbed &&
-        !this.adminMap &&
-        this.visibleTilesetLayers.length > 0
-      );
+    /** The standard viewer can use 3D while at least one 3D Tiles layer is visible. */
+    canUse3DView() {
+      return !this.isEmbed && !this.adminMap && this.visibleTilesetLayers.length > 0;
     },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
     },
+    /** Returns the visible 3D Tiles layers this user can open. */
     visibleTilesetLayers() {
       return this.layers.filter(
         (layer) =>
@@ -720,7 +719,7 @@ export default {
     },
     showInfoPanel() {
       return Boolean(
-        this.position.marker || this.selectedTilesetFeature || (this.show3DPreview && this.selectedFeatures.length),
+        this.position.marker || this.selectedTilesetFeature || (this.is3DViewActive && this.selectedFeatures.length),
       );
     },
     panoramaViewers() {
@@ -877,7 +876,7 @@ export default {
     }
   },
   mounted() {
-    // Start watching after the initial layers are set, so preconfigured layers don't switch the view.
+    // Watch after setup so the layers saved with the map do not open 3D on page load.
     this.$watch("visibleTilesetLayers", (layers, previousLayers) => {
       const selectedLayer = this.selectedTilesetFeature?.layer;
       if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
@@ -885,11 +884,11 @@ export default {
       }
 
       const shouldEnter3D =
-        !this.show3DPreview &&
-        this.canShow3DPreview &&
+        !this.is3DViewActive &&
+        this.canUse3DView &&
         layers.some((layer) => !previousLayers.some((previousLayer) => previousLayer.id === layer.id));
-      const shouldLeave3D = this.show3DPreview && layers.length === 0;
-      if (shouldEnter3D || shouldLeave3D) {
+      const shouldReturnTo2D = this.is3DViewActive && layers.length === 0;
+      if (shouldEnter3D || shouldReturnTo2D) {
         void this.toggleMapView({ focusButton: false });
       }
     });
@@ -907,7 +906,7 @@ export default {
   methods: {
     navigateToPosition(position) {
       this.clearTilesetFeature();
-      if (this.show3DPreview) {
+      if (this.is3DViewActive) {
         this.setSelectedFeatures([]);
       }
       this.setPosition({ ...position, source: "navigation" });
@@ -917,8 +916,8 @@ export default {
       const zoom = (view?.getZoom() ?? this.position.zoom) + levels;
       this.setPosition({ ...this.position, zoom, source: "zoom" }, true);
     },
-    /** Handles a click in the 3D view and looks up the ground layers at the clicked point. */
-    handle3DPick({ feature, wfsFeature, location }) {
+    handle3DPick(pick) {
+      const { feature, wfsFeature, location } = pick;
       if (wfsFeature && this.showDataPanel) {
         this.toggleDataPanel();
       }
@@ -954,27 +953,28 @@ export default {
     set3DMeasurementEnabled(enabled) {
       this.$refs.map?.set3DMeasurementEnabled(enabled);
     },
-    async toggleMapView({ focusButton = true } = {}) {
-      if (this.switchingMapView || (!this.show3DPreview && !this.canShow3DPreview)) {
+    async toggleMapView(options = {}) {
+      const { focusButton = true } = options;
+      if (this.switchingMapView || (!this.is3DViewActive && !this.canUse3DView)) {
         return;
       }
-      const enabled = !this.show3DPreview;
+      const enable3D = !this.is3DViewActive;
       this.switchingMapView = true;
       try {
-        if (enabled && this.showPanoramaPanel) {
+        if (enable3D && this.showPanoramaPanel) {
           this.togglePanoramaPanel();
           await this.$nextTick();
         }
         const map = this.$refs.map;
-        this.show3DPreview = Boolean(await map?.set3DEnabled(enabled));
-        if (this.show3DPreview && !this.canShow3DPreview) {
+        this.is3DViewActive = Boolean(await map?.set3DEnabled(enable3D));
+        if (this.is3DViewActive && !this.canUse3DView) {
           await map.set3DEnabled(false);
-          this.show3DPreview = false;
+          this.is3DViewActive = false;
         }
-        if (this.show3DPreview || !enabled) {
+        if (this.is3DViewActive || !enable3D) {
           this.setSelectedFeatures([]);
         }
-        if (!this.show3DPreview) {
+        if (!this.is3DViewActive) {
           this.clearTilesetFeature();
         }
       } finally {
@@ -988,7 +988,7 @@ export default {
       }
     },
     finalizeMultipartFeatureOnEnter(event) {
-      if (this.show3DPreview || event.key !== "Enter") {
+      if (this.is3DViewActive || event.key !== "Enter") {
         return;
       }
 
@@ -1387,7 +1387,7 @@ export default {
     },
     async showFeatureOnMap(feature, layer) {
       this.clearTilesetFeature();
-      if (this.show3DPreview && this.showDataPanel) {
+      if (this.is3DViewActive && this.showDataPanel) {
         this.toggleDataPanel();
       }
       const readOptions = {

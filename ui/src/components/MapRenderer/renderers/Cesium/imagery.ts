@@ -1,14 +1,21 @@
+import type { WebMapTileServiceImageryProvider } from "cesium";
 import { get as getProjection, transformExtent } from "ol/proj";
 import { toSize } from "ol/size";
 import type { Options } from "ol/source/WMTS";
 
 /**
- * Builds a Cesium imagery provider for a WMTS layer.
+ * Builds a Cesium provider to draw a WMTS layer.
  *
- * Atlas draws WMTS in the Dutch RD grid, which Cesium does not support. This
- * uses the Web Mercator matrix set from the same capabilities document.
+ * @remarks
+ * Atlas draws the 2D layer in the Dutch RD (Rijksdriehoek) grid. Cesium needs the Web Mercator
+ * grid from the same service.
+ *
+ * @param options - The layer and grid options read from the WMTS service.
+ * @returns The provider, or `undefined` if the grid does not match Cesium's grid.
  */
-export const createWmtsImageryProvider = async (options: Options) => {
+export const createWmtsImageryProvider = async (
+  options: Options,
+): Promise<WebMapTileServiceImageryProvider | undefined> => {
   const url = options.urls?.[0] ?? options.url;
   const projection = getProjection(options.projection);
   const world = projection?.getExtent();
@@ -19,8 +26,8 @@ export const createWmtsImageryProvider = async (options: Options) => {
   const grid = options.tileGrid;
   const worldWidth = world[2] - world[0];
   const [tileWidth, tileHeight] = toSize(grid.getTileSize(0));
-  // Cesium's Web Mercator scheme uses a global, top-left grid that doubles at each level.
-  const matchesGrid = grid.getResolutions().every((resolution, level) => {
+  // The grid starts at the top left of the world. The number of tiles doubles in each direction per level.
+  const matchesWebMercatorGrid = grid.getResolutions().every((resolution, level) => {
     const [x, y] = grid.getOrigin(level);
     const [width, height] = toSize(grid.getTileSize(level));
     return (
@@ -32,7 +39,7 @@ export const createWmtsImageryProvider = async (options: Options) => {
       Math.abs(resolution * height * 2 ** level - worldWidth) < 1
     );
   });
-  if (!matchesGrid) {
+  if (!matchesWebMercatorGrid) {
     return;
   }
 

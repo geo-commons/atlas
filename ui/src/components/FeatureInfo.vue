@@ -282,6 +282,7 @@ export default {
           return geoJsonFeature;
         });
     },
+    /** Updates the details for the current selection and stops the previous request. */
     fetchFeatures() {
       this.featureInfoRequest?.abort();
       if (this.tilesetProperties || !this.position?.marker) {
@@ -306,7 +307,11 @@ export default {
         return this.fetchFeaturesFromWMTS(this.featureInfoRequest.signal);
       }
     },
-    /** Gets WMS details using the projection and scale of the selected point. */
+    /**
+     * Gets WMS details for the current map marker, including active time and layer filters.
+     *
+     * @param signal - Stops the request if the selection changes.
+     */
     async fetchFeaturesFromWMS(signal) {
       const timeParameter = getWmsTimeParameter(this.mapStore, this.layer.id, this.layer.is_time_enabled === true);
       const filter = getLayerFilter(this.mapStore.layerFilters, this.layer.id);
@@ -322,7 +327,7 @@ export default {
         },
       });
 
-      const { coordinate, projection, resolution } = this.getImageryQuery();
+      const { coordinate, projection, resolution } = this.getWmsQuery();
       const url = wmsSource.getFeatureInfoUrl(coordinate, resolution, projection, {
         info_format: this.layer.use_html_info_format ? "text/html" : "application/json",
         feature_count: 100,
@@ -333,14 +338,18 @@ export default {
       }
     },
     /** Returns the WMS request location for the selected point. */
-    getImageryQuery() {
+    getWmsQuery() {
       const view = new View({
         center: this.position.center,
         zoom: this.position.zoom,
       });
       return { coordinate: this.position.marker, projection: "EPSG:28992", resolution: view.getResolution() };
     },
-    /** Gets WMTS details from the tile grid used in the current view. */
+    /**
+     * Reads the WMTS service settings and requests details for the tile at the map marker.
+     *
+     * @param signal - Stops both requests if the selection changes.
+     */
     async fetchFeaturesFromWMTS(signal) {
       try {
         const capabilitiesUrl = new URL(this.layer.url);
@@ -385,7 +394,12 @@ export default {
         }
       }
     },
-    /** Loads imagery details and ignores a response after the selection has changed. */
+    /**
+     * Shows the HTML or feature list returned by the map service.
+     *
+     * @param url - The GetFeatureInfo URL.
+     * @param signal - Keeps an old response from changing the current selection.
+     */
     async loadImageryFeatureInfo(url, signal) {
       try {
         const response = await fetch(url, { ...this.getFetchParameters(), signal });

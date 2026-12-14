@@ -29,7 +29,7 @@
     <ol-drag-zoom />
     <component
       :is="getComponent(layer.source_type)"
-      v-for="(layer, index) in layers.filter((layer) => layer.source_type !== '3D_TILES')"
+      v-for="(layer, index) in openLayersLayers"
       :id="layer.id"
       :key="`${layer.id}-${index}`"
       :name="layer.name"
@@ -162,6 +162,7 @@ import { useEditLayerStore } from "@/stores/edit_layer_store";
 import { useMapStore } from "@/stores/map_store";
 import { clearMeasurementTooltips } from "@/utils/measure-tooltip";
 import OlModifyInteraction from "./components/OlModifyInteraction.vue";
+import { ELayerTypes } from "@/types/layer";
 import { EditLayerMode } from "@/types/map";
 import { CesiumMap } from "../Cesium/ol-cesium";
 import { SELECTION_STYLE } from "./selection-style";
@@ -231,6 +232,10 @@ export default {
   },
   computed: {
     ...mapStores(useEditLayerStore),
+    /** Returns the layers drawn by OpenLayers. Cesium loads 3D Tiles directly. */
+    openLayersLayers() {
+      return this.layers.filter((layer) => layer.source_type !== ELayerTypes.TILES_3D);
+    },
     isEditingFeature() {
       return (
         this.editLayerStore.editLayerMode === EditLayerMode.EDIT &&
@@ -493,7 +498,12 @@ export default {
     getView() {
       return this.$refs.map?.map?.getView();
     },
-    /** Switches the map between the flat OpenLayers view and the Cesium globe. */
+    /**
+     * Switches the map between 2D and 3D.
+     *
+     * @param enabled - Whether to show the 3D view.
+     * @returns A promise with the new 3D state, or `undefined` if the map is not ready.
+     */
     set3DEnabled(enabled) {
       return this.cesium?.setEnabled(enabled);
     },
@@ -510,6 +520,7 @@ export default {
     clear3DSelection() {
       this.cesium?.clearSelection();
     },
+    /** Copies the OpenLayers view to the 3D camera after map navigation. */
     sync3DCamera() {
       this.cesium?.syncCameraFromView();
     },

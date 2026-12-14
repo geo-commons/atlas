@@ -82,7 +82,12 @@ export function formatDateForInput(dateValue) {
   return `${year}-${month}-${day}`;
 }
 
-/** @param {Date} date */
+/**
+ * Formats a date as a local time in the Netherlands, without a time zone offset.
+ *
+ * @param {Date} date - The date to format.
+ * @returns {string} The local time in YYYY-MM-DDTHH:mm format.
+ */
 const formatAmsterdamDateTime = (date) => {
   const { year, month, day, hour, minute } = Object.fromEntries(
     amsterdamFormatter.formatToParts(date).map(({ type, value }) => [type, value]),
@@ -91,9 +96,13 @@ const formatAmsterdamDateTime = (date) => {
 };
 
 /**
- * Converts Dutch local time to an instant, or returns null for an invalid or skipped time.
- * @param {string} value - Local date and time in YYYY-MM-DDTHH:mm format.
- * @returns {Date | null}
+ * Finds the date that matches a local time in the Netherlands.
+ *
+ * @remarks
+ * When the clocks go back and a time occurs twice, use the first one.
+ *
+ * @param {string} value - The local date and time in YYYY-MM-DDTHH:mm format.
+ * @returns {Date | null} The date, or `null` if the time is invalid or skipped when the clocks go forward.
  */
 export const parseAmsterdamDateTime = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
@@ -104,7 +113,7 @@ export const parseAmsterdamDateTime = (value) => {
     return null;
   }
 
-  // Try both sides of a clock change, preferring the first occurrence of a repeated hour.
+  // Check the offset before and after the date in case the clocks change.
   for (const hours of [-24, 24]) {
     const reference = addHours(utc, hours);
     const amsterdamAsUtc = parseISO(`${formatAmsterdamDateTime(reference)}Z`);
@@ -117,14 +126,17 @@ export const parseAmsterdamDateTime = (value) => {
 };
 
 /**
- * Puts Amsterdam's date and clock time in the local fields read by a date picker.
- * @param {Date} [date] - Instant to display. Defaults to now.
+ * Copies the date and time in the Netherlands to the local fields used by the date picker.
+ *
+ * @param {Date} [date] - The date to show. Defaults to the current time.
  */
 export const toAmsterdamPickerDate = (date = new Date()) => parseISO(formatAmsterdamDateTime(date));
 
 /**
- * Reads a date picker's local fields as Amsterdam time and returns the corresponding instant.
- * @param {Date} date
+ * Reads the picker fields as a local time in the Netherlands.
+ *
+ * @param {Date} date - The date from the picker.
+ * @returns {Date | null} The matching date, or `null` if that local time does not exist.
  * @returns {Date | null}
  */
 export const fromAmsterdamPickerDate = (date) => parseAmsterdamDateTime(format(date, localDateTimeFormat));

@@ -76,6 +76,12 @@ let source;
 let tileLayer;
 let moveEndListener;
 
+/**
+ * Loads WFS features in the area shown in 3D.
+ *
+ * @remarks
+ * OL-Cesium hides the OpenLayers renderer, which would normally load the features for that area.
+ */
 const loadVisibleFeaturesIn3D = () => {
   const view = map.getView();
   const size = map.getSize();
@@ -84,7 +90,6 @@ const loadVisibleFeaturesIn3D = () => {
     return;
   }
 
-  // OL-Cesium hides the OL renderer, which normally loads the WFS bounding box.
   featureSource.loadFeatures(view.calculateExtent(size), view.getResolution(), view.getProjection());
 };
 
@@ -136,6 +141,16 @@ const getClusterStyle = (style) => {
   };
 };
 
+/**
+ * Shares a point style with OL-Cesium by giving it a canvas for the point image.
+ *
+ * @remarks
+ * OpenLayers can cache the point image as an ImageBitmap. OL-Cesium needs a canvas
+ * or an image element. Reuse the canvas if the same bitmap is drawn again.
+ *
+ * @param style - The OpenLayers style for the feature.
+ * @returns The style with a canvas for the image, if one was needed.
+ */
 const withCanvasSymbol = (style) => {
   const symbol = style.getImage();
   const bitmap = symbol?.getImage(1);
@@ -143,7 +158,6 @@ const withCanvasSymbol = (style) => {
     return style;
   }
 
-  // OpenLayers caches point symbols as ImageBitmaps; OL-Cesium needs a canvas or image.
   let canvas = canvasSymbols.get(bitmap);
   if (!canvas) {
     canvas = document.createElement("canvas");

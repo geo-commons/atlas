@@ -29,46 +29,64 @@ const HIGHLIGHT_COLOR = "#0066ff";
 const GLOBE_COLOR = "#dce4ef";
 const measurementMeters = new Intl.NumberFormat("nl-NL", { style: "unit", unit: "meter", maximumFractionDigits: 1 });
 
-/** The clicked point in the OpenLayers view projection. */
+/** A point in the coordinate system of the OpenLayers view. */
 export interface ICesiumLocation {
+  /** The map coordinates in `[x, y]` order. */
   coordinate: [number, number];
 }
 
 /** The result of a click in the 3D scene. */
 export interface ICesiumPick {
-  /** The picked 3D Tiles object, when it belongs to a selectable layer. */
+  /** The 3D Tiles object, or `null` if it cannot show details. */
   feature: IGlobeFeature | null;
-  /** The original OpenLayers feature behind a picked WFS object. */
+  /** The original OpenLayers feature, or `null` if no WFS object was selected. */
   wfsFeature: Feature | null;
-  /** The ground point below the cursor, when the click hit the globe. */
+  /** The point used to look up ground layers, or `null` if no point was found. */
   location: ICesiumLocation | null;
 }
 
+/** The map and callbacks used by the 3D view. */
 export interface ICesiumMapOptions {
+  /** The OpenLayers map shared by the 2D and 3D views. */
   map: OlMap;
+  /** Called after a click in 3D when the measurement tool is not taking points. */
   onPick: (pick: ICesiumPick) => void;
+  /** Called when the measurement step changes. A `null` value means the tool is closed. */
   onMeasurementChange?: (measurement: TCesiumMeasurement | null) => void;
+  /** Shows a message when the 3D view or one of its layers fails to load. */
   onMessage?: (message: string) => void;
+  /** The terrain service URL. The PDOK terrain is used if no URL is given. */
   terrainUrl?: string;
 }
 
 interface IMeasurementResult {
   step: "complete";
+  /** The straight-line distance between the two 3D points in metres. */
   distance: number;
+  /** The absolute difference in height in metres. */
   heightDifference: number;
 }
 
+/**
+ * The current step of the measurement tool.
+ *
+ * @remarks
+ * `first` and `second` tell the user which point to click. `complete` includes the result.
+ */
 export type TCesiumMeasurement = { step: "first" | "second" } | IMeasurementResult;
 
+/** A layer URL and its Cesium tileset once loading is complete. */
 interface ITilesetState {
   url: string;
   tileset?: Cesium3DTileset;
 }
 
 /**
- * Adds a 3D Cesium view to an existing OpenLayers map and keeps both in sync.
- * Raster and vector layers are synchronized by OL-Cesium; this controller only
- * adds Atlas's 3D layers, picking and tools.
+ * Adds a 3D Cesium view to an existing OpenLayers map.
+ *
+ * @remarks
+ * OL-Cesium shares the camera position and map layers between the views.
+ * This class manages 3D Tiles, object selection and the 3D tools.
  */
 export class CesiumMap {
   private readonly map: OlMap;
@@ -82,7 +100,7 @@ export class CesiumMap {
   private clickHandler: ScreenSpaceEventHandler | null = null;
   private edge: EdgeDetectionStage | null = null;
   private silhouette: PostProcessStageComposite | null = null;
-  private cameraFromView: Matrix4 | undefined;
+  private lastCameraMatrix: Matrix4 | undefined;
   private sunTime: JulianDate | undefined;
   private measuring = false;
   private measurementStart: Cartesian3 | undefined;
@@ -95,6 +113,11 @@ export class CesiumMap {
   private initializing: Promise<void> | null = null;
   private destroyed = false;
 
+  /**
+   * Connects the controller to a map. The scene is created when 3D is first opened.
+   *
+   * @param options - The map, event callbacks and optional terrain URL.
+   */
   constructor(options: ICesiumMapOptions) {
     this.map = options.map;
     this.onPick = options.onPick;
@@ -103,14 +126,26 @@ export class CesiumMap {
     this.terrainUrl = options.terrainUrl ?? DEFAULT_TERRAIN_URL;
   }
 
-  /** Updates the visible 3D Tiles layers. */
-  setLayers(layers: ILayer[]) {
+  /**
+   * Updates the list of layers to draw in 3D.
+   *
+   * @param layers - The visible 3D Tiles layers.
+   */
+  setLayers(layers: ILayer[]): void {
     this.layers = layers;
     this.syncTilesets();
   }
 
-  /** Shows or hides the 3D view without recreating the Cesium scene. */
-  async setEnabled(enabled: boolean) {
+  /**
+   * Shows or hides the 3D view.
+   *
+   * @remarks
+   * The scene is kept when the user returns to 2D so it can be used again.
+   *
+   * @param enabled - Set to `true` to open 3D, or `false` to return to 2D.
+   * @returns Whether 3D is active after the change.
+   */
+  async setEnabled(enabled: boolean): Promise<boolean> {
     if (enabled && !this.ol3d && !this.destroyed) {
       this.initializing ??= this.createOlCesium().finally(() => {
         this.initializing = null;
@@ -127,31 +162,10 @@ export class CesiumMap {
       if (enabled && !ol3d.getEnabled()) {
         ol3d.setEnabled(true);
         ol3d.getCamera().setTilt(Math.PI / 4);
-        this.rememberCameraFromView();
+        this.rememberCameraMatrix();
         this.syncTilesets();
       } else if (!enabled && ol3d.getEnabled()) {
-        const view = this.map.getView();
-        if (view.getAnimating()) {
-          this.cancelViewAnimation();
-          this.syncCameraFromView();
-        }
-        const center = view.getCenter();
-        const resolution = view.getResolution();
-        const cameraUnchanged = this.cesium?.Matrix4.equalsEpsilon(
-          this.cameraFromView,
-          this.scene?.camera.viewMatrix,
-          1e-7,
-        );
-        this.setSunAndShadows(false, null);
-        this.setMeasurementEnabled(false);
-        ol3d.setEnabled(false);
-        // Keep the exact OL target if the user did not move the camera after navigating.
-        // A ray cast into newly loaded terrain can otherwise shift that target.
-        if (cameraUnchanged && center && resolution !== undefined) {
-          view.setCenter(center);
-          view.setResolution(resolution);
-        }
-        view.setRotation(0);
+        this.returnTo2D(ol3d);
       }
       return ol3d.getEnabled();
     } catch (error) {
@@ -162,8 +176,13 @@ export class CesiumMap {
     }
   }
 
-  /** Shows shadows for the selected time, or uses the live clock when no date is set. */
-  setSunAndShadows(enabled: boolean, date: Date | null) {
+  /**
+   * Turns shadows on or off for the current scene.
+   *
+   * @param enabled - Whether to show shadows.
+   * @param date - The time to use for the sun. Pass `null` to use the current time.
+   */
+  setSunAndShadows(enabled: boolean, date: Date | null): void {
     if (!this.cesium || !this.scene) {
       return;
     }
@@ -173,8 +192,14 @@ export class CesiumMap {
     this.scene.requestRender();
   }
 
-  /** Rotates around the middle of the view at the current distance and tilt. */
-  resetNorth() {
+  /**
+   * Turns the 3D camera to face north.
+   *
+   * @remarks
+   * If the centre of the view is on the ground, the camera turns around that point
+   * and keeps its distance and tilt. Otherwise, the camera turns in place.
+   */
+  resetNorth(): void {
     const Cesium = this.cesium;
     const scene = this.scene;
     if (!Cesium || !scene || !this.ol3d?.getEnabled()) {
@@ -201,8 +226,12 @@ export class CesiumMap {
     scene.requestRender();
   }
 
-  /** Starts a new measurement, or closes the tool and removes its graphics. */
-  setMeasurementEnabled(enabled: boolean) {
+  /**
+   * Clears the current measurement and sets the next state of the tool.
+   *
+   * @param enabled - Whether to start a new measurement while 3D is active.
+   */
+  setMeasurementEnabled(enabled: boolean): void {
     const entities = this.ol3d?.getDataSourceDisplay().defaultDataSource.entities;
     for (const entity of this.measurementEntities) {
       entities?.remove(entity);
@@ -226,32 +255,66 @@ export class CesiumMap {
   }
 
   /** Removes the 3D Tiles selection highlight. */
-  clearSelection() {
+  clearSelection(): void {
     this.setHighlight(null);
   }
 
-  syncCameraFromView() {
+  /** Moves the 3D camera to match the current OpenLayers view. */
+  syncCameraFromView(): void {
     if (this.ol3d?.getEnabled()) {
       this.ol3d.getCamera().readFromView();
-      this.rememberCameraFromView();
+      this.rememberCameraMatrix();
       this.scene?.requestRender();
     }
   }
 
-  private cancelViewAnimation = () => {
+  /** Stops the OpenLayers animation so it cannot override a new camera move. */
+  private cancelViewAnimation = (): void => {
     const view = this.map.getView();
     if (view.getAnimating()) {
       view.cancelAnimations();
     }
   };
 
-  /** Releases all Cesium resources. */
-  destroy() {
+  /** Stops the controller and releases its scene, even if it is still starting. */
+  destroy(): void {
     this.destroyed = true;
     this.releaseScene();
   }
 
-  private releaseScene() {
+  /**
+   * Returns to the flat map and resets the 3D tools.
+   *
+   * @remarks
+   * Keep the exact OpenLayers centre and scale if the camera has not moved.
+   * New terrain under the camera can otherwise move that point.
+   */
+  private returnTo2D(ol3d: OLCesiumInstance): void {
+    const view = this.map.getView();
+    if (view.getAnimating()) {
+      this.cancelViewAnimation();
+      this.syncCameraFromView();
+    }
+
+    const center = view.getCenter();
+    const resolution = view.getResolution();
+    const cameraUnchanged = this.cesium?.Matrix4.equalsEpsilon(
+      this.lastCameraMatrix,
+      this.scene?.camera.viewMatrix,
+      1e-7,
+    );
+    this.setSunAndShadows(false, null);
+    this.setMeasurementEnabled(false);
+    ol3d.setEnabled(false);
+    if (cameraUnchanged && center && resolution !== undefined) {
+      view.setCenter(center);
+      view.setResolution(resolution);
+    }
+    view.setRotation(0);
+  }
+
+  /** Removes input handlers, clears the tools and frees the current scene. */
+  private releaseScene(): void {
     if (this.ol3d?.getEnabled()) {
       this.cancelViewAnimation();
     }
@@ -270,21 +333,25 @@ export class CesiumMap {
     this.cesium = null;
     this.edge = null;
     this.silhouette = null;
-    this.cameraFromView = undefined;
+    this.lastCameraMatrix = undefined;
     this.sunTime = undefined;
   }
 
-  private rememberCameraFromView() {
+  /** Saves a copy so later camera moves do not change the stored matrix. */
+  private rememberCameraMatrix(): void {
     if (this.scene && this.cesium) {
-      this.cameraFromView = this.cesium.Matrix4.clone(this.scene.camera.viewMatrix, this.cameraFromView);
+      this.lastCameraMatrix = this.cesium.Matrix4.clone(this.scene.camera.viewMatrix, this.lastCameraMatrix);
     }
   }
 
   /**
    * Creates the Cesium scene on top of the OpenLayers map.
-   * Cesium is only downloaded when the 3D view is opened for the first time.
+   *
+   * @remarks
+   * Load the 3D code on demand. Terrain loads in the background so the globe can open
+   * without waiting for the terrain service.
    */
-  private async createOlCesium() {
+  private async createOlCesium(): Promise<void> {
     try {
       const Cesium = await this.loadCesium();
       await import("olcs/css/olcs.css");
@@ -304,7 +371,7 @@ export class CesiumMap {
       this.cesium = Cesium;
       scene.backgroundColor = Cesium.Color.fromCssColorString(GLOBE_COLOR);
       scene.globe.baseColor = Cesium.Color.fromCssColorString(GLOBE_COLOR);
-      // Let the 3D tileset render over the globe's separate elevation mesh.
+      // Draw the 3D tiles over the globe's terrain surface.
       scene.globe.depthTestAgainstTerrain = false;
       ol3d.setRefresh2DAfterCameraMoveEndOnly(true);
       ol3d.enableAutoRenderLoop();
@@ -313,18 +380,18 @@ export class CesiumMap {
           return;
         }
 
-        if (Cesium.Matrix4.equals(this.cameraFromView, scene.camera.viewMatrix)) {
-          // OL-Cesium may briefly ignore view changes after writing back a camera movement.
+        if (Cesium.Matrix4.equals(this.lastCameraMatrix, scene.camera.viewMatrix)) {
+          // OL-Cesium may ignore a map update just after it moves the OpenLayers view.
           this.syncCameraFromView();
         } else {
-          this.rememberCameraFromView();
+          this.rememberCameraMatrix();
         }
       });
       scene.canvas.addEventListener("pointerdown", this.cancelViewAnimation);
       scene.canvas.addEventListener("wheel", this.cancelViewAnimation, { passive: true });
 
       this.addHighlight(scene, Cesium);
-      this.addClickHandler(scene, Cesium);
+      this.bindSceneInput(scene, Cesium);
       void this.loadTerrain(Cesium, scene);
     } catch (error) {
       this.releaseScene();
@@ -336,7 +403,7 @@ export class CesiumMap {
     }
   }
 
-  /** Loads Cesium once and exposes it as the global that OL-Cesium expects. */
+  /** Loads Cesium and shares it through the global object that OL-Cesium uses. */
   private async loadCesium(): Promise<CesiumModule> {
     // Vite serves the Cesium assets from a different origin from Django during development.
     Object.assign(globalThis, {
@@ -347,8 +414,8 @@ export class CesiumMap {
     return Cesium;
   }
 
-  /** Adds the PDOK terrain, falling back to a flat globe when it is unavailable. */
-  private async loadTerrain(Cesium: CesiumModule, scene: Scene) {
+  /** Adds terrain to the current scene. The globe stays flat if the request fails. */
+  private async loadTerrain(Cesium: CesiumModule, scene: Scene): Promise<void> {
     try {
       const provider = await Cesium.CesiumTerrainProvider.fromUrl(this.terrainUrl);
       if (this.scene === scene) {
@@ -363,7 +430,7 @@ export class CesiumMap {
     }
   }
 
-  /** Adds a blue silhouette around the picked 3D object, matching the 2D selection style. */
+  /** Sets up a blue outline for 3D selections when the browser supports it. */
   private addHighlight(scene: Scene, Cesium: CesiumModule) {
     if (!Cesium.PostProcessStageLibrary.isSilhouetteSupported(scene)) {
       return;
@@ -379,7 +446,8 @@ export class CesiumMap {
     this.silhouette = silhouette;
   }
 
-  private addClickHandler(scene: Scene, Cesium: CesiumModule) {
+  /** Connects clicks and pointer moves, and keeps the finished measurement label on its end point. */
+  private bindSceneInput(scene: Scene, Cesium: CesiumModule): void {
     const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
     handler.setInputAction(
       (event: ScreenSpaceEventHandler.PositionedEvent) => this.handleClick(event.position),
@@ -398,7 +466,11 @@ export class CesiumMap {
     this.clickHandler = handler;
   }
 
-  /** Reads the picked object and the ground point below the cursor. */
+  /**
+   * Adds a measurement point or reports the object and ground point at a click.
+   *
+   * @param position - The clicked point in canvas pixels.
+   */
   private handleClick(position: Cartesian2) {
     const Cesium = this.cesium;
     const scene = this.scene;
@@ -417,6 +489,7 @@ export class CesiumMap {
 
     const ray = scene.camera.getPickRay(position);
     const picked = scene.pick(position);
+    // Prefer the ground so layer details are read below the object.
     const groundPoint =
       (ray && scene.globe.pick(ray, scene)) ??
       scene.camera.pickEllipsoid(position) ??
@@ -430,7 +503,12 @@ export class CesiumMap {
     this.onPick({ feature, wfsFeature, location });
   }
 
-  private pickMeasurementPoint(position: Cartesian2, scene: Scene, Cesium: CesiumModule) {
+  /**
+   * Finds the point on a 3D object or on the terrain at the given pixel.
+   *
+   * @returns A point in world coordinates, or `undefined` if it cannot be measured.
+   */
+  private pickMeasurementPoint(position: Cartesian2, scene: Scene, Cesium: CesiumModule): Cartesian3 | undefined {
     const picked = scene.pick(position);
     if (picked instanceof Cesium.Cesium3DTileFeature || picked?.primitive instanceof Cesium.Cesium3DTileset) {
       return scene.pickPositionSupported ? scene.pickPosition(position) : undefined;
@@ -439,6 +517,14 @@ export class CesiumMap {
     return ray && scene.globe.pick(ray, scene);
   }
 
+  /**
+   * Marks the first point, or draws the line and reports the result after the second point.
+   *
+   * @param position - The point in world coordinates.
+   * @param screenPosition - Where to show the label, in canvas pixels.
+   * @param Cesium - The Cesium module used to create the graphics.
+   * @param entities - The collection that owns the measurement graphics.
+   */
   private addMeasurementPoint(
     position: Cartesian3,
     screenPosition: Cartesian2,
@@ -484,12 +570,14 @@ export class CesiumMap {
     this.scene?.requestRender();
   }
 
+  /** Updates the measurement label at most once per frame as the pointer moves. */
   private previewMeasurement(position: Cartesian2, scene: Scene, Cesium: CesiumModule) {
     if (!this.measuring) {
       return;
     }
 
     cancelAnimationFrame(this.measurementPreviewFrame);
+    // Cesium can reuse the pointer position before the next frame.
     const pixel = Cesium.Cartesian2.clone(position);
     this.measurementPreviewFrame = requestAnimationFrame(() => {
       const start = this.measurementStart;
@@ -498,6 +586,7 @@ export class CesiumMap {
     });
   }
 
+  /** Hides the live label when the pointer leaves the map. A finished label stays visible. */
   private hideMeasurementPreview = () => {
     if (this.measuring) {
       cancelAnimationFrame(this.measurementPreviewFrame);
@@ -505,6 +594,7 @@ export class CesiumMap {
     }
   };
 
+  /** Measures a straight line in 3D and the height difference, both in metres. */
   private getMeasurementResult(start: Cartesian3, end: Cartesian3, Cesium: CesiumModule): IMeasurementResult {
     return {
       step: "complete",
@@ -515,6 +605,7 @@ export class CesiumMap {
     };
   }
 
+  /** Shows the result, or tells the user which point to click next. */
   private showMeasurementTooltip(position: Cartesian2, result?: IMeasurementResult) {
     if (!this.measurementTooltip) {
       return;
@@ -525,6 +616,7 @@ export class CesiumMap {
     this.positionMeasurementTooltip(position);
   }
 
+  /** Moves the label to a canvas pixel, or hides it when no pixel is given. */
   private positionMeasurementTooltip(position: Cartesian2 | undefined) {
     const tooltip = this.measurementTooltip;
     if (!tooltip) {
@@ -549,7 +641,11 @@ export class CesiumMap {
     return { coordinate };
   }
 
-  /** OL-Cesium attaches the source feature and layer to the picked primitive. */
+  /**
+   * Reads the OpenLayers feature that OL-Cesium attached to the picked object.
+   *
+   * @returns The WFS feature if its layer can be selected at the current zoom, or `null`.
+   */
   private readWfsFeature(picked: { primitive?: { olLayer?: Layer; olFeature?: Feature } } | undefined): Feature | null {
     // Tileset features expose a primitive getter instead of this vector pick wrapper.
     const { olLayer, olFeature } = picked && Object.hasOwn(picked, "primitive") ? (picked.primitive ?? {}) : {};
@@ -592,6 +688,7 @@ export class CesiumMap {
     return { layer, properties };
   }
 
+  /** Finds the Atlas layer that owns a loaded tileset. */
   private findTilesetLayer(tileset: Cesium3DTileset): ILayer | undefined {
     for (const [id, state] of this.tilesets) {
       if (state.tileset === tileset) {
@@ -602,6 +699,7 @@ export class CesiumMap {
     return undefined;
   }
 
+  /** Draws an outline around the selected object, or clears it when given `null`. */
   private setHighlight(picked: Cesium3DTileFeature | null) {
     if (!this.edge || !this.silhouette) {
       return;
@@ -612,7 +710,13 @@ export class CesiumMap {
     this.scene?.requestRender();
   }
 
-  /** Adds and removes Cesium tilesets so they match the visible Atlas layers. */
+  /**
+   * Matches the loaded tilesets to the visible Atlas layers while 3D is active.
+   *
+   * @remarks
+   * The layer ID links a tileset to its layer. A new URL for the same ID replaces
+   * the old tileset.
+   */
   private syncTilesets() {
     const Cesium = this.cesium;
     const scene = this.scene;
@@ -638,7 +742,14 @@ export class CesiumMap {
     }
   }
 
-  private async loadTileset(layer: ILayer, state: ITilesetState) {
+  /**
+   * Loads the tileset for a visible layer.
+   *
+   * @remarks
+   * The layer or scene can change while the request runs. Only add the result if
+   * both still match this request.
+   */
+  private async loadTileset(layer: ILayer, state: ITilesetState): Promise<void> {
     const Cesium = this.cesium;
     const scene = this.scene;
     if (!Cesium || !scene) {
@@ -670,6 +781,7 @@ export class CesiumMap {
     }
   }
 
+  /** Drops the layer from the cache and removes its tileset from the scene. */
   private removeTileset(id: string, state: ITilesetState) {
     this.tilesets.delete(id);
     if (state.tileset && this.scene) {

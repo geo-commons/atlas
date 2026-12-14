@@ -45,9 +45,15 @@ const handlePostrender = ref<null | ((event: any) => void)>(null);
 const compareLayerSettings = ref<{ active: boolean; id: string | null }>({ active: false, id: null });
 
 let tileLayer: TileLayer<WMTSSource> | null = null;
-const webMercatorSource = shallowRef<{ source: WMTSSource; options: Options }>();
+const wmtsImageryFor3D = shallowRef<{ source: WMTSSource; options: Options }>();
 let capabilitiesRequest: AbortController | undefined;
 
+/**
+ * Loads the WMTS service settings and builds the OpenLayers tile source.
+ *
+ * @remarks
+ * The Dutch RD grid draws the 2D layer. The Web Mercator options are kept for 3D.
+ */
 const setSource = async () => {
   capabilitiesRequest?.abort();
   const { signal } = (capabilitiesRequest = new AbortController());
@@ -87,7 +93,7 @@ const setSource = async () => {
     });
 
     tileLayer.setSource(wmtsSource);
-    webMercatorSource.value = mercatorOptions ? { source: wmtsSource, options: mercatorOptions } : undefined;
+    wmtsImageryFor3D.value = mercatorOptions ? { source: wmtsSource, options: mercatorOptions } : undefined;
   } catch (error) {
     if (!signal.aborted) {
       console.error("Could not load WMTS layer", name, error);
@@ -96,7 +102,7 @@ const setSource = async () => {
 };
 
 watch(
-  () => (show3d && isVisible ? webMercatorSource.value : undefined),
+  () => (show3d && isVisible ? wmtsImageryFor3D.value : undefined),
   async (imagery, _, onCleanup) => {
     if (!imagery || imagery.source.get("olcs_provider")) {
       return;
@@ -109,6 +115,7 @@ watch(
     try {
       const provider = await createWmtsImageryProvider(imagery.options);
       if (active && provider) {
+        // OL-Cesium reads the provider from the source when the layer changes.
         imagery.source.set("olcs_provider", provider);
         tileLayer?.changed();
       }

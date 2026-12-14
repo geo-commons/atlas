@@ -156,12 +156,28 @@ it("shares the RD view between modes and resolves tileset picks to Atlas layers"
       cameraDistance: Cartesian3.distance(startCameraPosition, scene.camera.positionWC),
     });
   });
-  const animation = Promise.withResolvers<boolean>();
-  view.animate({ zoom: endZoom, duration: 500 }, animation.resolve);
-  expect(await animation.promise).toBe(true);
-  stopRecording();
-
-  expect(frames.some((frame) => frame.zoom < startZoom && frame.zoom > endZoom && frame.cameraDistance > 1)).toBe(true);
+  const animationStart = Date.now();
+  vi.setSystemTime(animationStart);
+  try {
+    const animation = Promise.withResolvers<boolean>();
+    view.animate({ zoom: endZoom, duration: 500 }, animation.resolve);
+    // Hold the middle of the animation until Cesium has time to draw it.
+    vi.setSystemTime(animationStart + 250);
+    await vi.waitFor(
+      () => {
+        expect(
+          frames.some((frame) => frame.zoom < startZoom && frame.zoom > endZoom && frame.cameraDistance > 1),
+          "Expected Cesium to move before the zoom animation finished.",
+        ).toBe(true);
+      },
+      { timeout: 5000 },
+    );
+    vi.setSystemTime(animationStart + 500);
+    expect(await animation.promise).toBe(true);
+  } finally {
+    stopRecording();
+    vi.useRealTimers();
+  }
   expect(view.getZoom()).toBeCloseTo(endZoom);
 
   const interruptedAnimation = Promise.withResolvers<boolean>();

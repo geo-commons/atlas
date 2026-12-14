@@ -108,11 +108,12 @@ const expanded = ref(false);
 const datePickerExpanded = ref(false);
 const showShadows = ref(false);
 const pickerDate = shallowRef<Date | null>(null);
-const date = shallowRef<Date | null>(null);
+const selectedTime = shallowRef<Date | null>(null);
 const invalidTime = ref(false);
 
-watch([showShadows, date], ([enabled, instant]) => emit("change", enabled, instant));
+watch([showShadows, selectedTime], ([enabled, instant]) => emit("change", enabled, instant));
 
+/** Opens or closes the menu without changing the shadows or their time. */
 const toggleMenu = () => {
   expanded.value = !expanded.value;
   if (!expanded.value) {
@@ -120,26 +121,37 @@ const toggleMenu = () => {
   }
 };
 
+/**
+ * Opens or closes the date picker. Update the displayed time when the live clock is in use.
+ *
+ * @param event - The click on the button that holds the picker in place.
+ */
 const toggleDatePicker = (event: MouseEvent) => {
-  if (!datePickerExpanded.value && !date.value && !invalidTime.value) {
+  if (!datePickerExpanded.value && !selectedTime.value && !invalidTime.value) {
     pickerDate.value = toAmsterdamPickerDate();
   }
   datePopover.value?.toggle(event);
 };
 
+/**
+ * Saves the chosen time in the Netherlands. Keep the last valid time for the shadows.
+ *
+ * @param value - The value sent by the date picker. Only a single date can be used.
+ */
 const changeTime = (value: Date | (Date | null)[] | null | undefined) => {
   pickerDate.value = value instanceof Date ? value : null;
   const instant = pickerDate.value ? fromAmsterdamPickerDate(pickerDate.value) : null;
   invalidTime.value = instant === null;
   if (instant) {
-    date.value = instant;
+    selectedTime.value = instant;
   }
 };
 
+/** Switches back to the live clock and clears any date error. */
 const resetTime = () => {
   pickerDate.value = toAmsterdamPickerDate();
   invalidTime.value = false;
-  date.value = null;
+  selectedTime.value = null;
 };
 </script>
 
