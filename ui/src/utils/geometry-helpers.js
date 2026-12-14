@@ -1,4 +1,3 @@
-import GeoJSON from "ol/format/GeoJSON";
 import { getCenter } from "ol/extent";
 
 /**
@@ -8,14 +7,11 @@ import { getCenter } from "ol/extent";
  * The centre of the bounding box can be outside the shape. In that case, use
  * the closest point on the shape.
  *
- * @param feature - The selected GeoJSON feature.
- * @param readOptions - The coordinate system options for reading the feature.
- * @returns A point in the feature's output coordinate system.
+ * @param {import("ol/geom/Geometry").default} geometry - The shape shown on the map.
+ * @returns A point in the geometry's coordinate system.
  */
-export const getFeatureCenterCoordinates = (feature, readOptions) => {
-  const geometry = new GeoJSON().readFeature(feature, readOptions).getGeometry();
-  const geometryExtent = geometry.getExtent();
-  const center = getCenter(geometryExtent);
+export const getGeometryCenterCoordinates = (geometry) => {
+  const center = getCenter(geometry.getExtent());
 
   return geometry.containsXY(center[0], center[1]) ? center : geometry.getClosestPoint(center);
 };

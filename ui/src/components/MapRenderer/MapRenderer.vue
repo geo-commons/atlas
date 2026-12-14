@@ -522,8 +522,7 @@ import { DEFAULT_DRAWING_COLOR, DEFAULT_DRAWING_FONT_SIZE, DEFAULT_DRAWING_STROK
 import { useEditLayerStore } from "@/stores/edit_layer_store";
 import AddFeaturePanel from "@/components/edit-layers/AddFeaturePanel.vue";
 import EditFeaturePanel from "@/components/edit-layers/EditFeaturePanel.vue";
-import { createMeasurementTooltip } from "@/utils/measure-tooltip";
-import { getFeatureCenterCoordinates } from "@/utils/geometry-helpers";
+import { getGeometryCenterCoordinates } from "@/utils/geometry-helpers";
 import { pushHistoryState } from "@/utils/map-url-utils";
 import { ELayerTypes } from "@/types/layer";
 import { finalizeMultipartFeatureOnEnter, handleEditLayerToolUsed } from "@/components/MapRenderer/utils/edit-layer";
@@ -1152,13 +1151,6 @@ export default {
             if (!layer.disable_highlighted_style) {
               this.highlightedFeatures = [...this.highlightedFeatures, ...features];
             }
-
-            if (this.$refs.map && this.$refs.map.map) {
-              const tooltip = createMeasurementTooltip(features[0], this.$refs.map.map, { isStatic: true });
-              if (tooltip) {
-                this.$refs.map.measuredAreaTooltips.push(tooltip);
-              }
-            }
           } catch (e) {
             console.error(e);
           }
@@ -1377,7 +1369,8 @@ export default {
         featureProjection: "EPSG:28992",
       };
       const geoFeature = new GeoJSON().readFeature(feature, readOptions);
-      const center = getFeatureCenterCoordinates(feature, readOptions);
+      const geometry = geoFeature.getGeometry();
+      const center = getGeometryCenterCoordinates(geometry);
 
       await this.setPosition(
         {
@@ -1395,7 +1388,7 @@ export default {
       }
 
       this.highlightedFeatures = layer?.disable_highlighted_style ? [] : [geoFeature];
-      this.onFit(geoFeature.getGeometry());
+      this.onFit(geometry);
     },
     setColor(color) {
       this.color = color;
