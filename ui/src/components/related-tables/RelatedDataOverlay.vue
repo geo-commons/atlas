@@ -47,11 +47,14 @@
       v-model:visible="visible"
       modal
       block-scroll
+      dismissable-mask
       :draggable="false"
       :header="title"
-      class="related-data-dialog"
-      :style="{ width: '100%', height: '100%', maxHeight: '100%', borderRadius: '0' }"
-      :pt="{ content: { style: { display: 'flex', flexDirection: 'column', minHeight: '0', overflow: 'hidden' } } }"
+      class="related-data-dialog tw-box-border tw-w-full tw-h-full !tw-max-h-full max-[1025px]:!tw-rounded-none"
+      :pt="{
+        mask: 'tw-box-border min-[1025px]:tw-p-6',
+        content: 'tw-flex tw-flex-col tw-min-h-0 !tw-overflow-hidden',
+      }"
     >
       <div ref="overlayControls" class="tw-flex tw-shrink-0 tw-justify-end [&:not(:empty)]:tw-pb-2" />
       <!-- Stretch the table up to its scroll viewport, so only the rows scroll and the footer stays in view -->
