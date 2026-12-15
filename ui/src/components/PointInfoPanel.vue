@@ -1,10 +1,10 @@
 <template>
   <SidePanel
     initial-size-medium
-    :initial-size-large="resetSidePanel"
+    :initial-size-large="panelExpanded"
     :show-panel="showPanel"
     class="point-info-panel"
-    @expand-side-panel="toggleSidePanelSize"
+    @expand-side-panel="setPanelExpanded"
   >
     <template #search>
       <div class="info-panel-header">
@@ -92,6 +92,7 @@
           @on-fit="onFit"
           @select-feature="selectFeature"
           @select-related-table-object="onSelectRelatedTableObject"
+          @related-data-found="onRelatedDataFound"
         />
       </div>
     </template>
@@ -135,7 +136,8 @@ export default {
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
-      resetSidePanel: null,
+      panelExpanded: false,
+      manuallyCollapsed: false,
       selectedFeatureDetails: null,
       selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
@@ -145,6 +147,9 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore),
+    markerLocation() {
+      return this.position?.marker?.join(",");
+    },
     visibleLayers() {
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
     },
@@ -161,6 +166,9 @@ export default {
     },
   },
   watch: {
+    markerLocation() {
+      this.manuallyCollapsed = false;
+    },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
@@ -175,7 +183,7 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.resetSidePanel = false;
+      this.setPanelExpanded(false);
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -188,9 +196,14 @@ export default {
     setPosition(value) {
       this.$emit("set-position", value);
     },
-    toggleSidePanelSize(value) {
-      this.resetSidePanel = value;
-      this.$emit("expanded-info-panel", value);
+    setPanelExpanded(expanded) {
+      this.panelExpanded = expanded;
+      this.manuallyCollapsed = !expanded;
+      this.$emit("expanded-info-panel", expanded);
+    },
+    onRelatedDataFound() {
+      if (!this.showPanel || !this.markerLocation || this.panelExpanded || this.manuallyCollapsed) return;
+      if (window.matchMedia("(min-width: 1025px)").matches) this.setPanelExpanded(true);
     },
     onSelectRelatedTableObject(attributes) {
       if (attributes) {

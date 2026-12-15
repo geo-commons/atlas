@@ -100,6 +100,11 @@ export default {
       isResizing: false,
     };
   },
+  watch: {
+    initialSizeLarge(value) {
+      this.large = value;
+    },
+  },
   created() {
     this.large = this.initialSizeLarge;
     this.medium = this.initialSizeMedium;
