@@ -1,17 +1,17 @@
 <template>
-  <div class="tw-min-h-screen tw-bg-gray-50">
+  <div class="tw:min-h-screen tw:bg-gray-50">
     <!-- Page Header -->
-    <header class="tw-bg-white tw-border-b tw-border-gray-200 tw-border-solid tw-border-0">
-      <div class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-12">
-        <div class="tw-flex tw-items-start tw-gap-4 tw-mb-4">
+    <header class="tw:bg-white tw:border-b tw:border-gray-200 tw:border-solid tw:border-0">
+      <div class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-12">
+        <div class="tw:flex tw:items-start tw:gap-4 tw:mb-4">
           <div
-            class="tw-w-16 tw-h-16 tw-bg-gray-50 tw-rounded-2xl tw-flex tw-items-center tw-justify-center tw-flex-shrink-0"
+            class="tw:w-16 tw:h-16 tw:bg-gray-50 tw:rounded-2xl tw:flex tw:items-center tw:justify-center tw:shrink-0"
           >
-            <i class="pi pi-search tw-text-3xl tw-text-gray-700" aria-hidden="true"></i>
+            <i class="pi pi-search tw:text-3xl tw:text-gray-700" aria-hidden="true"></i>
           </div>
-          <div class="tw-flex-1">
-            <h1 class="tw-text-4xl tw-my-3">Zoekresultaten</h1>
-            <p class="tw-text-[var(--color-text-organization)] tw-text-lg tw-leading-relaxed tw-max-w-3xl">
+          <div class="tw:flex-1">
+            <h1 class="tw:text-4xl tw:my-3">Zoekresultaten</h1>
+            <p class="tw:text-(--color-text-organization) tw:text-lg tw:leading-relaxed tw:max-w-3xl">
               {{ subtitle }}
             </p>
           </div>
@@ -20,9 +20,9 @@
     </header>
 
     <!-- Main Content -->
-    <main id="main-content" class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-12">
+    <main id="main-content" class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-12">
       <!-- Search -->
-      <div class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-8 tw-mb-10">
+      <div class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-8 tw:mb-10">
         <PortalSearchField
           :initial-search-query="searchQuery"
           placeholder="Zoek op naam, trefwoord of categorie..."
@@ -33,35 +33,35 @@
       <Spinner v-if="loading" class="spinner" :style-type="'portal'" />
 
       <template v-else-if="hasAnyResults">
-        <div class="tw-flex tw-items-center tw-justify-between tw-mb-8">
-          <p class="tw-text-[var(--color-text-organization)]">
-            <span class="tw-font-medium tw-text-[var(--color-text-organization)]">{{ totalResults }}</span>
+        <div class="tw:flex tw:items-center tw:justify-between tw:mb-8">
+          <p class="tw:text-(--color-text-organization)">
+            <span class="tw:font-medium tw:text-(--color-text-organization)">{{ totalResults }}</span>
             {{ totalResults === 1 ? "resultaat" : "resultaten" }} getoond
           </p>
-          <div class="tw-flex tw-items-center tw-gap-2">
-            <label class="tw-text-sm tw-text-[var(--color-text-organization)]" for="search-view-mode">Weergave:</label>
+          <div class="tw:flex tw:items-center tw:gap-2">
+            <label class="tw:text-sm tw:text-(--color-text-organization)" for="search-view-mode">Weergave:</label>
             <Select
               :model-value="viewMode"
               :options="viewModeOptions"
               option-label="label"
               option-value="value"
               input-id="search-view-mode"
-              :pt="{ input: { class: 'tw-text-sm' }, panel: { class: 'tw-text-sm' } }"
+              :pt="{ input: { class: 'tw:text-sm' }, panel: { class: 'tw:text-sm' } }"
               @update:model-value="handleViewModeChange"
             />
           </div>
         </div>
 
         <!-- Metadatasets Section -->
-        <section v-if="metadatasets.length > 0" class="tw-mb-16" aria-labelledby="section-metadatasets">
-          <div class="tw-flex tw-items-center tw-justify-between">
+        <section v-if="metadatasets.length > 0" class="tw:mb-16" aria-labelledby="section-metadatasets">
+          <div class="tw:flex tw:items-center tw:justify-between">
             <h2
               id="section-metadatasets"
-              class="tw-text-2xl tw-font-semibold tw-mb-6 tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
+              class="tw:text-2xl tw:font-semibold tw:mb-6 tw:flex tw:items-center tw:gap-2 tw:flex-wrap"
             >
-              <i class="pi pi-database tw-text-gray-600" aria-hidden="true"></i>
+              <i class="pi pi-database tw:text-gray-600" aria-hidden="true"></i>
               Metadatasets
-              <span class="tw-text-base tw-font-normal tw-text-[var(--color-text-organization)]">
+              <span class="tw:text-base tw:font-normal tw:text-(--color-text-organization)">
                 ({{ metadatasetsCount }})
               </span>
             </h2>
@@ -69,11 +69,11 @@
           <div
             :class="[
               viewMode === LayoutMode.Grid
-                ? 'tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6'
-                : 'tw-flex tw-flex-col tw-gap-4',
+                ? 'tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6'
+                : 'tw:flex tw:flex-col tw:gap-4',
             ]"
           >
-            <div v-for="metadataset in metadatasets" :key="metadataset.id" class="tw-relative">
+            <div v-for="metadataset in metadatasets" :key="metadataset.id" class="tw:relative">
               <PortalCard
                 :object-type="PortalCardObjectType.Metadataset"
                 :layout-mode="viewMode"
@@ -85,7 +85,7 @@
                 :last-updated="metadataset.last_updated ?? null"
                 :category="getTopicCategoryLabel(metadataset.topic_category) || null"
               />
-              <span v-if="isInternal(metadataset) && user" class="tw-absolute tw-top-3 tw-right-3 tw-z-10">
+              <span v-if="isInternal(metadataset) && user" class="tw:absolute tw:top-3 tw:right-3 tw:z-10">
                 <VisibilityIndicator visibility="Intern" />
               </span>
             </div>
@@ -93,7 +93,7 @@
             <a
               v-if="metadatasets.length < metadatasetsCount"
               :href="metadatasetsAllUrl"
-              class="tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline tw-ml-2 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+              class="tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:ml-2 tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
             >
               Bekijk alle {{ metadatasetsCount }} resultaten <i class="pi pi-arrow-right" aria-hidden="true"></i>
             </a>
@@ -101,24 +101,22 @@
         </section>
 
         <!-- Maps Section -->
-        <section v-if="maps.length > 0" class="tw-mb-16" aria-labelledby="section-maps">
-          <div class="tw-flex tw-items-center tw-justify-between">
+        <section v-if="maps.length > 0" class="tw:mb-16" aria-labelledby="section-maps">
+          <div class="tw:flex tw:items-center tw:justify-between">
             <h2
               id="section-maps"
-              class="tw-text-2xl tw-font-semibold tw-mb-6 tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
+              class="tw:text-2xl tw:font-semibold tw:mb-6 tw:flex tw:items-center tw:gap-2 tw:flex-wrap"
             >
-              <i class="pi pi-map tw-text-gray-600" aria-hidden="true"></i>
+              <i class="pi pi-map tw:text-gray-600" aria-hidden="true"></i>
               Kaarten
-              <span class="tw-text-base tw-font-normal tw-text-[var(--color-text-organization)]">
-                ({{ mapsCount }})
-              </span>
+              <span class="tw:text-base tw:font-normal tw:text-(--color-text-organization)"> ({{ mapsCount }}) </span>
             </h2>
           </div>
           <div
             :class="[
               viewMode === LayoutMode.Grid
-                ? 'tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6'
-                : 'tw-flex tw-flex-col tw-gap-4',
+                ? 'tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6'
+                : 'tw:flex tw:flex-col tw:gap-4',
             ]"
           >
             <PortalCard
@@ -139,34 +137,32 @@
           <a
             v-if="maps.length < mapsCount"
             :href="mapsAllUrl"
-            class="tw-mt-6 tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline tw-ml-2 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+            class="tw:mt-6 tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:ml-2 tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
           >
             Bekijk alle {{ mapsCount }} resultaten <i class="pi pi-arrow-right" aria-hidden="true"></i>
           </a>
         </section>
 
         <!-- Tables Section -->
-        <section v-if="tables.length > 0" class="tw-mb-16" aria-labelledby="section-tables">
-          <div class="tw-flex tw-items-center tw-justify-between">
+        <section v-if="tables.length > 0" class="tw:mb-16" aria-labelledby="section-tables">
+          <div class="tw:flex tw:items-center tw:justify-between">
             <h2
               id="section-tables"
-              class="tw-text-2xl tw-font-semibold tw-mb-6 tw-flex tw-items-center tw-gap-2 tw-flex-wrap"
+              class="tw:text-2xl tw:font-semibold tw:mb-6 tw:flex tw:items-center tw:gap-2 tw:flex-wrap"
             >
-              <i class="pi pi-table tw-text-gray-600" aria-hidden="true"></i>
+              <i class="pi pi-table tw:text-gray-600" aria-hidden="true"></i>
               Tabellen
-              <span class="tw-text-base tw-font-normal tw-text-[var(--color-text-organization)]">
-                ({{ tablesCount }})
-              </span>
+              <span class="tw:text-base tw:font-normal tw:text-(--color-text-organization)"> ({{ tablesCount }}) </span>
             </h2>
           </div>
           <div
             :class="[
               viewMode === LayoutMode.Grid
-                ? 'tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6'
-                : 'tw-flex tw-flex-col tw-gap-4',
+                ? 'tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6'
+                : 'tw:flex tw:flex-col tw:gap-4',
             ]"
           >
-            <div v-for="table in tables" :key="table.slug" class="tw-relative">
+            <div v-for="table in tables" :key="table.slug" class="tw:relative">
               <PortalCard
                 :object-type="PortalCardObjectType.Table"
                 :layout-mode="viewMode"
@@ -180,7 +176,7 @@
               />
               <span
                 v-if="table.show_in_portal && table.login_required && user"
-                class="tw-absolute tw-top-3 tw-right-3 tw-z-10"
+                class="tw:absolute tw:top-3 tw:right-3 tw:z-10"
               >
                 <VisibilityIndicator visibility="Intern" />
               </span>
@@ -190,7 +186,7 @@
           <a
             v-if="tables.length < tablesCount"
             :href="tablesAllUrl"
-            class="tw-mt-6 tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline tw-ml-2 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+            class="tw:mt-6 tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:ml-2 tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
           >
             Bekijk alle {{ tablesCount }} resultaten <i class="pi pi-arrow-right" aria-hidden="true"></i>
           </a>
@@ -200,23 +196,23 @@
       <!-- Error State -->
       <div
         v-else-if="hasErrors"
-        class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-16 tw-text-center"
+        class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-16 tw:text-center"
       >
         <i
-          class="pi pi-exclamation-triangle tw-w-16 tw-h-16 tw-text-amber-500 tw-mx-auto tw-mb-4"
+          class="pi pi-exclamation-triangle tw:w-16 tw:h-16 tw:text-amber-500 tw:mx-auto tw:mb-4"
           aria-hidden="true"
         ></i>
-        <h3 class="tw-text-xl tw-text-[var(--color-text-organization)] tw-mb-2 tw-font-medium">Laden mislukt</h3>
-        <p class="tw-text-[var(--color-text-organization)] tw-max-w-md tw-mx-auto">
+        <h3 class="tw:text-xl tw:text-(--color-text-organization) tw:mb-2 tw:font-medium">Laden mislukt</h3>
+        <p class="tw:text-(--color-text-organization) tw:max-w-md tw:mx-auto">
           {{ errorMessage }}
         </p>
       </div>
 
       <!-- Empty State -->
-      <div v-else class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-16 tw-text-center">
-        <i class="pi pi-search tw-w-16 tw-h-16 tw-text-gray-300 tw-mx-auto tw-mb-4" aria-hidden="true"></i>
-        <h3 class="tw-text-xl tw-text-[var(--color-text-organization)] tw-mb-2 tw-font-medium">{{ emptyTitle }}</h3>
-        <p class="tw-text-[var(--color-text-organization)] tw-max-w-md tw-mx-auto">
+      <div v-else class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-16 tw:text-center">
+        <i class="pi pi-search tw:w-16 tw:h-16 tw:text-gray-300 tw:mx-auto tw:mb-4" aria-hidden="true"></i>
+        <h3 class="tw:text-xl tw:text-(--color-text-organization) tw:mb-2 tw:font-medium">{{ emptyTitle }}</h3>
+        <p class="tw:text-(--color-text-organization) tw:max-w-md tw:mx-auto">
           {{ emptyMessage }}
         </p>
       </div>

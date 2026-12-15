@@ -24,7 +24,7 @@
               outlined
               aria-label="Voeg gekoppelde data toe"
               content="Voeg gekoppelde data toe"
-              class="!tw-text-sm !tw-font-semibold !tw-bg-white hover:!tw-bg-transparent"
+              class="tw:text-sm! tw:font-semibold! tw:bg-white! tw:hover:bg-transparent!"
               type="button"
               @click="toggleModal('linkedData')"
             >
@@ -71,7 +71,7 @@
               outlined
               aria-label="Voeg template toe"
               content="Voeg template toe"
-              class="!tw-text-sm !tw-font-semibold !tw-bg-white hover:!tw-bg-transparent"
+              class="tw:text-sm! tw:font-semibold! tw:bg-white! tw:hover:bg-transparent!"
               type="button"
               @click="toggleModal('templates')"
             >

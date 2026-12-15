@@ -8,7 +8,7 @@
       aria-haspopup="true"
       aria-controls="overlay_menu"
       variant="text"
-      :class="[props.currentPage === 'beheer' ? '!tw-text-white' : '!tw-text-black', '!tw-bg-transparent']"
+      :class="[props.currentPage === 'beheer' ? 'tw:text-white!' : 'tw:text-black!', 'tw:bg-transparent!']"
       @click="toggle"
     />
     <Menu id="overlay_menu" ref="menu" :model="menuItems" :popup="true" class="user-menu-popup">

@@ -61,7 +61,7 @@
             <div class="key">E-mailadres</div>
             <div class="value">
               <a
-                class="tw-text-blue-600 tw-no-underline hover:tw-underline"
+                class="tw:text-blue-600 tw:no-underline tw:hover:underline"
                 :href="`mailto:${layer.metadataset?.source_email_public?.toLowerCase()}`"
               >
                 {{ layer.metadataset?.source_email_public?.toLowerCase() }}
@@ -92,8 +92,8 @@
               <markdown :source="layer.metadataset.statement" />
             </div>
           </div>
-          <div class="tw-mt-4">
-            <Button outlined class="!tw-font-medium tw-w-full" aria-label="Meer informatie" @click="openModal">
+          <div class="tw:mt-4">
+            <Button outlined class="tw:font-medium! tw:w-full" aria-label="Meer informatie" @click="openModal">
               Meer informatie
             </Button>
           </div>

@@ -10,15 +10,15 @@
     <template #default>
       <vee-form ref="mapForm" method="POST" class="map-form" :initial-values="initialData" @submit="submitForm">
         <div>
-          <div v-if="data.is_main" class="tw-px-4 tw-pt-4">
+          <div v-if="data.is_main" class="tw:px-4 tw:pt-4">
             <Message>
               Dit is de hoofdkaart. Deze is altijd gepubliceerd, wordt niet in het dataportaal getoond en is alleen via
               /atlas/ bereikbaar.
             </Message>
           </div>
-          <div v-if="!data.is_main" class="tw-mx-4">
+          <div v-if="!data.is_main" class="tw:mx-4">
             <div class="input-wrapper">
-              <label for="title" class="tw-font-bold">Titel</label>
+              <label for="title" class="tw:font-bold">Titel</label>
               <vee-field id="title" v-slot="{ value, handleChange, handleBlur }" name="title" rules="required">
                 <InputText id="title" :model-value="value" @update:model-value="handleChange" @blur="handleBlur" />
               </vee-field>
@@ -27,7 +27,7 @@
               </span>
             </div>
             <div class="input-wrapper">
-              <label for="slug" class="setting-label tw-flex tw-items-center tw-gap-2 tw-font-bold">
+              <label for="slug" class="setting-label tw:flex tw:items-center tw:gap-2 tw:font-bold">
                 Kort kenmerk
                 <AdminFormInfoText
                   :info-text="'Dit is een korte, unieke naam voor de kaart die in de URL zal worden gebruikt. Het mag geen spaties en speciale tekens bevatten.'"
@@ -41,7 +41,7 @@
               </span>
             </div>
             <div class="input-wrapper">
-              <label for="slug" class="setting-label tw-flex tw-items-center tw-gap-2 tw-font-bold">
+              <label for="slug" class="setting-label tw:flex tw:items-center tw:gap-2 tw:font-bold">
                 Portaal beschrijving
                 <AdminFormInfoText
                   :info-text="'Dit is de beschrijving van de kaart die in het dataportaal wordt getoond.'"
@@ -55,7 +55,7 @@
               </span>
             </div>
             <div class="input-wrapper">
-              <label for="slug" class="setting-label tw-flex tw-items-center tw-gap-2 tw-font-bold">
+              <label for="slug" class="setting-label tw:flex tw:items-center tw:gap-2 tw:font-bold">
                 Zoektermen
                 <AdminFormInfoText
                   :info-text="'Dit is de lijst van zoektermen die gebruikt worden om de kaart te vinden in het dataportaal. Voer één zoekterm per regel in.'"
@@ -69,9 +69,9 @@
               </span>
             </div>
           </div>
-          <div class="tw-px-4 tw-flex tw-flex-col">
+          <div class="tw:px-4 tw:flex tw:flex-col">
             <div class="input-wrapper">
-              <label class="tw-font-bold" for="position_center_x">Centrum X-coördinaat</label>
+              <label class="tw:font-bold" for="position_center_x">Centrum X-coördinaat</label>
               <InputNumber
                 input-id="position_center_x"
                 :model-value="data.settings.position.center.x"
@@ -86,7 +86,7 @@
               />
             </div>
             <div class="input-wrapper">
-              <label class="tw-font-bold" for="position_center_y">Centrum Y-coördinaat</label>
+              <label class="tw:font-bold" for="position_center_y">Centrum Y-coördinaat</label>
               <InputNumber
                 input-id="position_center_y"
                 :model-value="data.settings.position.center.y"
@@ -101,7 +101,7 @@
               />
             </div>
             <div class="input-wrapper">
-              <label class="tw-font-bold" for="position_zoom">Zoomniveau</label>
+              <label class="tw:font-bold" for="position_zoom">Zoomniveau</label>
               <InputNumber
                 input-id="position_zoom"
                 :model-value="data.settings.position.zoom"
@@ -146,7 +146,7 @@
           </div>
           <button
             type="button"
-            class="button __chevron setting !tw-font-normal"
+            class="button __chevron setting tw:font-normal!"
             @click="() => $emit('show-panel', 'layers')"
           >
             <LayerIcon class="icon setting-icon" />
@@ -155,7 +155,7 @@
           </button>
           <button
             type="button"
-            class="button __chevron setting !tw-font-normal"
+            class="button __chevron setting tw:font-normal!"
             @click="() => $emit('show-panel', 'thumbnail')"
           >
             <ImageIcon class="icon setting-icon" />
@@ -164,7 +164,7 @@
           </button>
           <button
             type="button"
-            class="button __chevron setting !tw-font-normal"
+            class="button __chevron setting tw:font-normal!"
             @click="() => $emit('show-panel', 'about')"
           >
             <i class="pi pi-file-edit icon setting-icon"></i>
@@ -432,7 +432,7 @@
     </template>
 
     <template #footer>
-      <div class="tw-flex tw-gap-2 tw-justify-end tw-w-full">
+      <div class="tw:flex tw:gap-2 tw:justify-end tw:w-full">
         <AdminObjectHistory v-if="data.id" model-label="webservice.map" :object-id="data.id" />
         <router-link :to="data.is_main ? '/' : '/maps'" class="button __tertiary">Annuleren</router-link>
         <SplitButton label="Opslaan" :model="items" @click="submitForm(true)" />

@@ -1,8 +1,8 @@
 @import "../styles/variables.css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Keep Preflight disabled and utilities unlayered to preserve the existing cascade. */
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" prefix(tw) source("../..");
 
 html {
   font-family: var(--font-family);
@@ -511,7 +511,7 @@ hr {
 /* admin tailwind styling */
 .__admin {
   h1 {
-    @apply tw-text-[28px] tw-font-medium;
+    @apply tw:text-[28px] tw:font-medium;
   }
 }
 

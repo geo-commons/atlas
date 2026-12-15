@@ -6,17 +6,17 @@
     :draggable="false"
     :header="'Kaart printen'"
     :dismissable-mask="true"
-    class="tw-w-[90%] md:tw-w-[50%]"
+    class="tw:w-[90%] tw:md:w-[50%]"
     @update:visible="closeModal"
   >
-    <form method="POST" class="tw-flex tw-flex-col tw-gap-4" @submit="onSubmit">
-      <div class="tw-flex tw-flex-col tw-gap-4">
-        <div class="tw-flex tw-flex-col">
+    <form method="POST" class="tw:flex tw:flex-col tw:gap-4" @submit="onSubmit">
+      <div class="tw:flex tw:flex-col tw:gap-4">
+        <div class="tw:flex tw:flex-col">
           <label class="label" for="title">Titel</label>
           <InputText id="title" v-model="title" class="input" name="title" placeholder="Kies optioneel een titel" />
         </div>
 
-        <div class="tw-flex tw-flex-col">
+        <div class="tw:flex tw:flex-col">
           <label class="label" for="remarks">Opmerkingen</label>
           <Textarea
             id="remarks"
@@ -30,14 +30,14 @@
         </div>
       </div>
 
-      <div class="tw-flex tw-flex-col tw-gap-4 tw-w-full">
-        <div class="tw-flex tw-flex-col md:tw-grid md:tw-grid-cols-2 tw-gap-4">
-          <div class="tw-flex tw-flex-col">
+      <div class="tw:flex tw:flex-col tw:gap-4 tw:w-full">
+        <div class="tw:flex tw:flex-col tw:md:grid tw:md:grid-cols-2 tw:gap-4">
+          <div class="tw:flex tw:flex-col">
             <label class="label" for="format">Formaat</label>
             <Select
               id="format"
               v-model="format"
-              class="tw-w-full"
+              class="tw:w-full"
               name="format"
               :options="availableFormats"
               option-label="label"
@@ -45,12 +45,12 @@
             />
           </div>
 
-          <div class="tw-flex tw-flex-col">
+          <div class="tw:flex tw:flex-col">
             <label class="label" for="orientation">Orientatie</label>
             <Select
               id="orientation"
               v-model="orientation"
-              class="tw-w-full"
+              class="tw:w-full"
               name="orientation"
               :options="availableOrientations"
               option-label="label"
@@ -59,24 +59,24 @@
           </div>
         </div>
 
-        <div class="tw-flex tw-gap-2 tw-justify-between tw-w-full tw-mt-4">
+        <div class="tw:flex tw:gap-2 tw:justify-between tw:w-full tw:mt-4">
           <label class="label" for="showLegend">Toon legenda</label>
           <ToggleSwitch id="showLegend" v-model="showLegend" name="showLegend" />
         </div>
 
-        <div class="tw-flex tw-gap-2 tw-justify-between tw-w-full">
+        <div class="tw:flex tw:gap-2 tw:justify-between tw:w-full">
           <label class="label" for="showDateTime">Toon datum/tijd</label>
           <ToggleSwitch id="showDateTime" v-model="showDateTime" name="showDateTime" />
         </div>
 
-        <div class="tw-flex tw-gap-2 tw-justify-between tw-w-full">
+        <div class="tw:flex tw:gap-2 tw:justify-between tw:w-full">
           <label class="label" for="showScale">Toon schaal</label>
           <ToggleSwitch id="showScale" v-model="showScale" name="showScale" />
         </div>
 
-        <div class="tw-flex tw-gap-2 tw-justify-between tw-w-full">
-          <div class="tw-flex tw-gap-2 tw-items-center">
-            <label class="label tw-flex tw-gap-2 tw-items-center" for="showLogo">
+        <div class="tw:flex tw:gap-2 tw:justify-between tw:w-full">
+          <div class="tw:flex tw:gap-2 tw:items-center">
+            <label class="label tw:flex tw:gap-2 tw:items-center" for="showLogo">
               Toon organisatielogo
               <Button
                 v-if="!config?.organization_logo"
@@ -92,21 +92,21 @@
           <ToggleSwitch
             id="showLogo"
             v-model="showLogo"
-            class="tw-flex-shrink-0"
+            class="tw:shrink-0"
             name="showLogo"
             :disabled="!config?.organization_logo"
           />
         </div>
 
-        <div class="tw-flex tw-gap-2 tw-justify-between tw-w-full">
+        <div class="tw:flex tw:gap-2 tw:justify-between tw:w-full">
           <label class="label" for="showNorth">Toon noordpijl</label>
           <ToggleSwitch id="showNorth" v-model="showNorth" name="showNorth" />
         </div>
       </div>
     </form>
     <template #footer>
-      <Button type="button" outlined class="!tw-font-medium" @click="closeModal">Sluiten</Button>
-      <Button type="button" class="!tw-font-medium" :disabled="loading" @click="onSubmit">
+      <Button type="button" outlined class="tw:font-medium!" @click="closeModal">Sluiten</Button>
+      <Button type="button" class="tw:font-medium!" :disabled="loading" @click="onSubmit">
         <i v-if="loading" class="pi pi-spin pi-spinner-dotted"></i>
         Afdrukken
       </Button>

@@ -10,7 +10,7 @@
     <div class="renderer-container">
       <ConfirmPopup group="templating">
         <template #message="slotProps">
-          <div class="tw-px-4">
+          <div class="tw:px-4">
             <i :class="slotProps.message.icon" class=""></i>
             <p>{{ slotProps.message.message }}</p>
           </div>

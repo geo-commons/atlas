@@ -6,49 +6,49 @@
     :draggable="false"
     :header="layer.title"
     :dismissable-mask="true"
-    class="tw-w-[90%] md:tw-w-[70%] tw-max-w-[900px]"
+    class="tw:w-[90%] tw:md:w-[70%] tw:max-w-[900px]"
     @update:visible="(value: boolean) => emit('update:modelValue', value)"
   >
     <div v-if="layer.metadataset" class="modal-content">
-      <div v-if="layer.description" class="tw-mb-6">
-        <h3 class="tw-m-0">Beschrijving laag</h3>
-        <div class="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-leading-relaxed">
+      <div v-if="layer.description" class="tw:mb-6">
+        <h3 class="tw:m-0">Beschrijving laag</h3>
+        <div class="tw:m-0 tw:whitespace-pre-wrap tw:wrap-break-word tw:leading-relaxed">
           <markdown :source="layer.description" />
         </div>
       </div>
 
-      <div v-if="layer.metadataset?.abstract" class="tw-mb-6">
-        <h3 class="tw-m-0">Over deze dataset</h3>
-        <p class="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-leading-relaxed">
+      <div v-if="layer.metadataset?.abstract" class="tw:mb-6">
+        <h3 class="tw:m-0">Over deze dataset</h3>
+        <p class="tw:m-0 tw:whitespace-pre-wrap tw:wrap-break-word tw:leading-relaxed">
           {{ layer.metadataset?.abstract }}
         </p>
       </div>
 
-      <div v-if="layer.metadataset?.description && isLoggedIn" class="tw-mb-6">
-        <h3 class="tw-m-0">Beschrijving <VisibilityIndicator visibility="Intern" /></h3>
-        <p class="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-leading-relaxed">
+      <div v-if="layer.metadataset?.description && isLoggedIn" class="tw:mb-6">
+        <h3 class="tw:m-0">Beschrijving <VisibilityIndicator visibility="Intern" /></h3>
+        <p class="tw:m-0 tw:whitespace-pre-wrap tw:wrap-break-word tw:leading-relaxed">
           <RichValue :data-value="layer.metadataset?.description" />
         </p>
       </div>
 
-      <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-12 lg:tw-gap-10">
-        <div class="lg:tw-col-span-7">
-          <div v-for="section in tableData" v-show="section.show" :key="section.title" class="tw-mb-8">
-            <h3 class="tw-m-0">{{ section.title }}</h3>
-            <table class="tw-w-full tw-border-collapse">
+      <div class="tw:grid tw:grid-cols-1 tw:lg:grid-cols-12 tw:lg:gap-10">
+        <div class="tw:lg:col-span-7">
+          <div v-for="section in tableData" v-show="section.show" :key="section.title" class="tw:mb-8">
+            <h3 class="tw:m-0">{{ section.title }}</h3>
+            <table class="tw:w-full tw:border-collapse">
               <tbody>
-                <tr v-for="row in section.rows" v-show="row.show" :key="row.label" class="tw-block sm:tw-table-row">
+                <tr v-for="row in section.rows" v-show="row.show" :key="row.label" class="tw:block tw:sm:table-row">
                   <td
-                    class="tw-block sm:tw-table-cell tw-pr-3 lg:tw-pr-8 sm:tw-w-[12rem] sm:tw-min-w-[12rem] lg:tw-w-[18rem] lg:tw-min-w-[18rem] tw-pt-3 tw-pb-0 tw-px-1 sm:tw-py-3"
+                    class="tw:block tw:sm:table-cell tw:pr-3 tw:lg:pr-8 tw:sm:w-48 tw:sm:min-w-48 tw:lg:w-[18rem] tw:lg:min-w-[18rem] tw:pt-3 tw:pb-0 tw:px-1 tw:sm:py-3"
                   >
-                    <span class="tw-text-[var(--color-text-grey)]">{{ row.label }}</span>
+                    <span class="tw:text-(--color-text-grey)">{{ row.label }}</span>
                     <VisibilityIndicator v-if="row.hasVisibilityIndicator" visibility="Intern" />
                   </td>
-                  <td class="tw-block sm:tw-table-cell tw-break-words tw-pb-3 tw-pt-0 tw-px-1 sm:tw-py-3">
+                  <td class="tw:block tw:sm:table-cell tw:wrap-break-word tw:pb-3 tw:pt-0 tw:px-1 tw:sm:py-3">
                     <!-- Email type -->
                     <a
                       v-if="row.type === 'email' && row.value"
-                      class="tw-text-blue-600 tw-no-underline hover:tw-underline"
+                      class="tw:text-blue-600 tw:no-underline tw:hover:underline"
                       :href="`mailto:${row.value.toLowerCase()}`"
                     >
                       {{ row.value.toLowerCase() }}
@@ -308,6 +308,8 @@ const tableData = computed(() => {
 </script>
 
 <style scoped>
+@reference "../assets/styles/main.css";
+
 .modal-content {
   display: flex;
   flex-direction: column;
@@ -316,11 +318,11 @@ const tableData = computed(() => {
 
 table tbody tr:not(:last-child) td {
   border-bottom: 1px solid;
-  @apply tw-border-gray-300;
+  @apply tw:border-gray-300;
 }
 
 /* Matches Tailwind's `sm` breakpoint (640px). Below it the label/value cells
-   stack vertically (sm:tw-table-row), so only the value cell keeps the divider
+   stack vertically (tw:sm:table-row), so only the value cell keeps the divider
    instead of drawing a line between the stacked label and value. */
 @media (max-width: 639px) {
   table tbody tr:not(:last-child) td:first-child {

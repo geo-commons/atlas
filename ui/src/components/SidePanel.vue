@@ -7,12 +7,12 @@
       :style="{ width: fullScreen ? '100%' : large && !resizable ? '50%' : panelWidth }"
       :data-testid="testId"
     >
-      <div class="wrapper-content tw-max-h-full">
+      <div class="wrapper-content tw:max-h-full">
         <template v-if="$slots.header">
           <slot name="header"></slot>
         </template>
 
-        <div v-if="$slots.search" class="header tw-mb-4">
+        <div v-if="$slots.search" class="header tw:mb-4">
           <slot name="search"></slot>
         </div>
 
@@ -20,9 +20,9 @@
           <slot></slot>
         </div>
 
-        <footer v-if="$slots.footer" class="tw-w-full tw-bg-white">
-          <div class="tw-px-3">
-            <hr class="tw-my-0 tw-border-t tw-border-gray-200" />
+        <footer v-if="$slots.footer" class="tw:w-full tw:bg-white">
+          <div class="tw:px-3">
+            <hr class="tw:my-0 tw:border-t tw:border-gray-200" />
           </div>
           <slot name="footer"></slot>
         </footer>

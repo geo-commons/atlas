@@ -4,7 +4,7 @@
     <div v-if="!loading && error" class="warning-text">Er is iets fout gegaan bij het laden van de kaart</div>
     <iframe
       v-show="!loading && !error"
-      class="embed-iframe tw-h-[24rem] md:tw-h-[32rem] lg:tw-h-[40rem]"
+      class="embed-iframe tw:h-96 tw:md:h-128 tw:lg:h-160"
       :src="embedUrl"
       aria-hidden="false"
       tabindex="0"

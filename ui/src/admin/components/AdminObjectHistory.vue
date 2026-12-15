@@ -86,7 +86,7 @@ watch(
     </Accordion>
     <button
       v-if="nextUrl"
-      class="button __tertiary tw-mt-4"
+      class="button __tertiary tw:mt-4"
       type="button"
       :disabled="isLoading"
       @click="loadHistory(nextUrl, true)"

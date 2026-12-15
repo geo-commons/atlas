@@ -1,20 +1,20 @@
 <template>
   <Button
-    class="!tw-text-sm !tw-font-medium tw-mt-4"
+    class="tw:text-sm! tw:font-medium! tw:mt-4"
     @click="
       () => {
         showAddNewTableDrawer = true;
       }
     "
   >
-    <AddIcon class="tw-w-4 tw-h-4" />
+    <AddIcon class="tw:w-4 tw:h-4" />
     Nieuwe relatie
   </Button>
   <div
-    class="tw-mt-4 tw-bg-white tw-rounded-lg tw-border tw-border-gray-200 tw-p-4 tw-border-solid tw-flex tw-flex-col tw-gap-4 tw-items-start"
+    class="tw:mt-4 tw:bg-white tw:rounded-lg tw:border tw:border-gray-200 tw:p-4 tw:border-solid tw:flex tw:flex-col tw:gap-4 tw:items-start"
   >
-    <div v-for="(table, tableIndex) in relatedTables" :key="table.id" class="tw-w-full">
-      <div class="tw-flex tw-flex-row tw-gap-2">
+    <div v-for="(table, tableIndex) in relatedTables" :key="table.id" class="tw:w-full">
+      <div class="tw:flex tw:flex-row tw:gap-2">
         <div v-if="relatedTables">
           <button
             v-tippy="{ placement: 'bottom' }"
@@ -39,28 +39,28 @@
             <ArrowDownIcon class="icon __small" />
           </button>
         </div>
-        <Panel :header="table.title" toggleable class="tw-flex-1">
-          <div class="tw-space-y-4">
+        <Panel :header="table.title" toggleable class="tw:flex-1">
+          <div class="tw:space-y-4">
             <div>Naar de tabel: {{ table.title }}</div>
 
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-2">Aangepaste titel</label>
+              <label class="tw:block tw:text-sm tw:font-medium tw:text-gray-700 tw:mb-2">Aangepaste titel</label>
               <InputText
                 :model-value="table.related_table_title"
-                class="tw-block tw-w-full tw-border tw-border-gray-300 tw-rounded tw-px-2 tw-py-1"
+                class="tw:block tw:w-full tw:border tw:border-gray-300 tw:rounded-sm tw:px-2 tw:py-1"
                 :value="table.related_table_title"
                 @update:model-value="(value) => updateTitle(table.id, value)"
               />
             </div>
 
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-2"> Field Mapping (JSON) </label>
+              <label class="tw:block tw:text-sm tw:font-medium tw:text-gray-700 tw:mb-2"> Field Mapping (JSON) </label>
               <CodeMirror
                 :id="`field-mapping-${table.id}`"
                 :model-value="formatFieldMapping(table.field_mapping)"
                 :extensions="[extensions]"
                 :basic="false"
-                class="!tw-text-sm tw-border tw-border-gray-300 tw-rounded"
+                class="tw:text-sm! tw:border tw:border-gray-300 tw:rounded-sm"
                 @update:model-value="(value) => updateFieldMapping(table.id, value)"
               />
             </div>
@@ -79,23 +79,23 @@
       </div>
     </div>
     <Drawer v-model:visible="showAddNewTableDrawer" position="right" header="Nieuwe relatie naar tabel toevoegen">
-      <div class="tw-space-y-4">
+      <div class="tw:space-y-4">
         <div>
-          <label class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-2"> Selecteer een tabel </label>
+          <label class="tw:block tw:text-sm tw:font-medium tw:text-gray-700 tw:mb-2"> Selecteer een tabel </label>
           <Select
             v-model="selectedTable"
             :options="options"
             option-label="title"
             placeholder="Kies een tabel"
-            class="tw-w-full"
+            class="tw:w-full"
             :disabled="!options || options.length === 0"
           />
         </div>
-        <div class="tw-flex tw-gap-2">
-          <Button class="!tw-text-sm !tw-font-medium" :disabled="!selectedTable" @click="addRelatedTable">
+        <div class="tw:flex tw:gap-2">
+          <Button class="tw:text-sm! tw:font-medium!" :disabled="!selectedTable" @click="addRelatedTable">
             Toevoegen
           </Button>
-          <Button class="!tw-text-sm !tw-font-medium" severity="secondary" @click="cancelAddTable"> Annuleren</Button>
+          <Button class="tw:text-sm! tw:font-medium!" severity="secondary" @click="cancelAddTable"> Annuleren</Button>
         </div>
       </div>
     </Drawer>

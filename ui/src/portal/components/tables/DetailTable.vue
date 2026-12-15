@@ -1,25 +1,25 @@
 <template>
-  <h3 class="tw-mt-0 tw-mb-2">{{ selectedRelatedTableTitle }}</h3>
+  <h3 class="tw:mt-0 tw:mb-2">{{ selectedRelatedTableTitle }}</h3>
   <div v-if="feature">
-    <div class="tw-flex tw-flex-col tw-gap-2">
-      <div v-for="(value, index) in tableItems" :key="index" class="tw-grid tw-grid-cols-3">
-        <div class="tw-col-span-1 !tw-text-[var(--color-text-grey)] header">
+    <div class="tw:flex tw:flex-col tw:gap-2">
+      <div v-for="(value, index) in tableItems" :key="index" class="tw:grid tw:grid-cols-3">
+        <div class="tw:col-span-1 tw:text-(--color-text-grey)! header">
           {{ formatFriendlyFieldLabel(value, selectedRelatedTable?.friendly_fields) }}
         </div>
-        <div class="tw-col-span-2">
+        <div class="tw:col-span-2">
           <RichValue :data-key="getResolvedKey(value)" :data-value="fetchDot(value, feature)" />
         </div>
       </div>
-      <div v-for="property in Object.keys(templateFields)" :key="property" class="tw-grid tw-grid-cols-3">
-        <div class="tw-col-span-1 !tw-text-[var(--color-text-grey) header">
+      <div v-for="property in Object.keys(templateFields)" :key="property" class="tw:grid tw:grid-cols-3">
+        <div class="tw:col-span-1 tw:text-(--color-text-grey)! header">
           {{ formatRawString(property) }}
         </div>
-        <div class="tw-col-span-2">
+        <div class="tw:col-span-2">
           <MarkdownTemplate :source="templateFields[property]" :data="feature" />
         </div>
       </div>
     </div>
-    <h3 v-if="selectedRelatedTable?.related_tables?.length" class="tw-mt-8 tw-mb-2">Gerelateerde data</h3>
+    <h3 v-if="selectedRelatedTable?.related_tables?.length" class="tw:mt-8 tw:mb-2">Gerelateerde data</h3>
     <Accordion :value="[0]" multiple>
       <RelatedTableAccordionPanel
         v-for="(table, key) in selectedRelatedTable?.related_tables ?? []"
@@ -43,13 +43,13 @@
       </RelatedTableAccordionPanel>
     </Accordion>
   </div>
-  <div v-else-if="loading" class="tw-px-2 tw-mt-4 tw-flex tw-justify-center tw-items-center">
+  <div v-else-if="loading" class="tw:px-2 tw:mt-4 tw:flex tw:justify-center tw:items-center">
     <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
   </div>
-  <div v-else-if="errorMessage" class="tw-mt-4 tw-mb-2 tw-px-2">
+  <div v-else-if="errorMessage" class="tw:mt-4 tw:mb-2 tw:px-2">
     <Message severity="error">{{ errorMessage }}</Message>
   </div>
-  <div v-else class="tw-mt-4 tw-mb-2 tw-px-2">
+  <div v-else class="tw:mt-4 tw:mb-2 tw:px-2">
     <Message severity="secondary">Geen resultaat gevonden.</Message>
   </div>
 </template>

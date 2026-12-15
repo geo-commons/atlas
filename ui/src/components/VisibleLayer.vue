@@ -2,7 +2,7 @@
   <li class="layer-wrapper">
     <ExpandButton :title="layer.title" :is-open="isOpen" @show-content="onToggleOpen">
       <template #header>
-        <div v-if="!sortLayers" class="tw-flex tw-items-center">
+        <div v-if="!sortLayers" class="tw:flex tw:items-center">
           <div v-if="showTransparencyControl" class="opacity-wrapper">
             <input
               v-if="showSlider"
@@ -66,7 +66,7 @@
         </div>
         <div
           v-else
-          class="tw-flex tw-items-center"
+          class="tw:flex tw:items-center"
           :class="index === visibleLayers.length - 1 ? 'extra-padding-right' : ''"
         >
           <button
@@ -100,23 +100,23 @@
             class="legend"
             :alt="`Legenda voor laag ${layer.title}`"
           />
-          <div v-if="layerHasLegend && legendJson" class="tw-flex tw-flex-col tw-gap-2">
+          <div v-if="layerHasLegend && legendJson" class="tw:flex tw:flex-col tw:gap-2">
             <div v-for="legendField in legendJson" :key="legendField.name">
-              <div v-if="legendField.filter" class="tw-flex tw-flex-row tw-items-start tw-gap-2">
+              <div v-if="legendField.filter" class="tw:flex tw:flex-row tw:items-start tw:gap-2">
                 <Checkbox
                   v-model="selectedLegendFilters"
                   :input-id="legendField.name"
                   :value="legendField.filter"
                   @update:model-value="updateLegendFilters"
                 />
-                <label :for="legendField.name" class="tw-flex tw-flex-row tw-items-start tw-gap-2">
+                <label :for="legendField.name" class="tw:flex tw:flex-row tw:items-start tw:gap-2">
                   <img :src="getLegendFieldImage(legendField.name)" />{{
                     legendField.title ? legendField.title : legendField.name
                   }}
                 </label>
               </div>
               <div v-else>
-                <div class="tw-flex tw-flex-row tw-items-start tw-gap-2">
+                <div class="tw:flex tw:flex-row tw:items-start tw:gap-2">
                   <img :src="getLegendFieldImage(legendField.name)" />{{
                     legendField.title ? legendField.title : legendField.name
                   }}

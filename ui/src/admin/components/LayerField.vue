@@ -1,7 +1,7 @@
 <template>
   <div class="layer-field">
     <Select
-      class="!tw-mt-2"
+      class="tw:mt-2!"
       :model-value="selectedLayer"
       placeholder="Kies een laag"
       filter-placeholder="Zoek laag"

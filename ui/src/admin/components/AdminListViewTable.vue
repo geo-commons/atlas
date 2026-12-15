@@ -136,14 +136,14 @@ defineExpose({ resetSelection });
 </script>
 
 <template>
-  <div class="card !tw-text-md tw-overflow-x-scroll">
-    <table class="admin-table tw-rounded-md">
+  <div class="card tw:overflow-x-scroll">
+    <table class="admin-table tw:rounded-md">
       <thead>
         <tr class="table-border">
-          <th v-if="items.length && props.enableActions" class="tw-w-8 tw-p-2">
+          <th v-if="items.length && props.enableActions" class="tw:w-8 tw:p-2">
             <Checkbox v-model="selectAllRows" :binary="true" @update:model-value="onSelectAllRows" />
           </th>
-          <th v-for="header in props.tableHeaders" :key="header.key" class="first:tw-pl-4">
+          <th v-for="header in props.tableHeaders" :key="header.key" class="tw:first:pl-4">
             <AdminListViewTableHeader
               :header="header"
               :sort="props.sort"
@@ -157,7 +157,7 @@ defineExpose({ resetSelection });
       </thead>
       <tbody v-if="items.length">
         <tr v-for="row in items" :key="row.id" class="table-border">
-          <td v-if="props.enableActions" class="tw-w-8 tw-p-2">
+          <td v-if="props.enableActions" class="tw:w-8 tw:p-2">
             <Checkbox
               :model-value="selectedRowsCheckedValue[row.id]"
               :binary="true"
@@ -165,7 +165,7 @@ defineExpose({ resetSelection });
             />
           </td>
 
-          <td v-for="header in tableHeaders" :key="header.key" class="first:tw-pl-4">
+          <td v-for="header in tableHeaders" :key="header.key" class="tw:first:pl-4">
             <AuditLogEntryDetails v-if="header.showAuditDetails" :entry="row" />
             <Tag
               v-else-if="header.tagActionIdKey"
@@ -189,7 +189,7 @@ defineExpose({ resetSelection });
           <td v-if="props.enableEdit" class="btn-col">
             <button
               v-tippy="{ placement: 'bottom' }"
-              class="iconbutton __normal __round __admin_hover tw-my-1"
+              class="iconbutton __normal __round __admin_hover tw:my-1"
               :aria-label="`${row[props.tableHeaders[0].header]} configureren`"
               content="Wijzig"
               type="button"
@@ -201,7 +201,7 @@ defineExpose({ resetSelection });
           <td v-if="props.viewBaseUrl" class="btn-col">
             <a
               v-tippy="{ placement: 'bottom' }"
-              class="iconbutton __normal __round __admin_hover tw-my-1 tw-bg-white"
+              class="iconbutton __normal __round __admin_hover tw:my-1 tw:bg-white"
               :aria-label="`${row[props.tableHeaders[0].header]} bekijken`"
               content="Bekijk"
               type="button"
@@ -215,7 +215,7 @@ defineExpose({ resetSelection });
             <button
               v-tippy="{ placement: 'bottom' }"
               :disabled="blockDelete(row)"
-              class="iconbutton __normal __round __admin_hover tw-my-1"
+              class="iconbutton __normal __round __admin_hover tw:my-1"
               aria-label="Verwijder"
               type="button"
               content="Verwijder"
@@ -228,7 +228,7 @@ defineExpose({ resetSelection });
       </tbody>
       <tbody v-else>
         <tr class="table-border">
-          <td class="tw-pl-4 tw-py-4">Geen resultaten gevonden</td>
+          <td class="tw:pl-4 tw:py-4">Geen resultaten gevonden</td>
         </tr>
       </tbody>
     </table>

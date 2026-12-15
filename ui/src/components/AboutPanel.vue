@@ -2,26 +2,26 @@
   <SidePanel
     initial-size-medium
     :show-panel="showPanel && features?.showAbout"
-    class="about-panel tw-flex tw-flex-col tw-overflow-y-auto"
+    class="about-panel tw:flex tw:flex-col tw:overflow-y-auto"
     :expandable="false"
     @close-side-panel="closeAbout"
   >
     <template #header>
       <header
-        class="about-panel__header tw-flex tw-flex-col tw-relative tw-z-[1] tw-shrink-0"
+        class="about-panel__header tw:flex tw:flex-col tw:relative tw:z-1 tw:shrink-0"
         :style="
           features?.showAboutThumbnail && (map?.thumbnail || thumbnail || '')
             ? `--header-bg: url('${map?.thumbnail || thumbnail || ''}')`
             : ''
         "
       >
-        <div class="tw-p-4 tw-mt-auto tw-text-white">
+        <div class="tw:p-4 tw:mt-auto tw:text-white">
           <h1>{{ aboutTitle || map?.about_title || "" }}</h1>
         </div>
 
         <button
           v-tippy="{ placement: 'right' }"
-          class="iconbutton __normal __outline tw-absolute tw-top-4 tw-right-4 tw-z-2"
+          class="iconbutton __normal __outline tw:absolute tw:top-4 tw:right-4 tw:z-2"
           type="button"
           content="Sluit paneel"
           aria-label="Sluit paneel"
@@ -34,20 +34,20 @@
     <template #default>
       <markdown
         v-if="about || map?.about"
-        class="about-panel__content tw-p-4"
+        class="about-panel__content tw:p-4"
         :source="processedAbout"
         :inline="false"
       />
     </template>
 
     <template v-if="features?.showAboutButton" #footer>
-      <div class="tw-p-4">
+      <div class="tw:p-4">
         <Button
           :label="copyButtonLabel"
           outlined
           severity="secondary"
           :icon="copyButtonIcon"
-          class="tw-w-full"
+          class="tw:w-full"
           @click="copyMapLink()"
         />
       </div>
@@ -148,7 +148,8 @@ const processedAbout = computed(() => {
   }
   ul,
   ol {
-    @apply tw-list-disc tw-pl-4;
+    list-style-type: disc;
+    padding-left: 1rem;
   }
 
   h1:not(:first-child),

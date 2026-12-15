@@ -1,21 +1,21 @@
 <template>
   <div>
-    <div class="tw-relative">
+    <div class="tw:relative">
       <i
-        class="pi pi-search tw-absolute tw-left-4 tw-top-1/2 -tw-translate-y-1/2 tw-text-lg tw-text-gray-400"
+        class="pi pi-search tw:absolute tw:left-4 tw:top-1/2 tw:-translate-y-1/2 tw:text-lg tw:text-gray-400"
         aria-hidden="true"
       ></i>
       <input
         :value="searchQuery"
         type="search"
         :placeholder="placeholder"
-        class="tw-w-full tw-pl-12 tw-pr-4 tw-py-3.5 !tw-border !tw-border-solid !tw-border-gray-300 tw-rounded-xl focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-[var(--color-primary-organization)] focus:!tw-border-[var(--color-primary-organization)] tw-text-base tw-bg-white"
+        class="tw:w-full tw:pl-12 tw:pr-4 tw:py-3.5 tw:border! tw:border-solid! tw:border-gray-300! tw:rounded-xl tw:focus:outline-hidden tw:focus:ring-2 tw:focus:ring-(--color-primary-organization) tw:focus:border-(--color-primary-organization)! tw:text-base tw:bg-white"
         @keyup="(e) => setSearchQuery(e)"
         @keydown.enter="onSearch"
       />
     </div>
     <button
-      class="tw-mt-5 tw-px-8 tw-py-3 tw-rounded-xl tw-bg-[var(--color-primary-organization)] hover:tw-opacity-90 tw-text-white tw-font-medium tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+      class="tw:mt-5 tw:px-8 tw:py-3 tw:rounded-xl tw:bg-(--color-primary-organization) tw:hover:opacity-90 tw:text-white tw:font-medium tw:transition-colors tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
       aria-label="Zoeken"
       @click="onSearch"
     >

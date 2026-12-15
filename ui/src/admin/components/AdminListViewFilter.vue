@@ -27,21 +27,21 @@ export type TableFilter = {
 </script>
 
 <template>
-  <div class="tw-pb-4 tw-flex tw-flex-col md:tw-flex-row md:tw-justify-between md:tw-items-end tw-gap-2">
-    <InputGroup class="!tw-w-full md:!tw-w-1/4">
-      <InputGroupAddon class="tw-w-10">
-        <i class="pi pi-search !tw-h-4 !tw-w-4"></i>
+  <div class="tw:pb-4 tw:flex tw:flex-col tw:md:flex-row tw:md:justify-between tw:md:items-end tw:gap-2">
+    <InputGroup class="tw:w-full! tw:md:w-1/4!">
+      <InputGroupAddon class="tw:w-10">
+        <i class="pi pi-search tw:h-4! tw:w-4!"></i>
       </InputGroupAddon>
       <InputText
         :model-value="props.params.get('search')"
-        class="!tw-text-sm"
+        class="tw:text-sm!"
         :placeholder="'Zoek op ' + props.singularName.toLowerCase()"
         @update:model-value="(value: string) => emit('update-search-term', value)"
       />
     </InputGroup>
-    <div class="tw-flex tw-flex-col md:tw-flex-row tw-gap-2 tw-max-w-full">
-      <div v-for="filter in tableFilters" :key="filter.key" class="tw-flex tw-flex-col tw-gap-1">
-        <span class="tw-font-medium tw-text-sm">{{ filter.name }}</span>
+    <div class="tw:flex tw:flex-col tw:md:flex-row tw:gap-2 tw:max-w-full">
+      <div v-for="filter in tableFilters" :key="filter.key" class="tw:flex tw:flex-col tw:gap-1">
+        <span class="tw:font-medium tw:text-sm">{{ filter.name }}</span>
         <AdminListViewMultiSelect
           :filter="filter"
           @update-list-filters="(value: any, key: string) => emit('update-list-filters', value, key)"

@@ -81,10 +81,10 @@
             class="category-wrapper"
             :class="
               showToggleAllLayersInCategory && [
-                '[&_.sublayers]:!tw-pl-0',
-                '[&_.sublayer>input]:!tw-left-[33px]',
-                '[&_.sublayer>label]:!tw-pl-[54px]',
-                '[&_.expand-button>.name]:tw-pl-6',
+                'tw:[&_.sublayers]:pl-0!',
+                'tw:[&_.sublayer>input]:left-[33px]!',
+                'tw:[&_.sublayer>label]:pl-[54px]!',
+                'tw:[&_.expand-button>.name]:pl-6',
               ]
             "
           >
@@ -95,12 +95,12 @@
             </template>
             <template v-if="showToggleAllLayersInCategory" #header>
               <label
-                class="tw-absolute tw-left-7 tw-top-0 tw-flex tw-h-full tw-w-6 tw-cursor-pointer tw-items-start tw-justify-center"
+                class="tw:absolute tw:left-7 tw:top-0 tw:flex tw:h-full tw:w-6 tw:cursor-pointer tw:items-start tw:justify-center"
                 @click.stop
               >
                 <input
                   :id="`category-layer-toggle-${category.id}`"
-                  class="tw-m-0 tw-mt-2.5 tw-h-3.5 tw-w-3.5 tw-cursor-pointer"
+                  class="tw:m-0 tw:mt-2.5 tw:h-3.5 tw:w-3.5 tw:cursor-pointer"
                   :checked="getVisibleLayerCount(category) > 0"
                   :indeterminate="hasPartiallyVisibleCategoryLayers(category)"
                   :disabled="getCategoryLayersAvailableForToggle(category).length === 0"
@@ -125,12 +125,12 @@
                 <li
                   v-for="subcategory in category.subcategories"
                   :key="subcategory.id"
-                  :class="{ 'tw-ml-6': showToggleAllLayersInCategory }"
+                  :class="{ 'tw:ml-6': showToggleAllLayersInCategory }"
                 >
                   <ExpandButton
                     :title="subcategory.title"
                     :is-open="debouncedSearchQuery != ''"
-                    :class="{ '!-tw-ml-2.5': !showToggleAllLayersInCategory }"
+                    :class="{ 'tw:-ml-2.5!': !showToggleAllLayersInCategory }"
                   >
                     <template #button>
                       <div v-if="subcategory.visibleLayerCount > 0" class="counter layer-counter">
@@ -139,12 +139,12 @@
                     </template>
                     <template v-if="showToggleAllLayersInCategory" #header>
                       <label
-                        class="tw-absolute tw-left-7 tw-top-0 tw-flex tw-h-full tw-w-6 tw-cursor-pointer tw-items-start tw-justify-center"
+                        class="tw:absolute tw:left-7 tw:top-0 tw:flex tw:h-full tw:w-6 tw:cursor-pointer tw:items-start tw:justify-center"
                         @click.stop
                       >
                         <input
                           :id="`category-layer-toggle-${subcategory.id}`"
-                          class="tw-m-0 tw-mt-2.5 tw-h-3.5 tw-w-3.5 tw-cursor-pointer"
+                          class="tw:m-0 tw:mt-2.5 tw:h-3.5 tw:w-3.5 tw:cursor-pointer"
                           :checked="getVisibleLayerCount(subcategory) > 0"
                           :indeterminate="hasPartiallyVisibleCategoryLayers(subcategory)"
                           :disabled="getCategoryLayersAvailableForToggle(subcategory).length === 0"
@@ -211,8 +211,8 @@
     <transition name="fade">
       <ul v-if="visibleLayers.length > 0 && panel === 'activeLayers'" id="visibleLayers" class="visible-layers">
         <li v-if="showLegendToolbar" class="tool-bar">
-          <div class="tw-flex tw-gap-1" :class="showToggleAllLayersInLegend ? 'tw-justify-between' : 'tw-justify-end'">
-            <div v-if="showToggleAllLayersInLegend" class="tw-flex">
+          <div class="tw:flex tw:gap-1" :class="showToggleAllLayersInLegend ? 'tw:justify-between' : 'tw:justify-end'">
+            <div v-if="showToggleAllLayersInLegend" class="tw:flex">
               <button
                 v-tippy="{ placement: 'right' }"
                 class="iconbutton __xs __round"

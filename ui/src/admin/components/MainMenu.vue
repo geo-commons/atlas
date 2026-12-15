@@ -1,5 +1,5 @@
 <template>
-  <div class="header container tw-bg-indigo-600">
+  <div class="header container tw:bg-indigo-600">
     <router-link to="/" class="dashboard-title">
       <MenuIcon class="icon __white" />
       Atlas beheer

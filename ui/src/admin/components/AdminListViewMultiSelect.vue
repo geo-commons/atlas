@@ -56,7 +56,7 @@ watch(
     :option-label="filter.label"
     placeholder="Kies waarde"
     filter-placeholder="Zoek waarde"
-    class="!tw-mt-0 !tw-text-sm md:!tw-max-w-48 md:!tw-min-w-48"
+    class="tw:mt-0! tw:text-sm! tw:md:max-w-48! tw:md:min-w-48!"
     filter
     :data-key="filter.dataKey"
     @update:model-value="updateListFilter"

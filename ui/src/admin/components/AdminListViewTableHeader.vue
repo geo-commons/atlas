@@ -26,7 +26,7 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
     v-tippy="{ placement: 'bottom' }"
     aria-label="Sorteer kolom"
     content="Sorteer"
-    class="tw-min-h-8"
+    class="tw:min-h-8"
     @click="
       () =>
         emit(
@@ -35,9 +35,9 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
         )
     "
   >
-    <span class="tw-flex tw-flex-row tw-gap-1 tw-items-center">
+    <span class="tw:flex tw:flex-row tw:gap-1 tw:items-center">
       {{ props.header.header }}
-      <span class="tw-mt-1">
+      <span class="tw:mt-1">
         <ChevronUpIcon
           v-if="
             (props.header.overrideKeyForFilter
@@ -55,5 +55,5 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
       </span>
     </span>
   </button>
-  <span v-else class="tw-inline-flex tw-min-h-8 tw-items-center">{{ props.header.header }}</span>
+  <span v-else class="tw:inline-flex tw:min-h-8 tw:items-center">{{ props.header.header }}</span>
 </template>

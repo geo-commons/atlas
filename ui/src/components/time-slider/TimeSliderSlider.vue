@@ -6,12 +6,12 @@
       mapStore.timeSliderMaxDate &&
       !mapStore.timeSliderCapabilitiesError
     "
-    class="tw-flex tw-items-center tw-gap-4 tw-bg-white tw-h-14 tw-px-4 tw-rounded-sm tw-shadow-md time-slider"
+    class="tw:flex tw:items-center tw:gap-4 tw:bg-white tw:h-14 tw:px-4 tw:rounded-xs tw:shadow-md time-slider"
   >
-    <span class="tw-text-xs tw-font-semibold tw-text-slate-500 tw-w-16 tw-text-right tw-select-none">{{
+    <span class="tw:text-xs tw:font-semibold tw:text-slate-500 tw:w-16 tw:text-right tw:select-none">{{
       minLabel
     }}</span>
-    <div class="tw-relative tw-flex-1 tw-px-1">
+    <div class="tw:relative tw:flex-1 tw:px-1">
       <span class="time-slider-tooltip" :style="{ left: `${tooltipPosition}%` }">{{ tooltipLabel }}</span>
       <Slider
         v-if="mapStore.timeSliderDisplayMode === ETimeSliderDisplayMode.Period"
@@ -20,7 +20,7 @@
         :max="maxStep"
         :step="1"
         range
-        class="tw-w-full"
+        class="tw:w-full"
         @update:model-value="onPeriodStepsChange"
       />
       <Slider
@@ -29,11 +29,11 @@
         :min="0"
         :max="maxStep"
         :step="1"
-        class="tw-w-full"
+        class="tw:w-full"
         @update:model-value="onReferenceStepChange"
       />
     </div>
-    <span class="tw-text-xs tw-font-semibold tw-text-slate-500 tw-w-16 tw-select-none">{{ maxLabel }}</span>
+    <span class="tw:text-xs tw:font-semibold tw:text-slate-500 tw:w-16 tw:select-none">{{ maxLabel }}</span>
   </div>
 </template>
 

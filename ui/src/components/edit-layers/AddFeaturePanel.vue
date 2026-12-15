@@ -3,16 +3,16 @@
     :visible="showAddFeaturePanel"
     header="Object toevoegen"
     :dismissable="false"
-    class="!tw-w-2/3 sm:!tw-w-1/2 md:!tw-w-[400px]"
+    class="tw:w-2/3! tw:sm:w-1/2! tw:md:w-[400px]!"
     @update:visible="onCancel"
   >
-    <div v-if="editLayerStore.selectedLayer" class="tw-py-4">
-      <div class="tw-flex tw-flex-col tw-gap-0">
-        <span class="tw-font-[var(--font-weight-bold)]">Actieve laag</span>
-        <p class="tw-mt-0">{{ editLayerStore.selectedLayer.name }}</p>
+    <div v-if="editLayerStore.selectedLayer" class="tw:py-4">
+      <div class="tw:flex tw:flex-col tw:gap-0">
+        <span class="tw:font-(weight:--font-weight-bold)">Actieve laag</span>
+        <p class="tw:mt-0">{{ editLayerStore.selectedLayer.name }}</p>
       </div>
 
-      <div v-if="layerTypeIsWFSOrWMSWFS && !drawerError" class="tw-flex tw-flex-col">
+      <div v-if="layerTypeIsWFSOrWMSWFS && !drawerError" class="tw:flex tw:flex-col">
         <ErrorAccordion :error="geoServerError" />
         <label class="form__label" for="edit-layer-panel-choose-layer">Objectgegevens</label>
         <LayerCrudForm
@@ -35,13 +35,13 @@
     </div>
 
     <template #footer>
-      <div class="tw-flex tw-flex-col tw-items-stretch tw-gap-2">
-        <Button label="Annuleren" icon="pi pi-times" class="tw-flex-auto" outlined @click="onCancel"></Button>
+      <div class="tw:flex tw:flex-col tw:items-stretch tw:gap-2">
+        <Button label="Annuleren" icon="pi pi-times" class="tw:flex-auto" outlined @click="onCancel"></Button>
         <Button
           :disabled="isSaveButtonDisabled"
           label="Opslaan"
           icon="pi pi-save"
-          class="tw-flex-auto"
+          class="tw:flex-auto"
           @click="submitFormManually"
         ></Button>
       </div>

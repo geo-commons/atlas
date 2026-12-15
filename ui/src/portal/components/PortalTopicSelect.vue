@@ -1,12 +1,12 @@
 <template>
-  <div class="tw-flex tw-gap-2">
+  <div class="tw:flex tw:gap-2">
     <Select
       v-model="selectedTopic"
       :options="topicCategories"
       option-label="label"
       option-value="value"
       placeholder="Selecteer een onderwerp"
-      class="tw-max-w-full"
+      class="tw:max-w-full"
       :loading="loading"
       :disabled="loading"
       show-clear

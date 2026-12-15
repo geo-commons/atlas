@@ -1,22 +1,22 @@
 <template>
   <div
-    class="tw-bg-white tw-px-4 tw-pt-2 tw-rounded-md tw-border-solid tw-border-[var(--color-grey-60)] tw-border-[1px] tw-flex tw-flex-col tw-gap-4 tw-w-full"
-    :class="isOpen ? 'tw-pb-4' : 'tw-pb-2'"
+    class="tw:bg-white tw:px-4 tw:pt-2 tw:rounded-md tw:border-solid tw:border-(--color-grey-60) tw:border tw:flex tw:flex-col tw:gap-4 tw:w-full"
+    :class="isOpen ? 'tw:pb-4' : 'tw:pb-2'"
   >
-    <div class="tw-flex tw-items-center tw-justify-between tw-gap-2">
+    <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
       <button
         type="button"
-        class="tw-flex tw-items-center tw-bg-transparent tw-gap-2 tw-border-0 tw-p-0 tw-cursor-pointer"
+        class="tw:flex tw:items-center tw:bg-transparent tw:gap-2 tw:border-0 tw:p-0 tw:cursor-pointer"
         :aria-label="`${isOpen ? 'Inklappen' : 'Uitklappen'}: ${category.title}`"
         @click="toggleOpen"
       >
         <i
-          class="pi pi-chevron-down tw-text-gray-400 tw-transition-transform tw-duration-300"
-          :class="{ 'tw-rotate-180': isOpen }"
+          class="pi pi-chevron-down tw:text-gray-400 tw:transition-transform tw:duration-300"
+          :class="{ 'tw:rotate-180': isOpen }"
         />
       </button>
       <label
-        class="tw-flex-1 tw-text-gray-400 tw-font-bold tw-cursor-pointer tw-text-[14px] tw-uppercase"
+        class="tw:flex-1 tw:text-gray-400 tw:font-bold tw:cursor-pointer tw:text-[14px] tw:uppercase"
         @click="toggleOpen"
       >
         {{ category.title }}
@@ -34,7 +34,7 @@
     </div>
 
     <Transition name="expand">
-      <div v-show="isOpen" class="tw-flex tw-flex-col tw-gap-2 tw-overflow-hidden">
+      <div v-show="isOpen" class="tw:flex tw:flex-col tw:gap-2 tw:overflow-hidden">
         <slot />
       </div>
     </Transition>

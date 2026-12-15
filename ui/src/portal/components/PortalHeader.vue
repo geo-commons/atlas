@@ -1,44 +1,44 @@
 <template>
   <header
-    class="tw-bg-white tw-border tw-border-solid tw-border-gray-200 tw-border-0 tw-border-b tw-relative tw-sticky tw-top-0 tw-z-50"
+    class="tw:bg-white tw:border tw:border-solid tw:border-gray-200 tw:border-0 tw:border-b tw:relative tw:sticky tw:top-0 tw:z-50"
   >
-    <div class="tw-mx-auto tw-px-6 tw-py-4 tw-flex tw-items-center tw-justify-between">
-      <div class="tw-flex tw-items-center tw-gap-6">
+    <div class="tw:mx-auto tw:px-6 tw:py-4 tw:flex tw:items-center tw:justify-between">
+      <div class="tw:flex tw:items-center tw:gap-6">
         <a
           href="#main-content"
-          class="tw-absolute tw-sr-only focus:tw-not-sr-only tw-text-[var(--color-primary-organization)] tw-px-4 tw-py-2 tw-bg-transparent"
+          class="tw:absolute tw:sr-only tw:focus:not-sr-only tw:text-(--color-primary-organization) tw:px-4 tw:py-2 tw:bg-transparent"
         >
           Ga direct naar inhoud
         </a>
         <a
           href="/"
-          class="tw-flex tw-items-center tw-gap-3 hover:tw-opacity-80 tw-transition-opacity tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2 focus-visible:tw-rounded-lg"
+          class="tw:flex tw:items-center tw:gap-3 tw:hover:opacity-80 tw:transition-opacity tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2 tw:focus-visible:rounded-lg"
         >
           <img
             v-if="globalStore.config?.organization_logo"
             :src="globalStore.config?.organization_logo ?? ''"
-            class="tw-h-9"
+            class="tw:h-9"
             :alt="`Logo van ${globalStore.config?.organization_name}`"
           />
           <span
             v-if="globalStore.config?.organization_name && !globalStore.config?.organization_logo"
-            class="tw-text-gray-700 tw-font-medium"
+            class="tw:text-gray-700 tw:font-medium"
             >{{ globalStore.config.organization_name }}</span
           >
         </a>
         <!-- Mobile menu button -->
         <button
           type="button"
-          class="tw-flex md:tw-hidden tw-items-center tw-justify-center tw-w-10 tw-h-10 tw-rounded-lg tw-text-gray-600 hover:tw-bg-gray-100 hover:tw-text-[var(--color-primary-organization)] tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+          class="tw:flex tw:md:hidden tw:items-center tw:justify-center tw:w-10 tw:h-10 tw:rounded-lg tw:text-gray-600 tw:hover:bg-gray-100 tw:hover:text-(--color-primary-organization) tw:transition-colors tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
           :aria-expanded="mobileMenuOpen"
           aria-label="Menu openen"
           @click="toggleMobileMenu"
         >
-          <i class="pi pi-bars tw-text-xl" aria-hidden="true"></i>
+          <i class="pi pi-bars tw:text-xl" aria-hidden="true"></i>
         </button>
       </div>
       <!-- Desktop nav -->
-      <nav class="tw-hidden md:tw-flex tw-items-center tw-gap-1" aria-label="Snel naar">
+      <nav class="tw:hidden tw:md:flex tw:items-center tw:gap-1" aria-label="Snel naar">
         <a
           v-for="link in visibleNavLinks"
           :key="link.href"
@@ -46,26 +46,26 @@
           :target="link.external ? '_blank' : undefined"
           :rel="link.external ? 'noopener noreferrer' : undefined"
           :class="[
-            'tw-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-transition-colors tw-text-sm tw-font-medium tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2',
+            'tw:flex tw:items-center tw:gap-2 tw:px-3 tw:py-2 tw:rounded-lg tw:transition-colors tw:text-sm tw:font-medium tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2',
             isLinkActive(link)
-              ? 'tw-bg-gray-100 tw-text-[var(--color-primary-organization)]'
-              : 'tw-text-gray-600 hover:tw-bg-gray-100 hover:tw-text-[var(--color-primary-organization)]',
+              ? 'tw:bg-gray-100 tw:text-(--color-primary-organization)'
+              : 'tw:text-gray-600 tw:hover:bg-gray-100 tw:hover:text-(--color-primary-organization)',
           ]"
         >
-          <i :class="['pi', link.icon, 'tw-text-base']" aria-hidden="true"></i>
+          <i :class="['pi', link.icon, 'tw:text-base']" aria-hidden="true"></i>
           <span>{{ link.label }}</span>
         </a>
       </nav>
-      <div class="tw-flex tw-items-center tw-gap-2">
-        <div v-if="globalStore.user" class="tw-flex tw-items-center">
+      <div class="tw:flex tw:items-center tw:gap-2">
+        <div v-if="globalStore.user" class="tw:flex tw:items-center">
           <UserMenu current-page="portaal" />
         </div>
         <a
           v-else
           :href="`/atlas/login?next=${encodeURIComponent(nextUrl)}`"
-          class="tw-flex tw-items-center tw-gap-2 tw-px-5 tw-py-2.5 tw-rounded-lg tw-border tw-border-[var(--color-primary-organization)] hover:tw-bg-[var(--color-primary-organization)] hover:tw-text-white tw-text-[var(--color-primary-organization)] tw-transition-colors tw-font-medium tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+          class="tw:flex tw:items-center tw:gap-2 tw:px-5 tw:py-2.5 tw:rounded-lg tw:border tw:border-(--color-primary-organization) tw:hover:bg-(--color-primary-organization) tw:hover:text-white tw:text-(--color-primary-organization) tw:transition-colors tw:font-medium tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
         >
-          <i class="pi pi-sign-in tw-text-base" aria-hidden="true"></i>
+          <i class="pi pi-sign-in tw:text-base" aria-hidden="true"></i>
           <span>Inloggen</span>
         </a>
       </div>
@@ -74,28 +74,28 @@
     <Transition name="mobile-menu">
       <nav
         v-show="mobileMenuOpen"
-        class="tw-absolute tw-left-0 tw-right-0 tw-top-full tw-z-50 tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-lg md:tw-hidden"
+        class="tw:absolute tw:left-0 tw:right-0 tw:top-full tw:z-50 tw:bg-white tw:border-b tw:border-gray-200 tw:shadow-lg tw:md:hidden"
         aria-label="Navigatie menu"
       >
-        <ul class="tw-py-2 tw-px-4 tw-space-y-1">
+        <ul class="tw:py-2 tw:px-4 tw:space-y-1">
           <li v-for="link in visibleNavLinks" :key="link.href">
             <a
               :href="link.href"
               :target="link.external ? '_blank' : undefined"
               :rel="link.external ? 'noopener noreferrer' : undefined"
               :class="[
-                'tw-group tw-flex tw-items-center tw-gap-3 tw-w-full tw-px-4 tw-py-3 tw-rounded-lg tw-transition-colors tw-text-base tw-font-medium tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2',
+                'tw:group tw:flex tw:items-center tw:gap-3 tw:w-full tw:px-4 tw:py-3 tw:rounded-lg tw:transition-colors tw:text-base tw:font-medium tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2',
                 isLinkActive(link)
-                  ? 'tw-bg-gray-100 tw-text-[var(--color-primary-organization)]'
-                  : 'tw-text-gray-600 hover:tw-bg-gray-100 hover:tw-text-[var(--color-primary-organization)]',
+                  ? 'tw:bg-gray-100 tw:text-(--color-primary-organization)'
+                  : 'tw:text-gray-600 tw:hover:bg-gray-100 tw:hover:text-(--color-primary-organization)',
               ]"
               @click="closeMobileMenu"
             >
-              <i :class="['pi', link.icon, 'tw-text-lg']" aria-hidden="true"></i>
+              <i :class="['pi', link.icon, 'tw:text-lg']" aria-hidden="true"></i>
               <span>{{ link.label }}</span>
               <span
                 v-if="link.external"
-                class="tw-transition-opacity tw-opacity-0 group-hover:tw-opacity-100 tw-ml-1"
+                class="tw:transition-opacity tw:opacity-0 tw:group-hover:opacity-100 tw:ml-1"
                 style="display: inline-flex; align-items: center"
               >
                 <i class="pi pi-external-link" aria-label="Externe link" />

@@ -57,7 +57,7 @@
         <div class="filters">
           <p v-if="!selectedLayerTitle">Kies eerst een laag voordat je de filters instelt.</p>
 
-          <div v-if="selectedLayerTitle" class="tw-flex tw-flex-col tw-gap-2">
+          <div v-if="selectedLayerTitle" class="tw:flex tw:flex-col tw:gap-2">
             <div v-for="facet in availableFacets" :key="facet" class="facet">
               <Checkbox
                 binary

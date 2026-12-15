@@ -93,7 +93,7 @@
           <vee-error-message class="form-error" name="list" />
         </div>
       </div>
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <div class="layer-setting">
           <label class="question-label" for="headers">Tabel kopjes</label>
           <Textarea
@@ -121,10 +121,10 @@
       </div>
     </div>
     <div class="config-btn-wrapper">
-      <Button text severity="secondary" class="!tw-text-sm !tw-font-semibold" type="button" @click="cancel()">
+      <Button text severity="secondary" class="tw:text-sm! tw:font-semibold!" type="button" @click="cancel()">
         Annuleer
       </Button>
-      <Button class="!tw-text-sm !tw-font-semibold" type="submit">
+      <Button class="tw:text-sm! tw:font-semibold!" type="submit">
         {{ template.edit ? "Pas toe" : "Voeg toe" }}
       </Button>
     </div>

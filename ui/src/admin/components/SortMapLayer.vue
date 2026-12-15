@@ -60,21 +60,21 @@ const { isDragging, isDropTarget } = useSortable({
 <template>
   <div
     ref="rowRef"
-    class="layer-row tw-flex tw-w-full tw-touch-none tw-items-center tw-gap-2 tw-rounded-md"
+    class="layer-row tw:flex tw:w-full tw:touch-none tw:items-center tw:gap-2 tw:rounded-md"
     :class="{
-      'tw-opacity-[0.55]': isDragging,
-      'tw-shadow-[inset_0_0_0_2px_var(--color-admin-primary)]': isDropTarget,
-      'tw-bg-[var(--color-admin-primary-hover)]': isDropTarget,
+      'tw:opacity-[0.55]': isDragging,
+      'tw:shadow-[inset_0_0_0_2px_var(--color-admin-primary)]': isDropTarget,
+      'tw:bg-(--color-admin-primary-hover)': isDropTarget,
     }"
   >
     <button
       v-if="showDragHandle"
       ref="handleRef"
       type="button"
-      class="drag-handle tw-border-0 tw-bg-transparent tw-p-2 tw-cursor-grab active:tw-cursor-grabbing"
+      class="drag-handle tw:border-0 tw:bg-transparent tw:p-2 tw:cursor-grab tw:active:cursor-grabbing"
       aria-label="Sorteer laag"
     >
-      <DragIcon class="tw-h-full tw-w-auto tw-opacity-50" aria-hidden="true" />
+      <DragIcon class="tw:h-full tw:w-auto tw:opacity-50" aria-hidden="true" />
     </button>
     <slot />
   </div>

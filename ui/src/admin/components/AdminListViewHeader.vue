@@ -91,27 +91,27 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="tw-flex tw-flex-col gap-2 md:tw-flex-row md:tw-justify-between md:tw-items-center tw-pb-4">
+  <div class="tw:flex tw:flex-col gap-2 tw:md:flex-row tw:md:justify-between tw:md:items-center tw:pb-4">
     <h1>{{ props.name }}</h1>
-    <div class="tw-flex tw-flex-col md:tw-flex-row tw-gap-2">
+    <div class="tw:flex tw:flex-col tw:md:flex-row tw:gap-2">
       <Button
         v-if="props.enableActions"
         outlined
-        class="!tw-text-sm !tw-font-medium"
+        class="tw:text-sm! tw:font-medium!"
         aria-haspopup="true"
         aria-controls="overlay_menu"
         @click="toggle"
       >
-        <CogIcon class="tw-w-5 tw-h-5" />
+        <CogIcon class="tw:w-5 tw:h-5" />
         Acties
       </Button>
-      <Menu id="overlay_menu" ref="menu" :model="items" :popup="true" class="!tw-text-sm" />
+      <Menu id="overlay_menu" ref="menu" :model="items" :popup="true" class="tw:text-sm!" />
       <Button
         v-if="props.enableCreateObject"
-        class="!tw-text-sm !tw-font-medium"
+        class="tw:text-sm! tw:font-medium!"
         @click="emit('update-dialog', EDialogTypes.Create)"
       >
-        <AddIcon class="tw-w-4 tw-h-4" />
+        <AddIcon class="tw:w-4 tw:h-4" />
         Nieuwe {{ props.singularName.toLowerCase() }}
       </Button>
     </div>

@@ -1,5 +1,5 @@
 <template>
-  <div class="metadatasets-field tw-flex tw-w-full tw-items-stretch tw-gap-2">
+  <div class="metadatasets-field tw:flex tw:w-full tw:items-stretch tw:gap-2">
     <Select
       :model-value="modelValue"
       placeholder="Kies een metadataset"
@@ -8,54 +8,54 @@
       :loading="false"
       option-label="label"
       option-value="value"
-      class="tw-min-w-0 tw-flex-1"
+      class="tw:min-w-0 tw:flex-1"
       filter
       fluid
       show-clear
       :pt="{
-        overlay: 'tw-max-w-full',
-        input: 'tw-overflow-hidden tw-whitespace-nowrap tw-text-ellipsis tw-max-w-full',
-        value: 'tw-overflow-hidden tw-whitespace-nowrap tw-text-ellipsis tw-w-full tw-max-w-full',
-        option: 'tw-overflow-hidden tw-max-w-full',
-        optionContent: 'tw-max-w-full tw-overflow-hidden',
+        overlay: 'tw:max-w-full',
+        input: 'tw:overflow-hidden tw:whitespace-nowrap tw:text-ellipsis tw:max-w-full',
+        value: 'tw:overflow-hidden tw:whitespace-nowrap tw:text-ellipsis tw:w-full tw:max-w-full',
+        option: 'tw:overflow-hidden tw:max-w-full',
+        optionContent: 'tw:max-w-full tw:overflow-hidden',
       }"
       @update:model-value="handleModelValueUpdate"
     >
       <template #option="{ option }">
-        <div class="tw-w-full tw-min-w-0 tw-py-2">
+        <div class="tw:w-full tw:min-w-0 tw:py-2">
           <div
-            class="tw-mb-1 tw-w-full tw-min-w-0 tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-text-sm tw-font-semibold"
+            class="tw:mb-1 tw:w-full tw:min-w-0 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap tw:text-sm tw:font-semibold"
           >
             {{ option.label }}
           </div>
           <div
             v-if="option.organization"
-            class="tw-mb-0.5 tw-w-full tw-min-w-0 tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-text-xs tw-text-gray-600"
+            class="tw:mb-0.5 tw:w-full tw:min-w-0 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap tw:text-xs tw:text-gray-600"
           >
             {{ option.organization }}
           </div>
           <div
             v-if="option.last_updated"
-            class="tw-mb-1 tw-w-full tw-min-w-0 tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-text-xs tw-text-gray-500"
+            class="tw:mb-1 tw:w-full tw:min-w-0 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap tw:text-xs tw:text-gray-500"
           >
             Laatst bijgewerkt: {{ formatDate(option.last_updated) }}
           </div>
           <div
             v-if="option.description"
-            class="tw-w-full tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-text-xs tw-leading-relaxed tw-text-gray-700"
+            class="tw:w-full tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap tw:text-xs tw:leading-relaxed tw:text-gray-700"
           >
             {{ option.description }}
           </div>
         </div>
       </template>
       <template #footer>
-        <div class="tw-w-full tw-border-0 tw-border-t-[1px] tw-border-solid tw-border-gray-200">
+        <div class="tw:w-full tw:border-0 tw:border-t tw:border-solid tw:border-gray-200">
           <router-link
             to="/metadatasets/"
-            class="tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-rounded-md tw-bg-white tw-p-3 tw-text-center tw-text-sm tw-font-medium tw-text-gray-700 tw-no-underline hover:tw-bg-gray-50"
+            class="tw:flex tw:w-full tw:items-center tw:justify-center tw:gap-2 tw:rounded-md tw:bg-white tw:p-3 tw:text-center tw:text-sm tw:font-medium tw:text-gray-700 tw:no-underline tw:hover:bg-gray-50"
             target="_blank"
           >
-            <i class="pi pi-plus tw-text-gray-400" />
+            <i class="pi pi-plus tw:text-gray-400" />
             Nieuwe metadataset toevoegen
           </router-link>
         </div>
@@ -76,7 +76,7 @@
         icon="pi pi-external-link"
         severity="secondary"
         outlined
-        class="!tw-no-underline"
+        class="tw:no-underline!"
         aria-label="Bewerk geselecteerde metadataset in een nieuw tabblad"
       />
     </router-link>

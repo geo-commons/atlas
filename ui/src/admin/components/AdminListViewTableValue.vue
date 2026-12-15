@@ -32,5 +32,5 @@ function isValidDate(dateString: string) {
   <span v-if="props.value === true"> <CircleCheckIcon class="icon __green" /> </span>
   <span v-else-if="props.value === false"> <CircleCrossIcon class="icon __red" /> </span>
   <span v-else-if="isValidDate(props.value)">{{ formatDateValue(props.value) }}</span>
-  <span v-else class="tw-whitespace-pre-line">{{ props.value }}</span>
+  <span v-else class="tw:whitespace-pre-line">{{ props.value }}</span>
 </template>

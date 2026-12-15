@@ -13,13 +13,7 @@
       <img :src="normalizeUrlValue(dataValue)" :alt="`Afbeelding ${dataKey}`" :style="{ maxWidth: '100%' }" />
     </a>
     <span v-if="valueType === 'ARRAY' || valueType === 'OBJECT'">
-      <Button
-        class="tw-flex-shrink-0"
-        size="small"
-        text
-        icon="pi pi-external-link"
-        label="Bekijken"
-        @click="visible = true"
+      <Button class="tw:shrink-0" size="small" text icon="pi pi-external-link" label="Bekijken" @click="visible = true"
     /></span>
   </div>
 
@@ -29,11 +23,11 @@
     modal
     :header="dialogTitle"
     :position="position"
-    class="!tw-w-full md:!tw-w-1/2"
+    class="tw:w-full! tw:md:w-1/2!"
   >
     <ComplexData :data-value="dataValue" :value-type="valueType" :position="position" />
   </Drawer>
-  <Dialog v-else v-model:visible="visible" modal :header="dialogTitle" class="tw-w-full md:tw-w-1/2">
+  <Dialog v-else v-model:visible="visible" modal :header="dialogTitle" class="tw:w-full tw:md:w-1/2">
     <ComplexData :data-value="dataValue" :value-type="valueType" :position="position" />
   </Dialog>
 </template>

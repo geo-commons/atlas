@@ -1,11 +1,11 @@
 <template>
-  <div class="tw-flex tw-flex-col tw-justify-start tw-gap-2">
+  <div class="tw:flex tw:flex-col tw:justify-start tw:gap-2">
     <span v-if="newThumbnailSelected">Selecteer een afbeelding</span>
     <div
       :class="
         newThumbnailSelected
-          ? 'tw-flex tw-justify-center tw-items-center tw-border-dashed tw-rounded-xl tw-border-gray-300 tw-w-[300px] tw-h-[225px]'
-          : 'tw-flex tw-justify-start'
+          ? 'tw:flex tw:justify-center tw:items-center tw:border-dashed tw:rounded-xl tw:border-gray-300 tw:w-[300px] tw:h-[225px]'
+          : 'tw:flex tw:justify-start'
       "
     >
       <FileUpload

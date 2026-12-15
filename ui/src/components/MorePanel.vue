@@ -12,7 +12,7 @@
       <EllipsesVertIcon class="icon" />
     </button>
     <transition name="fade">
-      <div v-if="isOpen" class="menu tw-min-w-24 tw-max-w-48">
+      <div v-if="isOpen" class="menu tw:min-w-24 tw:max-w-48">
         <ul class="list">
           <li v-if="!user">
             <a :href="`/atlas/login?next=${encodeURIComponent(nextUrl)}`">Inloggen</a>
