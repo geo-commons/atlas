@@ -4,22 +4,22 @@
     header="Object bewerken"
     :dismissable="false"
     :modal="false"
-    class="!tw-w-2/3 sm:!tw-w-1/2 md:!tw-w-[400px]"
+    class="tw:w-2/3! tw:sm:w-1/2! tw:md:w-[400px]!"
     @update:visible="onCancel"
   >
-    <div class="tw-flex tw-flex-col tw-gap-0">
-      <span class="tw-font-[var(--font-weight-bold)]">Actieve laag</span>
-      <p class="tw-mt-0">{{ editLayerStore.highlightedFeatureAndLayer?.layer.name }}</p>
+    <div class="tw:flex tw:flex-col tw:gap-0">
+      <span class="tw:font-(weight:--font-weight-bold)">Actieve laag</span>
+      <p class="tw:mt-0">{{ editLayerStore.highlightedFeatureAndLayer?.layer.name }}</p>
     </div>
-    <Message v-if="!editLayerStore.isRedrawingFeature && hasMultipleVertices" severity="info" class="tw-mb-3">
+    <Message v-if="!editLayerStore.isRedrawingFeature && hasMultipleVertices" severity="info" class="tw:mb-3">
       Gebruik Alt+klik om punten te verwijderen.
     </Message>
-    <Message v-if="editLayerStore.isRedrawingFeature" severity="info" class="tw-mb-3">{{
+    <Message v-if="editLayerStore.isRedrawingFeature" severity="info" class="tw:mb-3">{{
       isMultipartGeometry
         ? "Teken de geometrie opnieuw en druk op Enter om af te ronden."
         : "Teken de geometrie opnieuw."
     }}</Message>
-    <div class="tw-flex tw-flex-col">
+    <div class="tw:flex tw:flex-col">
       <ErrorAccordion :error="geoServerError" />
       <label class="form__label" for="edit-layer-panel-choose-layer">Objectgegevens</label>
       <LayerCrudForm
@@ -34,13 +34,13 @@
     </div>
 
     <template #footer>
-      <div class="tw-flex tw-flex-col tw-items-stretch tw-gap-2">
-        <Button label="Annuleren" icon="pi pi-times" class="tw-flex-auto" outlined @click="onCancel"></Button>
+      <div class="tw:flex tw:flex-col tw:items-stretch tw:gap-2">
+        <Button label="Annuleren" icon="pi pi-times" class="tw:flex-auto" outlined @click="onCancel"></Button>
         <Button
           v-if="currentGeometryType"
           label="Opnieuw tekenen"
           icon="pi pi-refresh"
-          class="tw-flex-auto"
+          class="tw:flex-auto"
           outlined
           :disabled="editLayerStore.isRedrawingFeature"
           @click="startRedrawingFeature"
@@ -49,14 +49,14 @@
           label="Verwijder object"
           severity="danger"
           icon="pi pi-times"
-          class="tw-flex-auto"
+          class="tw:flex-auto"
           outlined
           @click="toggleShowDeleteModal"
         ></Button>
         <Button
           label="Opslaan"
           icon="pi pi-save"
-          class="tw-flex-auto"
+          class="tw:flex-auto"
           :disabled="editLayerStore.isRedrawingFeature"
           @click="submitFormManually"
         ></Button>

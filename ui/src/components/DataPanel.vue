@@ -56,7 +56,7 @@
           v-if="countOfActiveFilters > 0"
           severity="danger"
           outlined
-          class="!tw-text-sm !tw-font-medium !tw-mb-4 !tw-mx-4 xl:!tw-mx-5"
+          class="tw:text-sm! tw:font-medium! tw:mb-4! tw:mx-4! tw:xl:mx-5!"
           @click="deleteAllFilters"
           >Verwijder filters
           <TrashIcon class="icon __marker __smedium" />

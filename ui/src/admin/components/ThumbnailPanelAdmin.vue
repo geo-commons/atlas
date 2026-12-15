@@ -19,7 +19,7 @@
     <template #default>
       <ConfirmPopup group="templating">
         <template #message="slotProps">
-          <div class="tw-px-4">
+          <div class="tw:px-4">
             <i :class="slotProps.message.icon" class=""></i>
             <p>{{ slotProps.message.message }}</p>
           </div>
@@ -32,32 +32,32 @@
         :draggable="false"
         :header="'Upload of wijzig thumbnail'"
         :dismissable-mask="true"
-        class="tw-max-w-[90%] sm:tw-max-w-[80%] md:tw-max-w-[70%] tw-px-6"
+        class="tw:max-w-[90%] tw:sm:max-w-[80%] tw:md:max-w-[70%] tw:px-6"
         @update:visible="closeModal"
       >
-        <div class="tw-flex tw-items-start tw-pb-4 tw-gap-10">
-          <div v-if="thumbnail" class="tw-flex tw-flex-col tw-gap-2">
+        <div class="tw:flex tw:items-start tw:pb-4 tw:gap-10">
+          <div v-if="thumbnail" class="tw:flex tw:flex-col tw:gap-2">
             Huidige thumbnail
             <Image
               :src="thumbnail"
               alt="Huidige gekozen thumbnail"
-              image-class="tw-rounded-xl tw-border-1 tw-border-solid tw-border-gray-200"
+              image-class="tw:rounded-xl tw:border tw:border-solid tw:border-gray-200"
               width="300"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-2">
-            <div v-if="newThumbnail && !needsCropping" class="tw-flex tw-flex-col tw-gap-2">
+          <div class="tw:flex tw:flex-col tw:gap-2">
+            <div v-if="newThumbnail && !needsCropping" class="tw:flex tw:flex-col tw:gap-2">
               Geselecteerde thumbnail
               <Image
                 :src="newThumbnail.objectURL ? newThumbnail.objectURL : newThumbnail"
                 alt="Geselecteerde thumbnail"
-                image-class="tw-rounded-xl tw-border-1 tw-border-solid tw-border-gray-200"
+                image-class="tw:rounded-xl tw:border tw:border-solid tw:border-gray-200"
                 width="300"
               />
             </div>
 
-            <div v-if="newThumbnail && needsCropping" class="tw-flex tw-flex-col tw-gap-2">
+            <div v-if="newThumbnail && needsCropping" class="tw:flex tw:flex-col tw:gap-2">
               Bijsnijden vereist
               <cropper
                 class="cropper"
@@ -72,21 +72,21 @@
         </div>
 
         <template #footer>
-          <Button type="button" outlined class="!tw-font-medium" @click="closeModal">Annuleer</Button>
+          <Button type="button" outlined class="tw:font-medium!" @click="closeModal">Annuleer</Button>
           <Button :disabled="newThumbnail === null" @click="uploadThumbnail">Selecteer en upload</Button>
         </template>
       </Dialog>
 
-      <div v-if="thumbnail" class="tw-flex tw-flex-col tw-gap-2 tw-w-full tw-px-3">
-        <h3 class="tw-mb-2">Geselecteerde thumbnail</h3>
+      <div v-if="thumbnail" class="tw:flex tw:flex-col tw:gap-2 tw:w-full tw:px-3">
+        <h3 class="tw:mb-2">Geselecteerde thumbnail</h3>
         <Image
           :src="thumbnail"
           alt="Huidige thumbnail"
-          image-class="tw-w-full tw-rounded-xl tw-border-1 tw-border-solid tw-border-gray-200"
+          image-class="tw:w-full tw:rounded-xl tw:border tw:border-solid tw:border-gray-200"
         />
       </div>
-      <div v-else class="tw-font-bold tw-px-3 tw-pt-4">Er is nog geen thumbnail geselecteerd</div>
-      <div class="tw-flex tw-flex-col tw-gap-2 tw-px-3 tw-pt-4">
+      <div v-else class="tw:font-bold tw:px-3 tw:pt-4">Er is nog geen thumbnail geselecteerd</div>
+      <div class="tw:flex tw:flex-col tw:gap-2 tw:px-3 tw:pt-4">
         <Button @click="openModal">
           {{ thumbnail ? "Wijzig thumbnail" : "Selecteer een thumbnail" }}
         </Button>

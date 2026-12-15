@@ -2,22 +2,22 @@
   <Dialog
     :visible="visible"
     modal
-    class="tw-max-w-[25rem] tw-w-[25rem]"
+    class="tw:max-w-100 tw:w-100"
     :header="header"
-    :pt="{ header: '!tw-pb-0' }"
+    :pt="{ header: 'tw:pb-0!' }"
     @update:visible="onCancel"
   >
     <VueMarkdown class="modal__markdown-content" :source="message" />
-    <div class="tw-flex tw-items-center tw-gap-2">
+    <div class="tw:flex tw:items-center tw:gap-2">
       <Button
         v-if="cancelLabel && onCancel"
         :label="cancelLabel"
         :icon="cancelIcon"
-        class="tw-flex-auto"
+        class="tw:flex-auto"
         outlined
         @click="onCancel"
       />
-      <Button :label="confirmLabel" :icon="confirmIcon" class="tw-flex-auto" @click="onConfirm" />
+      <Button :label="confirmLabel" :icon="confirmIcon" class="tw:flex-auto" @click="onConfirm" />
     </div>
   </Dialog>
 </template>

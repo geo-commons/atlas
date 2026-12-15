@@ -3,6 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import svgLoader from "vite-svg-loader";
 import Components from "unplugin-vue-components/vite";
 import { PrimeVueResolver } from "@openvue/auto-import-resolver";
+import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
@@ -12,6 +13,7 @@ export default defineConfig({
       resolvers: [PrimeVueResolver()],
     }),
     svgLoader({ defaultImport: "component" }),
+    tailwindcss(),
   ],
   base: "/atlas/static/",
   build: {

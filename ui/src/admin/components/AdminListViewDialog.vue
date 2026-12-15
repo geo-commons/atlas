@@ -75,9 +75,9 @@ onMounted(async () => {
     :draggable="false"
     :header="header"
     :dismissable-mask="true"
-    class="xl:tw-w-[1216px] tw-w-[calc(100%-32px)] md:tw-w-[calc(100%-64px)]"
+    class="tw:xl:w-[1216px] tw:w-[calc(100%-32px)] tw:md:w-[calc(100%-64px)]"
     :pt="{
-      header: '!tw-pb-0',
+      header: 'tw:pb-0!',
     }"
     @update:visible="updateDialog"
   >

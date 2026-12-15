@@ -1,52 +1,52 @@
 <template>
-  <div class="tw-min-h-screen tw-bg-gray-50">
-    <header class="tw-bg-white tw-border-b tw-border-gray-200 tw-border-solid tw-border-0">
-      <div class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-10">
-        <div class="tw-flex tw-items-start tw-gap-4">
+  <div class="tw:min-h-screen tw:bg-gray-50">
+    <header class="tw:bg-white tw:border-b tw:border-gray-200 tw:border-solid tw:border-0">
+      <div class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-10">
+        <div class="tw:flex tw:items-start tw:gap-4">
           <div
-            class="tw-w-16 tw-h-16 tw-bg-gray-50 tw-rounded-2xl tw-flex tw-items-center tw-justify-center tw-flex-shrink-0"
+            class="tw:w-16 tw:h-16 tw:bg-gray-50 tw:rounded-2xl tw:flex tw:items-center tw:justify-center tw:shrink-0"
           >
-            <i class="pi pi-table tw-text-2xl tw-text-gray-700" aria-hidden="true"></i>
+            <i class="pi pi-table tw:text-2xl tw:text-gray-700" aria-hidden="true"></i>
           </div>
-          <div class="tw-flex-1">
-            <h1 class="tw-text-4xl tw-my-3">{{ table ? table.title : error ? "Error" : loading ? "Laden..." : "" }}</h1>
+          <div class="tw:flex-1">
+            <h1 class="tw:text-4xl tw:my-3">{{ table ? table.title : error ? "Error" : loading ? "Laden..." : "" }}</h1>
           </div>
         </div>
       </div>
     </header>
 
-    <div v-if="loading" class="tw-flex tw-justify-center tw-items-center tw-min-h-[60vh]">
+    <div v-if="loading" class="tw:flex tw:justify-center tw:items-center tw:min-h-[60vh]">
       <Spinner class="spinner" :style-type="'portal'" />
     </div>
 
-    <div v-else-if="error" class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-10">
+    <div v-else-if="error" class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-10">
       <Message severity="error">{{ error }}</Message>
     </div>
 
     <main
       v-else
       id="main-content"
-      class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-pt-8 tw-grid lg:tw-grid-cols-4 tw-gap-6 tw-items-start"
+      class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:pt-8 tw:grid tw:lg:grid-cols-4 tw:gap-6 tw:items-start"
     >
       <section
         v-if="isSearchEnabled"
-        class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6 lg:tw-col-span-1"
+        class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-6 tw:lg:col-span-1"
       >
         <Form v-slot="{ errors, meta }" :initial-values="initialValues" @submit="onSubmit">
-          <div class="tw-grid lg:tw-grid-cols-1 tw-gap-6 tw-items-end">
+          <div class="tw:grid tw:lg:grid-cols-1 tw:gap-6 tw:items-end">
             <div v-for="searchField in searchFields" :key="searchField">
               <label
-                :class="['tw-block tw-text-sm tw-font-medium tw-mb-2', errors[searchField] ? 'tw-text-red-600' : '']"
+                :class="['tw:block tw:text-sm tw:font-medium tw:mb-2', errors[searchField] ? 'tw:text-red-600' : '']"
               >
                 {{ friendlySearchFields[searchField] ? friendlySearchFields[searchField] : searchField }}
-                <span v-if="errors[searchField]" class="tw-text-red-600"> - {{ errors[searchField] }}</span>
+                <span v-if="errors[searchField]" class="tw:text-red-600"> - {{ errors[searchField] }}</span>
               </label>
 
               <Field v-slot="{ field }" :name="searchField" rules="required">
                 <InputText
                   v-bind="field"
                   :model-value="field.value"
-                  class="tw-w-full"
+                  class="tw:w-full"
                   type="text"
                   @update:model-value="field.onChange"
                 />
@@ -59,7 +59,7 @@
       </section>
 
       <section
-        :class="`tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6 tw-overflow-hidden ${isSearchEnabled ? 'lg:tw-col-span-3' : 'lg:tw-col-span-4'}`"
+        :class="`tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-6 tw:overflow-hidden ${isSearchEnabled ? 'tw:lg:col-span-3' : 'tw:lg:col-span-4'}`"
       >
         <ListTable
           v-if="relatedTable"

@@ -1,20 +1,20 @@
 <template>
   <div
-    class="tw-flex tw-flex-row tw-justify-between tw-bg-white tw-px-4 tw-py-2 tw-rounded-md tw-border-solid tw-border-[var(--color-grey-60)] tw-border-[1px]"
+    class="tw:flex tw:flex-row tw:justify-between tw:bg-white tw:px-4 tw:py-2 tw:rounded-md tw:border-solid tw:border-(--color-grey-60) tw:border"
   >
     <button
       v-if="openLayerSettings"
       type="button"
-      class="tw-bg-white tw-flex tw-items-center tw-gap-2"
+      class="tw:bg-white tw:flex tw:items-center tw:gap-2"
       @click="openLayerSettings(getLayerId(layer))"
     >
-      <span class="tw-font-bold">
+      <span class="tw:font-bold">
         {{ layer.title }}
       </span>
       <ViewIcon v-if="isLayerVisible" v-tippy content="Standaard zichtbaar" class="icon __smedium reset-transform" />
     </button>
-    <div v-else class="tw-bg-white tw-flex tw-items-center tw-gap-2">
-      <span class="tw-font-bold">
+    <div v-else class="tw:bg-white tw:flex tw:items-center tw:gap-2">
+      <span class="tw:font-bold">
         {{ layer.title }}
       </span>
     </div>

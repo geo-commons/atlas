@@ -13,7 +13,7 @@
       </div>
       <div v-if="showFilters" class="filter-padding filter-grid">
         <div>
-          <label for="selected_columns" class="filter-label-padding tw-pt-2">Kolom(men) om op te filteren</label>
+          <label for="selected_columns" class="filter-label-padding tw:pt-2">Kolom(men) om op te filteren</label>
           <multi-select
             id="selected_columns"
             v-model="selectedFilterProperties"
@@ -27,7 +27,7 @@
             filter-placeholder="Zoek kolom"
             :pt="{
               label: {
-                class: ['!tw-flex tw-flex-wrap'],
+                class: ['tw:flex! tw:flex-wrap'],
               },
             }"
           />
@@ -89,8 +89,8 @@
           </tbody>
         </table>
       </table-list>
-      <div class="tw-flex tw-flex-col md:tw-flex-row tw-justify-center md:tw-relative">
-        <p v-if="numberMatched !== null" class="total-results md:tw-left-0 md:tw-absolute">
+      <div class="tw:flex tw:flex-col tw:md:flex-row tw:justify-center tw:md:relative">
+        <p v-if="numberMatched !== null" class="total-results tw:md:left-0 tw:md:absolute">
           {{ numberMatched }} {{ numberMatched === 1 ? "resultaat" : "resultaten" }}
         </p>
         <Paginator

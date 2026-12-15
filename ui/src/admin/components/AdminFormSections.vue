@@ -39,8 +39,8 @@
                             are decomposed in the OpenLayers.vue component -->
               <slot v-if="question.type === 'custom'" name="custom"></slot>
               <div v-else-if="question.type === 'checkbox'">
-                <div v-if="question.showIf !== undefined ? question.showIf : true" class="tw-flex tw-flex-col tw-gap-1">
-                  <div class="tw-flex tw-flex-row tw-gap-2">
+                <div v-if="question.showIf !== undefined ? question.showIf : true" class="tw:flex tw:flex-col tw:gap-1">
+                  <div class="tw:flex tw:flex-row tw:gap-2">
                     <vee-field
                       :id="question.id"
                       v-slot="{ value, handleChange, handleBlur }"
@@ -76,11 +76,11 @@
                 >
                   <div
                     v-if="imageFieldValues[question.id]?.imagePath"
-                    class="current-logo tw-flex tw-items-start tw-gap-2"
+                    class="current-logo tw:flex tw:items-start tw:gap-2"
                   >
                     <div>
                       <div class="question-label">Huidige afbeelding</div>
-                      <div class="tw-flex tw-gap-2">
+                      <div class="tw:flex tw:gap-2">
                         <img
                           :src="`/atlas/media/${imageFieldValues[question.id]?.imagePath}`"
                           class="logo-preview"
@@ -100,11 +100,11 @@
                   </div>
                   <div
                     v-if="imageFieldValues[question.id]?.previewUrl"
-                    class="current-logo tw-flex tw-items-start tw-gap-2"
+                    class="current-logo tw:flex tw:items-start tw:gap-2"
                   >
                     <div>
                       <div class="question-label">Geselecteerde afbeelding</div>
-                      <div class="tw-flex tw-gap-2">
+                      <div class="tw:flex tw:gap-2">
                         <img
                           :src="imageFieldValues[question.id]?.previewUrl"
                           class="logo-preview"
@@ -128,7 +128,7 @@
                     <label :for="`file_${question.id}`" class="question-label">{{ question.label }}</label>
                     <VisibilityIndicator :visibility="question.visibility" />
                   </span>
-                  <div class="tw-flex tw-flex-wrap tw-gap-2 tw-items-center">
+                  <div class="tw:flex tw:flex-wrap tw:gap-2 tw:items-center">
                     <input
                       :id="`file_${question.id}`"
                       :ref="`fileInput_${question.id}`"
@@ -139,7 +139,7 @@
                       @change="(e) => onFileUpload(e, question.id)"
                     />
                     <label :for="`file_${question.id}`" class="button __primary_admin __import">
-                      <i class="pi pi-upload tw-mr-2" />
+                      <i class="pi pi-upload tw:mr-2" />
                       <span :ref="`fileLabelText_${question.id}`" :content="'selecteer afbeelding'">{{
                         imageFieldValues[question.id]?.uploadButtonText
                       }}</span>
@@ -192,7 +192,7 @@
                   <AdminFormInfoText
                     v-if="question.infoText && question.infoText !== ''"
                     :info-text="question.infoText"
-                    class="tw-ml-auto"
+                    class="tw:ml-auto"
                   />
                 </span>
                 <div v-if="question.type === 'dropdown'" class="dropdown-wrapper">
@@ -203,7 +203,7 @@
                     :rules="getRules(question)"
                     :disabled="question.disabled"
                   >
-                    <div class="tw-flex tw-w-full tw-items-stretch tw-gap-2">
+                    <div class="tw:flex tw:w-full tw:items-stretch tw:gap-2">
                       <Select
                         :model-value="value"
                         :options="question.options"
@@ -211,7 +211,7 @@
                         option-value="id"
                         :disabled="question.disabled"
                         :placeholder="`Selecteer een ${question.placeholder}`"
-                        class="tw-min-w-0 tw-flex-1"
+                        class="tw:min-w-0 tw:flex-1"
                         filter
                         :filter-placeholder="`Zoek een ${question.placeholder}`"
                         fluid
@@ -234,7 +234,7 @@
                           icon="pi pi-external-link"
                           severity="secondary"
                           outlined
-                          class="!tw-no-underline"
+                          class="tw:no-underline!"
                           :aria-label="`Bewerk geselecteerde ${question.label} in een nieuw tabblad`"
                         />
                       </router-link>
@@ -268,12 +268,12 @@
                   />
                 </vee-field>
                 <label v-else-if="question.type === 'label'">
-                  <p class="tw-mt-0 tw-mb-0 tw-font-normal">
+                  <p class="tw:mt-0 tw:mb-0 tw:font-normal">
                     {{ initialValues[question.id] ? initialValues[question.id] : "-" }}
                   </p>
                 </label>
                 <label v-else-if="question.type === 'display_date'">
-                  <p class="tw-mt-0 tw-mb-0 tw-font-normal">
+                  <p class="tw:mt-0 tw:mb-0 tw:font-normal">
                     {{ formatDateValue(initialValues[question.id]) }}
                   </p>
                 </label>
@@ -311,7 +311,7 @@
                     :extensions="[clouds]"
                     gutter
                     :wrap="true"
-                    class="!tw-text-sm"
+                    class="tw:text-sm!"
                     @update:model-value="handleChange"
                     @blur="handleBlur"
                   />
@@ -325,7 +325,7 @@
                   <InputText
                     :id="question.id"
                     :model-value="value"
-                    class="!tw-mb-2"
+                    class="tw:mb-2!"
                     placeholder="Laagnaam"
                     type="text"
                     fluid
@@ -394,7 +394,7 @@
                     fluid
                     date-format="yy-mm-dd"
                     :pt="{
-                      panel: '!tw-min-w-8',
+                      panel: 'tw:min-w-8!',
                     }"
                     :model-value="value ? new Date(value) : null"
                     @blur="handleBlur"
@@ -444,16 +444,16 @@
                   <InputText
                     :id="question.id"
                     :model-value="value"
-                    class="!tw-mb-2"
+                    class="tw:mb-2!"
                     type="text"
                     fluid
                     :disabled="question.disabled"
                     @update:model-value="handleChange"
                     @blur="handleBlur"
                   />
-                  <div v-if="question.withImagePreview" class="tw-flex tw-flex-col tw-gap-1 tw-items-start">
+                  <div v-if="question.withImagePreview" class="tw:flex tw:flex-col tw:gap-1 tw:items-start">
                     <span>Legenda voorbeeld:</span>
-                    <img class="tw-max-w-full" :src="value" />
+                    <img class="tw:max-w-full" :src="value" />
                   </div>
                 </vee-field>
                 <span class="warning-text">
@@ -472,16 +472,16 @@
       </div>
     </div>
     <div
-      class="config-btn-wrapper tw-grid tw-grid-cols-2 tw-gap-4 sm:tw-flex sm:tw-flex-wrap sm:tw-items-center sm:tw-justify-end [&_.p-button]:tw-w-full sm:[&_.p-button]:tw-w-auto [&_.p-button-label]:tw-whitespace-normal"
+      class="config-btn-wrapper tw:grid tw:grid-cols-2 tw:gap-4 tw:sm:flex tw:sm:flex-wrap tw:sm:items-center tw:sm:justify-end tw:[&_.p-button]:w-full tw:sm:[&_.p-button]:w-auto tw:[&_.p-button-label]:whitespace-normal"
     >
-      <div v-if="historyModel && historyObjectId" class="sm:tw-mr-auto">
+      <div v-if="historyModel && historyObjectId" class="tw:sm:mr-auto">
         <AdminObjectHistory :model-label="historyModel" :object-id="historyObjectId" />
       </div>
       <Button
         v-if="!disableCreateAndUpdate"
         text
         severity="secondary"
-        class="!tw-text-sm !tw-font-semibold"
+        class="tw:text-sm! tw:font-semibold!"
         type="button"
         @click="cancel()"
       >
@@ -490,7 +490,7 @@
       <Button
         v-if="!disableCreateAndUpdate"
         outlined
-        class="!tw-text-sm !tw-font-semibold !tw-bg-white hover:!tw-bg-transparent"
+        class="tw:text-sm! tw:font-semibold! tw:bg-white! tw:hover:bg-transparent!"
         type="submit"
         @click="setContinueEditing(true)"
       >
@@ -498,13 +498,13 @@
       </Button>
       <Button
         v-if="!disableCreateAndUpdate && !createView"
-        class="!tw-text-sm !tw-font-semibold"
+        class="tw:text-sm! tw:font-semibold!"
         type="submit"
         @click="setContinueEditing(false)"
       >
         Opslaan en sluiten
       </Button>
-      <Button v-if="createView" class="!tw-text-sm !tw-font-medium" type="submit" @click="continueEditing = true">
+      <Button v-if="createView" class="tw:text-sm! tw:font-medium!" type="submit" @click="continueEditing = true">
         Opslaan en openen
       </Button>
     </div>

@@ -3,27 +3,27 @@
     v-if="layer"
     ref="form"
     v-slot="{ errors }"
-    class="tw-flex tw-flex-col tw-gap-2 tw-mt-4"
+    class="tw:flex tw:flex-col tw:gap-2 tw:mt-4"
     :initial-values="initialValues"
     @submit="handleSubmit"
   >
     <div v-for="property in layerProperties" :key="property.name">
-      <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-1 tw-items-center">
-        <div class="tw-flex tw-flex-col tw-gap-1">
+      <div class="tw:grid tw:grid-cols-1 tw:md:grid-cols-2 tw:gap-1 tw:items-center">
+        <div class="tw:flex tw:flex-col tw:gap-1">
           <label
             :for="property.name"
             :class="{
               'edit-layer-panel__error': errors[property.name],
             }"
-            class="tw-font-bold"
+            class="tw:font-bold"
             >{{ getFriendlyFieldName(property.name) }}</label
           >
           <Message
             :class="{
-              'tw-hidden': !errors[property.name],
+              'tw:hidden': !errors[property.name],
             }"
             :pt="{
-              text: '!tw-text-sm',
+              text: 'tw:text-sm!',
             }"
             class="edit-layer-panel__error"
             severity="error"

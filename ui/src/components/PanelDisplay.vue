@@ -8,7 +8,7 @@
         <h3>
           {{ title }}
         </h3>
-        <div v-if="badge" class="counter tw-me-3">
+        <div v-if="badge" class="counter tw:me-3">
           {{ badge }}
         </div>
         <PrimaryButton class="close-btn" size="large" @on-button-click="hidePanel">

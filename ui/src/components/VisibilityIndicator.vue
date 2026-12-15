@@ -2,7 +2,7 @@
   <span
     v-if="visibility"
     v-tippy="{ content: getTooltipText(visibility), placement: 'top' }"
-    class="tw-inline-block tw-px-2 tw-py-0.5 tw-rounded-xl tw-text-xs tw-font-medium tw-ml-1 tw-tracking-wide tw-align-baseline tw-whitespace-nowrap tw-flex-shrink-0 tw-my-1 tw-lowercase tw-cursor-help"
+    class="tw:inline-block tw:px-2 tw:py-0.5 tw:rounded-xl tw:text-xs tw:font-medium tw:ml-1 tw:tracking-wide tw:align-baseline tw:whitespace-nowrap tw:shrink-0 tw:my-1 tw:lowercase tw:cursor-help"
     :class="getVisibilityClass(visibility)"
   >
     {{ visibility }}
@@ -20,9 +20,9 @@ const { visibility = null } = defineProps<VisibilityIndicatorProps>();
 
 const getVisibilityClass = (visibility: VisibilityValue): string => {
   if (visibility.toLowerCase() === "publiek") {
-    return "visibility-public tw-bg-blue-100 tw-text-blue-800";
+    return "visibility-public tw:bg-blue-100 tw:text-blue-800";
   }
-  return "visibility-internal tw-bg-purple-100 tw-text-purple-800";
+  return "visibility-internal tw:bg-purple-100 tw:text-purple-800";
 };
 
 const getTooltipText = (visibility: VisibilityValue): string => {

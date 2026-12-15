@@ -1,6 +1,6 @@
 <template>
-  <div v-if="routeArray.length >= 1" class="tw-bg-white tw-border-b tw-border-gray-200">
-    <div class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-3">
+  <div v-if="routeArray.length >= 1" class="tw:bg-white tw:border-b tw:border-gray-200">
+    <div class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-3">
       <ul class="breadcrumb">
         <li>
           <router-link class="text-button" to="/">Home</router-link>

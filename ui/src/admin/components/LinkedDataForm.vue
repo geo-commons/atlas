@@ -115,10 +115,10 @@
       </div>
     </div>
     <div class="config-btn-wrapper">
-      <Button text severity="secondary" class="!tw-text-sm !tw-font-semibold" type="button" @click="cancel()">
+      <Button text severity="secondary" class="tw:text-sm! tw:font-semibold!" type="button" @click="cancel()">
         Annuleer
       </Button>
-      <Button class="!tw-text-sm !tw-font-semibold" type="submit">
+      <Button class="tw:text-sm! tw:font-semibold!" type="submit">
         {{ linkedData.edit ? "Pas toe" : "Voeg toe" }}
       </Button>
     </div>

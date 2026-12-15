@@ -21,9 +21,9 @@
     @page="updatePageState"
   >
     <template #filters>
-      <div class="tw-flex tw-flex-col tw-gap-6">
+      <div class="tw:flex tw:flex-col tw:gap-6">
         <div>
-          <label class="tw-block tw-text-sm tw-font-medium tw-text-[var(--color-text-organization)] tw-mb-2"
+          <label class="tw:block tw:text-sm tw:font-medium tw:text-(--color-text-organization) tw:mb-2"
             >Sorteren op</label
           >
           <Select
@@ -31,8 +31,8 @@
             :options="sortOptions"
             option-label="label"
             option-value="value"
-            class="tw-w-full"
-            :pt="{ input: { class: 'tw-text-sm' }, panel: { class: 'tw-text-sm' } }"
+            class="tw:w-full"
+            :pt="{ input: { class: 'tw:text-sm' }, panel: { class: 'tw:text-sm' } }"
             @change="handleSortChange"
           />
         </div>
@@ -43,12 +43,12 @@
       <div
         :class="[
           viewMode === LayoutMode.Grid
-            ? 'tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6'
-            : 'tw-flex tw-flex-col tw-gap-4',
-          'tw-mb-12',
+            ? 'tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6'
+            : 'tw:flex tw:flex-col tw:gap-4',
+          'tw:mb-12',
         ]"
       >
-        <div v-for="table in tables" :key="table.id" class="tw-relative">
+        <div v-for="table in tables" :key="table.id" class="tw:relative">
           <PortalCard
             :object-type="PortalCardObjectType.Table"
             :layout-mode="viewMode"
@@ -62,7 +62,7 @@
           />
           <span
             v-if="table.show_in_portal && table.login_required && user"
-            class="tw-absolute tw-top-3 tw-right-3 tw-z-10"
+            class="tw:absolute tw:top-3 tw:right-3 tw:z-10"
           >
             <VisibilityIndicator visibility="Intern" />
           </span>

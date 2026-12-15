@@ -21,15 +21,15 @@
       </h1>
     </template>
     <template #default>
-      <div class="margin-content tw-flex tw-flex-col tw-gap-2">
-        <h3 class="tw-mb-0">Kaartlaag instellingen bewerken</h3>
+      <div class="margin-content tw:flex tw:flex-col tw:gap-2">
+        <h3 class="tw:mb-0">Kaartlaag instellingen bewerken</h3>
         <div class="layer-setting-toggle">
           <ToggleSwitch
             input-id="is_base"
             :model-value="mapLayerConfig.is_base"
             @update:model-value="toggleMapLayerField('is_base')"
           />
-          <label for="is_base" class="tw-mt-0.5">Is een basislaag</label>
+          <label for="is_base" class="tw:mt-0.5">Is een basislaag</label>
         </div>
         <div class="layer-setting-toggle">
           <ToggleSwitch
@@ -37,7 +37,7 @@
             :model-value="mapLayerConfig.is_visible"
             @update:model-value="toggleMapLayerField('is_visible')"
           />
-          <label for="is_visible" class="tw-mt-0.5">Kaartlaag standaard zichtbaar</label>
+          <label for="is_visible" class="tw:mt-0.5">Kaartlaag standaard zichtbaar</label>
         </div>
         <div v-if="hasVisibleOtherBaseLayer" class="other-base-layer-visible">
           Merk op: er is al een basislaag met de instelling 'kaartlaag standaard zichtbaar' aanwezig
@@ -51,8 +51,8 @@
             :model-value="mapLayerConfig.settings.customSettings"
             @update:model-value="toggleSettings"
           />
-          <label for="customSettings" class="tw-mt-0.5">Laaginstellingen kaartspecifiek overschrijven</label>
-          <AdminFormInfoText class="tw-mt-0.5" :info-text="toggleSettingsInfo" />
+          <label for="customSettings" class="tw:mt-0.5">Laaginstellingen kaartspecifiek overschrijven</label>
+          <AdminFormInfoText class="tw:mt-0.5" :info-text="toggleSettingsInfo" />
         </div>
         <div v-if="mapLayerConfig.settings.customSettings">
           <div class="layer-settings">
@@ -65,9 +65,9 @@
               <label for="is_filterable_in_legend">Kaartlaag filterbaar in legenda</label>
             </div>
 
-            <div class="layer-setting tw-flex tw-flex-col">
+            <div class="layer-setting tw:flex tw:flex-col">
               <label for="opacity">Transparantie</label>
-              <div class="tw-max-w-full tw-flex tw-items-center tw-gap-4">
+              <div class="tw:max-w-full tw:flex tw:items-center tw:gap-4">
                 <InputNumber
                   :model-value="mapLayerConfig.settings.opacity"
                   input-id="opacity"
@@ -84,7 +84,7 @@
                   :model-value="mapLayerConfig.settings.opacity"
                   name="opacity"
                   :min="0"
-                  class="tw-w-full tw-mr-2"
+                  class="tw:w-full tw:mr-2"
                   :max="1"
                   :step="0.1"
                   fluid
@@ -172,7 +172,7 @@
                 :extensions="[clouds]"
                 gutter
                 :wrap="true"
-                class="!tw-text-sm"
+                class="tw:text-sm!"
                 @update:model-value="(value) => updateJsonField('client_style', value)"
               />
             </div>
@@ -188,7 +188,7 @@
                 :extensions="[clouds]"
                 gutter
                 :wrap="true"
-                class="!tw-text-sm"
+                class="tw:text-sm!"
                 @update:model-value="(value) => updateJsonField('friendly_fields', value)"
               />
             </div>
@@ -204,7 +204,7 @@
                 :extensions="[clouds]"
                 gutter
                 :wrap="true"
-                class="!tw-text-sm"
+                class="tw:text-sm!"
                 @update:model-value="(value) => updateJsonField('templated_properties', value)"
               />
             </div>
@@ -217,7 +217,7 @@
                   outlined
                   aria-label="Voeg gekoppelde data toe"
                   content="Voeg gekoppelde data toe"
-                  class="!tw-text-sm !tw-font-semibold !tw-bg-white hover:!tw-bg-transparent !tw-px-8"
+                  class="tw:text-sm! tw:font-semibold! tw:bg-white! tw:hover:bg-transparent! tw:px-8!"
                   type="button"
                   @click="toggleModal('linkedData')"
                 >
@@ -262,7 +262,7 @@
                   outlined
                   aria-label="Voeg template toe"
                   content="Voeg template toe"
-                  class="!tw-text-sm !tw-font-semibold !tw-bg-white hover:!tw-bg-transparent !tw-px-8"
+                  class="tw:text-sm! tw:font-semibold! tw:bg-white! tw:hover:bg-transparent! tw:px-8!"
                   type="button"
                   @click="toggleModal('templates')"
                 >

@@ -2,8 +2,8 @@
   <Message
     severity="warn"
     :pt="{
-      root: 'tw-px-5 md:tw-px-8 tw-py-1',
-      content: '!tw-px-0 !tw-rounded-none',
+      root: 'tw:px-5 tw:md:px-8 tw:py-1',
+      content: 'tw:px-0! tw:rounded-none!',
     }"
   >
     U bevindt zich op een verouderde themakaart. Via

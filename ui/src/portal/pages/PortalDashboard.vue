@@ -1,17 +1,17 @@
 <template>
-  <div class="tw-min-h-screen tw-bg-gray-50">
+  <div class="tw:min-h-screen tw:bg-gray-50">
     <!-- Header Section -->
-    <section class="tw-bg-white tw-border-b tw-border-gray-200 tw-border-solid tw-border-0">
-      <div class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-16">
-        <div class="tw-grid md:tw-grid-cols-2 tw-gap-12 tw-items-stretch">
+    <section class="tw:bg-white tw:border-b tw:border-gray-200 tw:border-solid tw:border-0">
+      <div class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-16">
+        <div class="tw:grid tw:md:grid-cols-2 tw:gap-12 tw:items-stretch">
           <!-- Left: Text Content -->
-          <div class="tw-flex tw-flex-col tw-justify-center">
-            <h1 class="tw-text-5xl tw-mb-6 tw-leading-tight">
+          <div class="tw:flex tw:flex-col tw:justify-center">
+            <h1 class="tw:text-5xl tw:mb-6 tw:leading-tight">
               {{ config?.organization_header ? config.organization_header : "Welkom op het dataportaal" }}
             </h1>
             <p
               v-if="config?.organization_introduction"
-              class="tw-text-[var(--color-text-organization)] tw-text-lg tw-leading-relaxed"
+              class="tw:text-(--color-text-organization) tw:text-lg tw:leading-relaxed"
             >
               {{ config.organization_introduction }}
             </p>
@@ -20,11 +20,11 @@
           <!-- Right: Header Image -->
           <div
             v-if="config?.organization_image"
-            class="tw-rounded-2xl tw-overflow-hidden tw-shadow-sm tw-flex tw-items-center tw-max-h-[300px] md:tw-max-h-[400px]"
+            class="tw:rounded-2xl tw:overflow-hidden tw:shadow-xs tw:flex tw:items-center tw:max-h-[300px] tw:md:max-h-[400px]"
           >
             <img
               :src="config.organization_image"
-              class="tw-object-cover tw-w-full tw-h-full"
+              class="tw:object-cover tw:w-full tw:h-full"
               :alt="`Impressie van ${config?.organization_name}`"
             />
           </div>
@@ -33,65 +33,62 @@
     </section>
 
     <!-- Main Content -->
-    <main id="main-content" class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-16 tw-space-y-20">
+    <main id="main-content" class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-16 tw:space-y-20">
       <Spinner v-if="loading" class="spinner" :style-type="'portal'" />
-      <div v-else-if="hasCriticalError" class="tw-flex tw-justify-center tw-items-center tw-min-h-64">
-        <div class="tw-text-center">
-          <p class="tw-text-[var(--color-text-organization)] tw-text-lg">
+      <div v-else-if="hasCriticalError" class="tw:flex tw:justify-center tw:items-center tw:min-h-64">
+        <div class="tw:text-center">
+          <p class="tw:text-(--color-text-organization) tw:text-lg">
             Er is een probleem opgetreden bij het laden van de gegevens. Probeer het opnieuw.
           </p>
         </div>
       </div>
-      <div v-else class="tw-space-y-20">
+      <div v-else class="tw:space-y-20">
         <!-- Search and Quick Links Section -->
-        <div class="tw-grid md:tw-grid-cols-3 tw-gap-8">
+        <div class="tw:grid tw:md:grid-cols-3 tw:gap-8">
           <!-- Search Bar (2 columns on desktop) -->
           <div
             v-if="availableLinks.metadatasets || availableLinks.maps || availableLinks.tables"
-            class="md:tw-col-span-2"
+            class="tw:md:col-span-2"
           >
-            <div class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-8">
-              <h2 class="tw-text-2xl tw-mb-6 tw-mt-2">Zoeken</h2>
+            <div class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-8">
+              <h2 class="tw:text-2xl tw:mb-6 tw:mt-2">Zoeken</h2>
               <PortalSearchField @on-search="onSearch" />
             </div>
           </div>
 
           <!-- Direct naar links -->
-          <div class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-8">
+          <div class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-8">
             <PortalQuickNavigationMenu />
           </div>
         </div>
 
         <!-- Map Preview -->
         <section id="map">
-          <div class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-overflow-hidden">
+          <div class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:overflow-hidden">
             <EmbedAtlasFrame :embed-url="embedUrl" />
           </div>
         </section>
 
-        <div
-          v-if="noContentAvailable"
-          class="tw-flex tw-justify-center tw-text-xl tw-text-[var(--color-text-organization)]"
-        >
+        <div v-if="noContentAvailable" class="tw:flex tw:justify-center tw:text-xl tw:text-(--color-text-organization)">
           <p v-if="user">Het lijkt er op dat er nog geen data geconfigureerd is...</p>
         </div>
-        <div v-else class="tw-space-y-20">
+        <div v-else class="tw:space-y-20">
           <!-- Kaarten Section -->
           <section v-if="maps?.length || errors.maps" id="maps">
-            <div class="tw-flex tw-items-baseline tw-justify-between tw-mb-8 tw-flex-wrap">
-              <h2 class="tw-text-3xl">Kaarten</h2>
+            <div class="tw:flex tw:items-baseline tw:justify-between tw:mb-8 tw:flex-wrap">
+              <h2 class="tw:text-3xl">Kaarten</h2>
               <a
                 v-if="maps?.length"
                 href="/maps"
-                class="tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+                class="tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
               >
                 Bekijk alle kaarten <i class="pi pi-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
-            <div v-if="errors.maps" class="tw-text-center tw-py-4">
-              <p class="tw-text-red-600 tw-text-sm">{{ errors.maps }}</p>
+            <div v-if="errors.maps" class="tw:text-center tw:py-4">
+              <p class="tw:text-red-600 tw:text-sm">{{ errors.maps }}</p>
             </div>
-            <div class="tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6">
+            <div class="tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6">
               <PortalCard
                 v-for="map in visibleMaps"
                 :key="map.id"
@@ -109,21 +106,21 @@
 
           <!-- Metadatasets Section -->
           <section v-if="metadatasets?.length || errors.metadatasets" id="metadata">
-            <div class="tw-flex tw-items-baseline tw-justify-between tw-mb-8 tw-flex-wrap">
-              <h2 class="tw-text-3xl">Metadatasets</h2>
+            <div class="tw:flex tw:items-baseline tw:justify-between tw:mb-8 tw:flex-wrap">
+              <h2 class="tw:text-3xl">Metadatasets</h2>
               <a
                 v-if="metadatasets?.length"
                 href="/metadatasets"
-                class="tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+                class="tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
               >
                 Bekijk alle metadatasets <i class="pi pi-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
-            <div v-if="errors.metadatasets" class="tw-text-center tw-py-4">
-              <p class="tw-text-red-600 tw-text-sm">{{ errors.metadatasets }}</p>
+            <div v-if="errors.metadatasets" class="tw:text-center tw:py-4">
+              <p class="tw:text-red-600 tw:text-sm">{{ errors.metadatasets }}</p>
             </div>
-            <div class="tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6">
-              <div v-for="metadataset in visibleMetadatasets" :key="metadataset.id" class="tw-relative">
+            <div class="tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6">
+              <div v-for="metadataset in visibleMetadatasets" :key="metadataset.id" class="tw:relative">
                 <PortalCard
                   :object-type="PortalCardObjectType.Metadataset"
                   :title="metadataset.title"
@@ -134,7 +131,7 @@
                   :last-updated="metadataset.last_updated ?? null"
                   :category="null"
                 />
-                <span v-if="isInternalMetadataset(metadataset) && user" class="tw-absolute tw-top-3 tw-right-3 tw-z-10">
+                <span v-if="isInternalMetadataset(metadataset) && user" class="tw:absolute tw:top-3 tw:right-3 tw:z-10">
                   <VisibilityIndicator visibility="Intern" />
                 </span>
               </div>
@@ -143,21 +140,21 @@
 
           <!-- Tabellen Section -->
           <section v-if="tables?.length || errors.tables" id="tables">
-            <div class="tw-flex tw-items-baseline tw-justify-between tw-mb-8 tw-flex-wrap">
-              <h2 class="tw-text-3xl">Tabellen</h2>
+            <div class="tw:flex tw:items-baseline tw:justify-between tw:mb-8 tw:flex-wrap">
+              <h2 class="tw:text-3xl">Tabellen</h2>
               <a
                 v-if="tables?.length"
                 href="/tables"
-                class="tw-text-[var(--color-primary-organization)] hover:tw-opacity-80 tw-transition-colors tw-font-medium tw-text-lg tw-flex tw-items-center tw-gap-1 tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2"
+                class="tw:text-(--color-primary-organization) tw:hover:opacity-80 tw:transition-colors tw:font-medium tw:text-lg tw:flex tw:items-center tw:gap-1 tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2"
               >
                 Bekijk alle tabellen <i class="pi pi-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
-            <div v-if="errors.tables" class="tw-text-center tw-py-4">
-              <p class="tw-text-red-600 tw-text-sm">{{ errors.tables }}</p>
+            <div v-if="errors.tables" class="tw:text-center tw:py-4">
+              <p class="tw:text-red-600 tw:text-sm">{{ errors.tables }}</p>
             </div>
-            <div v-else class="tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6">
-              <div v-for="table in visibleTables" :key="table.id" class="tw-relative">
+            <div v-else class="tw:grid tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:gap-6">
+              <div v-for="table in visibleTables" :key="table.id" class="tw:relative">
                 <PortalCard
                   :object-type="PortalCardObjectType.Table"
                   :title="table.title"
@@ -170,7 +167,7 @@
                 />
                 <span
                   v-if="table.show_in_portal && table.login_required && user"
-                  class="tw-absolute tw-top-3 tw-right-3 tw-z-10"
+                  class="tw:absolute tw:top-3 tw:right-3 tw:z-10"
                 >
                   <VisibilityIndicator visibility="Intern" />
                 </span>

@@ -1,6 +1,6 @@
 <template>
-  <div class="tw-flex tw-items-center tw-gap-2">
-    <Select v-model="selectedSort" :options="sortOptions" option-label="label" option-value="value" class="tw-w-full" />
+  <div class="tw:flex tw:items-center tw:gap-2">
+    <Select v-model="selectedSort" :options="sortOptions" option-label="label" option-value="value" class="tw:w-full" />
   </div>
 </template>
 

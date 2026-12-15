@@ -28,7 +28,7 @@
         </table-list>
       </div>
 
-      <div class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
+      <div class="tw:flex tw:px-5 tw:py-2 tw:gap-3 tw:flex-wrap">
         <Button
           v-if="canSelectFeature && isPolygonFeature(feature)"
           v-tippy
@@ -36,7 +36,7 @@
           content="Maak selectie"
           outlined
           severity="secondary"
-          class="!tw-text-sm !tw-font-medium"
+          class="tw:text-sm! tw:font-medium!"
           aria-haspopup="true"
           aria-controls="overlay_menu"
           @click="selectFeature(feature)"
@@ -48,7 +48,7 @@
           v-if="showEditLayerButton(layer)"
           outlined
           severity="secondary"
-          class="!tw-text-sm !tw-font-medium"
+          class="tw:text-sm! tw:font-medium!"
           aria-haspopup="true"
           aria-controls="overlay_menu"
           @click="toggleEditLayerMode(feature)"
@@ -62,7 +62,7 @@
           content="Bekijk object"
           outlined
           severity="secondary"
-          class="!tw-text-sm !tw-font-medium"
+          class="tw:text-sm! tw:font-medium!"
           aria-haspopup="true"
           aria-controls="overlay_menu"
           @click="() => $emit('show-feature-on-map', feature, layer)"
@@ -76,7 +76,7 @@
           content="Kopieer object"
           outlined
           severity="secondary"
-          class="!tw-text-sm !tw-font-medium"
+          class="tw:text-sm! tw:font-medium!"
           aria-haspopup="true"
           aria-controls="overlay_menu"
           @click="copyFeature(feature)"
@@ -108,7 +108,7 @@
         />
       </div>
 
-      <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple class="tw-ml-2">
+      <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple class="tw:ml-2">
         <RelatedTableAccordionPanel
           v-for="(relatedTable, key) in layer.related_tables"
           :key="key"

@@ -1,11 +1,11 @@
 <template>
   <div
     v-if="showCompareLayerPanel"
-    class="tw-flex tw-items-center tw-bg-white tw-h-12 tw-px-4 tw-rounded-sm tw-shadow-md"
+    class="tw:flex tw:items-center tw:bg-white tw:h-12 tw:px-4 tw:rounded-xs tw:shadow-md"
   >
     <Slider
       :model-value="mapStore.comparePercentage"
-      class="tw-w-full sm:tw-w-60"
+      class="tw:w-full tw:sm:w-60"
       @update:model-value="(v) => mapStore.setComparePercentage(v)"
     />
   </div>

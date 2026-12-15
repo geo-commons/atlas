@@ -1,5 +1,5 @@
 <template>
-  <div class="tw-mb-4">
+  <div class="tw:mb-4">
     <DataTable
       v-if="isComplexArray(dataValue) || valueType === 'OBJECT'"
       :value="tableValue"
@@ -7,10 +7,10 @@
       scrollable
       scroll-height="260px"
       responsive-layout="scroll"
-      class="tw-w-full"
+      class="tw:w-full"
       :pt="{
         column: {
-          columnTitle: '!tw-font-normal tw-text-[var(--color-text-grey)]',
+          columnTitle: 'tw:font-normal! tw:text-(--color-text-grey)',
         },
       }"
     >
@@ -21,19 +21,19 @@
       </Column>
 
       <template #empty>
-        <span class="tw-text-gray-400">Geen items</span>
+        <span class="tw:text-gray-400">Geen items</span>
       </template>
     </DataTable>
 
-    <div v-else-if="isSimpleArray(dataValue)" class="tw-mb-4">
-      <ul class="tw-list-disc tw-ml-5 tw-space-y-1">
-        <li v-for="(item, i) in dataValue" :key="i" class="tw-break-words">
+    <div v-else-if="isSimpleArray(dataValue)" class="tw:mb-4">
+      <ul class="tw:list-disc tw:ml-5 tw:space-y-1">
+        <li v-for="(item, i) in dataValue" :key="i" class="tw:wrap-break-word">
           <RichValue :data-key="String(i)" :data-value="item" :position="position" />
         </li>
       </ul>
     </div>
 
-    <div v-else class="tw-mb-4">Kan de waarde niet weergeven. Ongeldig formaat.</div>
+    <div v-else class="tw:mb-4">Kan de waarde niet weergeven. Ongeldig formaat.</div>
   </div>
 </template>
 

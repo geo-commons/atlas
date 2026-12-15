@@ -4,12 +4,12 @@
     header="Tijdlijn bekijken"
     position="right"
     :pt="{
-      mask: '!tw-bg-black/0',
+      mask: 'tw:bg-black/0!',
     }"
-    class="!tw-w-full md:!tw-w-[400px]"
+    class="tw:w-full! tw:md:w-[400px]!"
     @update:visible="closePanel"
   >
-    <div class="tw-flex tw-flex-col tw-gap-4">
+    <div class="tw:flex tw:flex-col tw:gap-4">
       <ExplainerMessage>
         <template #icon>
           <InformationCircleIcon />
@@ -17,7 +17,7 @@
         <template #explainer> Kies een kaartlaag met tijdgegevens en bekijk de data door de tijd. </template>
       </ExplainerMessage>
 
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <label for="time-slider-layer">Kaartlaag</label>
         <Select
           input-id="time-slider-layer"
@@ -30,13 +30,13 @@
           placeholder="Selecteer kaartlaag"
           fluid
           :pt="{
-            overlay: '!tw-max-w-48',
+            overlay: 'tw:max-w-48!',
           }"
           @update:model-value="onSelectLayer"
         />
       </div>
 
-      <div v-if="isReferenceDateEnabled" class="tw-flex tw-flex-col tw-gap-2">
+      <div v-if="isReferenceDateEnabled" class="tw:flex tw:flex-col tw:gap-2">
         <label for="time-slider-display-mode">Weergave</label>
         <SelectButton
           input-id="time-slider-display-mode"
@@ -50,7 +50,7 @@
         />
       </div>
 
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <label>Sliderbereik</label>
         <ProgressSpinner
           v-if="mapStore.timeSliderCapabilitiesLoading"
@@ -60,7 +60,7 @@
         <Message v-else-if="mapStore.timeSliderCapabilitiesError" severity="error">
           {{ mapStore.timeSliderCapabilitiesError }}</Message
         >
-        <div v-else-if="canEditTimeSliderRange" class="tw-grid tw-grid-cols-[1fr_auto_1fr] tw-items-center tw-gap-2">
+        <div v-else-if="canEditTimeSliderRange" class="tw:grid tw:grid-cols-[1fr_auto_1fr] tw:items-center tw:gap-2">
           <DatePicker
             :model-value="mapStore.timeSliderStartDate"
             input-id="time-slider-start-date"
@@ -72,7 +72,7 @@
             fluid
             @update:model-value="onSelectStartDate"
           />
-          <span class="tw-text-slate-400">-</span>
+          <span class="tw:text-slate-400">-</span>
           <DatePicker
             :model-value="mapStore.timeSliderEndDate"
             input-id="time-slider-end-date"
@@ -90,7 +90,7 @@
         <Message v-else severity="info">Selecteer een kaartlaag om het sliderbereik te bepalen.</Message>
       </div>
 
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <label for="time-slider-step-size">Stapgrootte</label>
         <Select
           input-id="time-slider-step-size"
@@ -107,12 +107,12 @@
     </div>
 
     <template #footer>
-      <div class="tw-flex tw-items-center tw-gap-2">
-        <Button label="Verbergen" class="tw-flex-auto" outlined @click="closePanel">
+      <div class="tw:flex tw:items-center tw:gap-2">
+        <Button label="Verbergen" class="tw:flex-auto" outlined @click="closePanel">
           <ClosePanelIcon />
           Verbergen
         </Button>
-        <Button class="tw-flex-auto" @click="disableTimeSlider">
+        <Button class="tw:flex-auto" @click="disableTimeSlider">
           <i class="pi pi-history"></i>
           Tijdlijn uitschakelen
         </Button>

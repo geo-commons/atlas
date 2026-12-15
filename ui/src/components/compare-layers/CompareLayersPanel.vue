@@ -4,11 +4,11 @@
     header="Kaartlagen vergelijken"
     position="right"
     :pt="{
-      mask: '!tw-bg-black/0',
+      mask: 'tw:bg-black/0!',
     }"
     @update:visible="closePanel"
   >
-    <div class="tw-flex tw-flex-col tw-gap-4">
+    <div class="tw:flex tw:flex-col tw:gap-4">
       <ExplainerMessage>
         <template #icon>
           <InformationCircleIcon />
@@ -18,7 +18,7 @@
           verschillen tussen de twee kaartlagen te bekijken."
         </template>
       </ExplainerMessage>
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <label for="">Selecteer een kaartlaag links</label>
         <Select
           :model-value="mapStore.leftSelectedCompareLayerId"
@@ -30,12 +30,12 @@
           placeholder="Selecteer kaartlaag"
           fluid
           :pt="{
-            overlay: '!tw-max-w-48',
+            overlay: 'tw:max-w-48!',
           }"
           @update:model-value="onSelectLeftLayer"
         />
       </div>
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <label for="">Selecteer een kaartlaag rechts</label>
         <Select
           :model-value="mapStore.rightSelectedCompareLayerId"
@@ -47,7 +47,7 @@
           placeholder="Selecteer kaartlaag"
           fluid
           :pt="{
-            overlay: '!tw-max-w-48',
+            overlay: 'tw:max-w-48!',
           }"
           @update:model-value="onSelectRightLayer"
         />
@@ -55,13 +55,13 @@
     </div>
 
     <template #footer>
-      <div class="tw-flex tw-items-center tw-gap-2">
-        <Button label="Verbergen" class="tw-flex-auto" outlined @click="closePanel">
+      <div class="tw:flex tw:items-center tw:gap-2">
+        <Button label="Verbergen" class="tw:flex-auto" outlined @click="closePanel">
           <ClosePanelIcon />
           Verbergen
         </Button>
-        <Button class="tw-flex-auto" @click="stopCompareLayers">
-          <CompareLayersIcon class="tw-fill-white" />
+        <Button class="tw:flex-auto" @click="stopCompareLayers">
+          <CompareLayersIcon class="tw:fill-white" />
           Stop vergelijken
         </Button>
       </div>

@@ -3,11 +3,11 @@
     <Drawer
       :visible="visible"
       position="right"
-      class="!tw-w-full md:!tw-w-1/2"
+      class="tw:w-full! tw:md:w-1/2!"
       @update:visible="emit('update:visible', $event)"
     >
       <template #header>
-        <div class="tw-flex tw-flex-col tw-gap-2">
+        <div class="tw:flex tw:flex-col tw:gap-2">
           <!-- Button group above title -->
           <div>
             <ButtonGroup>
@@ -30,13 +30,13 @@
         :selected-related-table-title="selectedRelatedTableTitle"
         @select-related-table-object="emit('select-related-table-object', $event)"
       />
-      <div v-else-if="loading" class="tw-px-2 tw-mt-4 tw-flex tw-justify-center tw-items-center">
+      <div v-else-if="loading" class="tw:px-2 tw:mt-4 tw:flex tw:justify-center tw:items-center">
         <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
       </div>
-      <div v-else-if="errorMessage" class="tw-mt-4 tw-mb-2 tw-px-2">
+      <div v-else-if="errorMessage" class="tw:mt-4 tw:mb-2 tw:px-2">
         <Message severity="error">{{ errorMessage }}</Message>
       </div>
-      <div v-else class="tw-mt-4 tw-mb-2 tw-px-2">
+      <div v-else class="tw:mt-4 tw:mb-2 tw:px-2">
         <Message severity="secondary">Geen gerelateerde tabel gevonden.</Message>
       </div>
     </Drawer>

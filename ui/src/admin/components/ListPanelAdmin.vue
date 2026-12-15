@@ -69,7 +69,7 @@
             show-clear
             filter
             fluid
-            class="tw-mb-2"
+            class="tw:mb-2"
             filter-placeholder="Zoek een laag"
             @update:model-value="(value) => onListLayerChange(value)"
           />
@@ -79,7 +79,7 @@
 
         <div v-if="selectedLayerTitle" class="list-config-wrapper">
           <div>
-            <label class="tw-font-bold">Template naam:</label>
+            <label class="tw:font-bold">Template naam:</label>
             <InputText
               :model-value="data.settings.title"
               placeholder="Template titel"
@@ -90,7 +90,7 @@
           </div>
 
           <div>
-            <label class="tw-font-bold">Korte beschrijving:</label>
+            <label class="tw:font-bold">Korte beschrijving:</label>
             <Textarea
               :model-value="data.settings.short_description"
               placeholder="Template korte beschrijving"

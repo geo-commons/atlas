@@ -17,9 +17,9 @@
       </h1>
     </template>
     <template #default>
-      <div class="tw-px-4">
-        <div class="tw-py-4 tw-flex tw-flex-col tw-gap-4">
-          <label class="tw-font-bold">Geselecteerde basislagen</label>
+      <div class="tw:px-4">
+        <div class="tw:py-4 tw:flex tw:flex-col tw:gap-4">
+          <label class="tw:font-bold">Geselecteerde basislagen</label>
           <Message v-if="hasMultipleBaseLayersVisible" severity="error"
             >Let op: er zijn meerdere basislagen die standaard zichtbaar zijn.</Message
           >
@@ -28,7 +28,7 @@
             basislaag in te stellen.
           </Message>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-2">
+        <div class="tw:flex tw:flex-col tw:gap-2">
           <DragDropProvider v-if="isChangingOrder" @drag-end="handleDragEnd">
             <SortMapLayer
               v-for="(selectedLayer, layerIndex) in selectedBaseLayers"
@@ -38,7 +38,7 @@
               group="base-layers"
               :show-drag-handle="selectedBaseLayers.length > 1"
             >
-              <div class="tw-flex-1">
+              <div class="tw:flex-1">
                 <MapLayerItem
                   :layer="selectedLayer"
                   :open-layer-settings="toggleLayerSettings"
@@ -59,9 +59,9 @@
           </template>
         </div>
 
-        <div class="tw-py-4 tw-flex tw-flex-row tw-items-center tw-justify-between tw-gap-2">
-          <label class="tw-font-bold">Geselecteerde kaartlagen</label>
-          <div class="tw-flex tw-gap-1">
+        <div class="tw:py-4 tw:flex tw:flex-row tw:items-center tw:justify-between tw:gap-2">
+          <label class="tw:font-bold">Geselecteerde kaartlagen</label>
+          <div class="tw:flex tw:gap-1">
             <Button
               v-tippy="{ placement: 'bottom' }"
               text
@@ -77,14 +77,14 @@
               @click="toggleCategories"
             >
               <i
-                class="pi pi-chevron-down tw-transition-transform tw-duration-200"
-                :class="{ 'tw-rotate-180': isToggleCategoriesOpen }"
+                class="pi pi-chevron-down tw:transition-transform tw:duration-200"
+                :class="{ 'tw:rotate-180': isToggleCategoriesOpen }"
               />
             </Button>
           </div>
         </div>
 
-        <IconField v-if="!isChangingOrder" class="tw-mb-4">
+        <IconField v-if="!isChangingOrder" class="tw:mb-4">
           <InputIcon class="pi pi-search" />
           <InputText v-model="selectedLayerSearchQuery" placeholder="Zoek kaartlaag" fluid />
           <InputIcon
@@ -94,7 +94,7 @@
           />
         </IconField>
 
-        <div class="tw-flex tw-flex-col tw-gap-4">
+        <div class="tw:flex tw:flex-col tw:gap-4">
           <DragDropProvider v-if="isChangingOrder" @drag-over="handleDragOver" @drag-end="handleDragEnd">
             <SortMapCategory
               v-for="(category, categoryIndex) in selectedCategoryTree"
@@ -118,7 +118,7 @@
                   :category-id="category.id"
                   :show-drag-handle="category.layers.length > 1"
                 >
-                  <div class="tw-flex-1">
+                  <div class="tw:flex-1">
                     <MapLayerItem
                       :layer="selectedLayer"
                       :open-layer-settings="toggleLayerSettings"
@@ -153,7 +153,7 @@
                       :parent-category-id="category.id"
                       :show-drag-handle="subCategory.layers.length > 1"
                     >
-                      <div class="tw-flex-1">
+                      <div class="tw:flex-1">
                         <MapLayerItem
                           :layer="selectedLayer"
                           :open-layer-settings="toggleLayerSettings"
@@ -231,7 +231,7 @@
           header="Naam categorie wijzigen"
           :style="{ width: '32rem', maxWidth: 'calc(100vw - 2rem)' }"
         >
-          <div class="tw-flex tw-flex-col tw-gap-2">
+          <div class="tw:flex tw:flex-col tw:gap-2">
             <label for="map-category-title">Naam</label>
             <VeeField
               v-slot="{ value, handleBlur, handleChange }"
@@ -259,7 +259,7 @@
       </div>
     </template>
     <template #footer>
-      <div class="tw-flex tw-flex-col tw-gap-2">
+      <div class="tw:flex tw:flex-col tw:gap-2">
         <Button :outlined="!isChangingOrder" :loading="isSavingOrder" fluid @click="toggleChangingOrder">{{
           isChangingOrder ? "Volgorde opslaan" : "Volgorde aanpassen"
         }}</Button>

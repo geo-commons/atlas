@@ -1,10 +1,10 @@
 <template>
   <div>
-    <div class="tw-flex tw-justify-between tw-items-center">
+    <div class="tw:flex tw:justify-between tw:items-center">
       <h3>{{ title }}</h3>
       <button class="button __secondary_admin __small" type="button" @click="sortItems">Sorteer alfabetisch</button>
     </div>
-    <table v-if="items?.length > 0" class="tw-w-full tw-border-collapse tw-bg-white">
+    <table v-if="items?.length > 0" class="tw:w-full tw:border-collapse tw:bg-white">
       <thead></thead>
       <draggable
         v-bind="dragOptions"
@@ -22,7 +22,7 @@
             :class="{
               'active-row': checkRow(element),
               [itemGroupClass]: true,
-              'hover:tw-bg-admin-primary-hover tw-cursor-grab': true,
+              'tw:cursor-grab': true,
             }"
             role="option"
             draggable="true"
@@ -34,9 +34,9 @@
             @keydown.up.prevent="moveItem(false)"
             @keydown.enter.prevent="selectRow(element)"
           >
-            <td class="tw-py-2">
-              <div class="tw-flex tw-items-center tw-gap-2">
-                <DragIcon class="tw-flex-shrink-0 tw-opacity-20 tw-cursor-grab drag-icon" />
+            <td class="tw:py-2">
+              <div class="tw:flex tw:items-center tw:gap-2">
+                <DragIcon class="tw:shrink-0 tw:opacity-20 tw:cursor-grab drag-icon" />
                 <span>{{ element.title }}</span>
               </div>
             </td>

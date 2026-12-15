@@ -12,13 +12,13 @@
         <ArrowLeftIcon class="icon" />
       </button>
       <h1 class="layers-header">
-        <i class="pi pi-file-edit icon tw-flex tw-items-center" />
+        <i class="pi pi-file-edit icon tw:flex tw:items-center" />
         Kaartomschrijving
       </h1>
     </template>
     <template #default>
-      <div class="tw-px-3">
-        <ExplainerMessage class="tw-pt-4">
+      <div class="tw:px-3">
+        <ExplainerMessage class="tw:pt-4">
           <template #icon>
             <InformationCircleIcon />
           </template>
@@ -32,34 +32,34 @@
             De kaartomschrijving is sluitbaar. Hij is weer toonbaar te maken via de meer opties knop.
           </template>
         </ExplainerMessage>
-        <div class="layer-setting-toggle tw-flex tw-items-center tw-justify-between tw-gap-2 tw-my-4">
+        <div class="layer-setting-toggle tw:flex tw:items-center tw:justify-between tw:gap-2 tw:my-4">
           <label for="show-about">Toon kaartomschrijving</label>
           <ToggleSwitch v-model="data.features.showAbout" input-id="show-about" />
         </div>
       </div>
 
-      <div v-if="data?.features?.showAbout" class="tw-px-3">
-        <hr class="tw-my-4 tw-border-t tw-border-grey-60" />
+      <div v-if="data?.features?.showAbout" class="tw:px-3">
+        <hr class="tw:my-4 tw:border-t tw:border-(--color-grey-60)" />
 
-        <div class="layer-setting-toggle tw-flex tw-items-center tw-justify-between tw-gap-2 tw-my-4">
-          <div class="tw-flex tw-items-center tw-gap-2">
+        <div class="layer-setting-toggle tw:flex tw:items-center tw:justify-between tw:gap-2 tw:my-4">
+          <div class="tw:flex tw:items-center tw:gap-2">
             <label for="show-thumbnail">Toon thumbnail in header</label>
             <i
               v-if="!data?.thumbnail"
               v-tippy="{ content: 'Selecteer eerst een thumbnail afbeelding om deze optie te kunnen gebruiken' }"
-              class="pi pi-info-circle tw-text-grey-80"
+              class="pi pi-info-circle tw:text-(--color-grey-80)"
             />
           </div>
           <ToggleSwitch v-model="thumbnailEnabled" input-id="show-thumbnail" :disabled="!data?.thumbnail" />
         </div>
 
-        <div class="layer-setting-toggle tw-flex tw-items-center tw-justify-between tw-gap-2 tw-my-4">
+        <div class="layer-setting-toggle tw:flex tw:items-center tw:justify-between tw:gap-2 tw:my-4">
           <label for="show-button">Toon 'Kaart delen' knop</label>
           <ToggleSwitch v-model="data.features.showAboutButton" input-id="show-button" />
         </div>
 
         <div class="title-wrapper">
-          <label for="title" class="setting-label tw-font-bold">Header titel</label>
+          <label for="title" class="setting-label tw:font-bold">Header titel</label>
           <InputText
             :model-value="data.about_title"
             name="title"
@@ -70,8 +70,8 @@
           />
         </div>
 
-        <div class="tw-my-3 tw-flex tw-flex-col">
-          <label for="editor" class="setting-label tw-flex tw-items-center tw-gap-2 tw-font-bold"
+        <div class="tw:my-3 tw:flex tw:flex-col">
+          <label for="editor" class="setting-label tw:flex tw:items-center tw:gap-2 tw:font-bold"
             >Zijbalk tekst
             <AdminFormInfoText
               :info-text="'Het is mogelijk om tekst op te maken met Markdown in dit veld. Dit is geen inline markdown veld.'"

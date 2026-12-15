@@ -53,9 +53,9 @@
     v-model:visible="showSelectLayerDialog"
     modal
     header="Kies een kaartlaag"
-    class="tw-w-[calc(100%-16px)] sm:tw-w-[25rem]"
+    class="tw:w-[calc(100%-16px)] tw:sm:w-100"
   >
-    <div v-if="editLayerStore.editableLayers.length > 1" class="tw-flex tw-flex-col tw-gap-2 tw-items-start">
+    <div v-if="editLayerStore.editableLayers.length > 1" class="tw:flex tw:flex-col tw:gap-2 tw:items-start">
       <label class="form__label" for="edit-layer-panel-choose-layer">Selecteer een kaartlaag</label>
       <Select
         :model-value="editLayerStore.selectedLayer"
@@ -71,11 +71,11 @@
         placeholder="Selecteer kaartlaag"
         fluid
         :pt="{
-          overlay: '!tw-max-w-48',
+          overlay: 'tw:max-w-48!',
         }"
         @update:model-value="(layer) => editLayerStore.setSelectedLayer(layer)"
       />
-      <div class="tw-flex tw-flex-col tw-items-end tw-w-full">
+      <div class="tw:flex tw:flex-col tw:items-end tw:w-full">
         <Button label="Kies laag" @click="showSelectLayerDialog = false" />
       </div>
     </div>

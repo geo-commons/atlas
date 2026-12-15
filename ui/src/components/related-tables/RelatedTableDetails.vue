@@ -1,6 +1,6 @@
 <template>
-  <div class="tw-p-2">
-    <div class="tw-ml-2">
+  <div class="tw:p-2">
+    <div class="tw:ml-2">
       <ButtonGroup>
         <Button variant="outlined" size="small" label="Terug" icon="pi pi-arrow-left" @click="back" />
         <Button
@@ -14,8 +14,8 @@
     </div>
 
     <div v-if="!loading && !errorMessage">
-      <div class="tw-px-2">
-        <p class="tw-font-bold tw-mb-2">
+      <div class="tw:px-2">
+        <p class="tw:font-bold tw:mb-2">
           {{
             selectedRelatedTableAttributes.relatedTableTitle
               ? selectedRelatedTableAttributes.relatedTableTitle
@@ -50,7 +50,7 @@
         </table-list>
       </div>
 
-      <Accordion v-if="feature !== null && relatedTables.length > 0" :value="[0]" multiple class="tw-ml-2">
+      <Accordion v-if="feature !== null && relatedTables.length > 0" :value="[0]" multiple class="tw:ml-2">
         <RelatedTableAccordionPanel
           v-for="(table, key) in relatedTables"
           :key="key"
@@ -70,13 +70,13 @@
         </RelatedTableAccordionPanel>
       </Accordion>
     </div>
-    <div v-else-if="loading" class="tw-px-2 tw-mt-4 tw-flex tw-justify-center tw-items-center">
+    <div v-else-if="loading" class="tw:px-2 tw:mt-4 tw:flex tw:justify-center tw:items-center">
       <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
     </div>
-    <div v-else-if="errorMessage" class="tw-mt-4 tw-mb-2 tw-px-2">
+    <div v-else-if="errorMessage" class="tw:mt-4 tw:mb-2 tw:px-2">
       <Message severity="error">{{ errorMessage }}</Message>
     </div>
-    <div v-else class="tw-mt-4 tw-mb-2 tw-px-2">
+    <div v-else class="tw:mt-4 tw:mb-2 tw:px-2">
       <Message severity="secondary">Geen resultaat gevonden.</Message>
     </div>
   </div>

@@ -5,11 +5,11 @@
       size="small"
       scrollable
       responsive-layout="scroll"
-      class="tw-w-full"
+      class="tw:w-full"
       removable-sort
       :pt="{
         column: {
-          columnTitle: '!tw-font-normal tw-text-[var(--color-text-grey)]',
+          columnTitle: 'tw:font-normal! tw:text-(--color-text-grey)',
         },
       }"
     >
@@ -52,35 +52,35 @@
       </Column>
 
       <template #empty>
-        <span class="tw-text-gray-400">Geen items</span>
+        <span class="tw:text-gray-400">Geen items</span>
       </template>
     </DataTable>
-    <div class="tw-flex tw-items-start tw-mt-2">
+    <div class="tw:flex tw:items-start tw:mt-2">
       <Paginator
         v-if="showPaginator"
         :template="{
           default: 'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
         }"
-        class="tw-mb-4 tw-mt-2"
+        class="tw:mb-4 tw:mt-2"
         :rows="pageState.rows"
         :total-records="totalItems"
         current-page-report-template="Pagina {currentPage} van {totalPages}"
         :first="pageState.page * pageState.rows - 1 + pageState.rows"
         :rows-per-page-options="[10, 20, 30, 50, 100]"
         :pt="{
-          root: '!tw-p-0',
+          root: 'tw:p-0!',
         }"
         @page="updatePageState"
       ></Paginator>
     </div>
   </div>
-  <div v-else-if="loading" class="tw-flex tw-justify-center tw-items-center tw-mt-2 tw-mb-2">
+  <div v-else-if="loading" class="tw:flex tw:justify-center tw:items-center tw:mt-2 tw:mb-2">
     <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
   </div>
-  <div v-else-if="errorMessage" class="tw-mt-2 tw-mb-2 tw-mb-0">
+  <div v-else-if="errorMessage" class="tw:mt-2 tw:mb-2 tw:mb-0">
     <Message severity="error">{{ errorMessage }}</Message>
   </div>
-  <div v-else class="tw-mt-2 tw-mb-0 tw-mb-2">
+  <div v-else class="tw:mt-2 tw:mb-0 tw:mb-2">
     <Message severity="secondary">Geen resultaten gevonden</Message>
   </div>
 </template>

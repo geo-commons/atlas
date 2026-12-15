@@ -26,7 +26,7 @@
               v-else
               stroke-width="4"
               fill="transparent"
-              :pt="{ root: '!tw-max-w-6 !tw-max-h-6', circle: '!tw-stroke-black' }"
+              :pt="{ root: 'tw:max-w-6! tw:max-h-6!', circle: 'tw:stroke-black!' }"
             />
           </button>
           <template #content>

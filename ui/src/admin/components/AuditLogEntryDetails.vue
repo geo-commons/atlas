@@ -41,7 +41,7 @@ const buttonLabel = computed(() => {
     :style="{ width: '480px' }"
     @after-hide="restoreFocus"
   >
-    <p class="tw-mb-4">{{ entry.model }} · {{ entry.object }}</p>
+    <p class="tw:mb-4">{{ entry.model }} · {{ entry.object }}</p>
     <Accordion :value="String(entry.id)">
       <AuditHistoryEntry :entry="entry" />
     </Accordion>

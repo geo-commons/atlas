@@ -1,30 +1,30 @@
 <template>
-  <div class="tw-min-h-screen tw-bg-gray-50">
-    <div v-if="loading" class="tw-flex tw-justify-center tw-items-center tw-min-h-[60vh]">
+  <div class="tw:min-h-screen tw:bg-gray-50">
+    <div v-if="loading" class="tw:flex tw:justify-center tw:items-center tw:min-h-[60vh]">
       <Spinner class="spinner" :style-type="'portal'" />
     </div>
-    <div v-else-if="error" class="tw-flex tw-justify-center tw-items-center tw-min-h-[60vh]">
-      <div class="tw-text-center">
-        <p class="tw-text-[var(--color-text-organization)] tw-text-lg">{{ error }}</p>
+    <div v-else-if="error" class="tw:flex tw:justify-center tw:items-center tw:min-h-[60vh]">
+      <div class="tw:text-center">
+        <p class="tw:text-(--color-text-organization) tw:text-lg">{{ error }}</p>
       </div>
     </div>
     <div v-else>
-      <header class="tw-bg-white tw-border-b tw-border-gray-200 tw-border-solid tw-border-0">
-        <div class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-12">
-          <div class="tw-flex tw-items-start tw-gap-4 tw-mb-4">
+      <header class="tw:bg-white tw:border-b tw:border-gray-200 tw:border-solid tw:border-0">
+        <div class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-12">
+          <div class="tw:flex tw:items-start tw:gap-4 tw:mb-4">
             <div
-              class="tw-w-16 tw-h-16 tw-bg-gray-50 tw-rounded-2xl tw-flex tw-items-center tw-justify-center tw-flex-shrink-0"
+              class="tw:w-16 tw:h-16 tw:bg-gray-50 tw:rounded-2xl tw:flex tw:items-center tw:justify-center tw:shrink-0"
             >
-              <i class="pi pi-database tw-text-2xl tw-text-gray-700" aria-hidden="true"></i>
+              <i class="pi pi-database tw:text-2xl tw:text-gray-700" aria-hidden="true"></i>
             </div>
-            <div class="tw-flex-1">
-              <div class="tw-flex tw-items-center tw-gap-2">
-                <h1 class="tw-text-4xl tw-my-3">{{ metadataset?.title }}</h1>
+            <div class="tw:flex-1">
+              <div class="tw:flex tw:items-center tw:gap-2">
+                <h1 class="tw:text-4xl tw:my-3">{{ metadataset?.title }}</h1>
                 <VisibilityIndicator v-if="!metadataset?.show_in_overview" visibility="Intern" />
               </div>
               <p
                 v-if="metadataset?.abstract"
-                class="tw-text-[var(--color-text-organization)] tw-text-lg tw-leading-relaxed tw-max-w-3xl"
+                class="tw:text-(--color-text-organization) tw:text-lg tw:leading-relaxed tw:max-w-3xl"
               >
                 {{ metadataset?.abstract }}
               </p>
@@ -33,46 +33,44 @@
         </div>
       </header>
 
-      <main id="main-content" class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-py-10 tw-space-y-6">
+      <main id="main-content" class="tw:max-w-7xl tw:mx-auto tw:px-6 tw:py-10 tw:space-y-6">
         <section
           v-if="metadataset?.description"
-          class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6"
+          class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-6"
         >
-          <h2 class="tw-text-xl tw-mb-3 tw-mt-0">
+          <h2 class="tw:text-xl tw:mb-3 tw:mt-0">
             Beschrijving
             <VisibilityIndicator visibility="Intern" />
           </h2>
-          <p class="tw-m-0 tw-whitespace-pre-wrap tw-leading-relaxed tw-text-[var(--color-text-organization)]">
+          <p class="tw:m-0 tw:whitespace-pre-wrap tw:leading-relaxed tw:text-(--color-text-organization)">
             <RichValue :data-value="metadataset?.description" />
           </p>
         </section>
 
-        <section class="tw-space-y-6">
+        <section class="tw:space-y-6">
           <div
             v-for="section in tableData"
             v-show="section.show"
             :key="section.title"
-            class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6"
+            class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-6"
           >
-            <h2 class="tw-text-xl tw-mb-4 tw-mt-0">{{ section.title }}</h2>
-            <table class="tw-w-full tw-border-collapse">
-              <tbody class="tw-divide-y tw-divide-gray-200">
+            <h2 class="tw:text-xl tw:mb-4 tw:mt-0">{{ section.title }}</h2>
+            <table class="tw:w-full tw:border-collapse">
+              <tbody class="tw:divide-y tw:divide-gray-200">
                 <tr v-for="row in section.rows" v-show="row.show" :key="row.label">
-                  <td
-                    class="tw-text-[var(--color-text-organization)] tw-pr-4 tw-py-3 tw-w-[12rem] lg:tw-w-[16rem] tw-align-top"
-                  >
-                    <div class="tw-flex tw-items-center tw-gap-2">
+                  <td class="tw:text-(--color-text-organization) tw:pr-4 tw:py-3 tw:w-48 tw:lg:w-[16rem] tw:align-top">
+                    <div class="tw:flex tw:items-center tw:gap-2">
                       <span>{{ row.label }}</span>
                       <VisibilityIndicator v-if="row.hasVisibilityIndicator" visibility="Intern" />
                     </div>
                   </td>
-                  <td class="tw-py-3 tw-text-[var(--color-text-organization)]">
+                  <td class="tw:py-3 tw:text-(--color-text-organization)">
                     <!-- Keywords type -->
-                    <div v-if="row.type === 'keywords' && row.value" class="tw-flex tw-flex-wrap tw-gap-2">
+                    <div v-if="row.type === 'keywords' && row.value" class="tw:flex tw:flex-wrap tw:gap-2">
                       <span
                         v-for="keyword in row.value.split('\n').filter((k) => k.trim())"
                         :key="keyword"
-                        class="tw-bg-gray-100 tw-text-[var(--color-text-organization)] tw-px-2 tw-py-1 tw-rounded-lg tw-text-sm tw-border tw-border-gray-200"
+                        class="tw:bg-gray-100 tw:text-(--color-text-organization) tw:px-2 tw:py-1 tw:rounded-lg tw:text-sm tw:border tw:border-gray-200"
                       >
                         {{ keyword.trim() }}
                       </span>
@@ -80,14 +78,14 @@
                     <!-- Email type -->
                     <a
                       v-else-if="row.type === 'email' && row.value"
-                      class="tw-text-[var(--color-primary-organization)] tw-no-underline hover:tw-underline focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-[var(--color-primary-organization)] focus:tw-ring-offset-2"
+                      class="tw:text-(--color-primary-organization) tw:no-underline tw:hover:underline tw:focus:outline-hidden tw:focus:ring-2 tw:focus:ring-(--color-primary-organization) tw:focus:ring-offset-2"
                       :href="`mailto:${row.value.toLowerCase()}`"
                     >
                       {{ row.value.toLowerCase() }}
                     </a>
                     <!-- Text type -->
                     <span v-else-if="row.value"><RichValue :data-value="row.value" /></span>
-                    <span v-else class="tw-text-gray-400">N/A</span>
+                    <span v-else class="tw:text-gray-400">N/A</span>
                   </td>
                 </tr>
               </tbody>
@@ -97,30 +95,30 @@
 
         <section
           v-if="metadataset?.layers?.length"
-          class="tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6"
+          class="tw:bg-white tw:rounded-2xl tw:border tw:border-gray-200 tw:shadow-xs tw:p-6"
         >
-          <h2 class="tw-text-xl tw-mb-2 tw-mt-0">Bekijk op de kaart</h2>
+          <h2 class="tw:text-xl tw:mb-2 tw:mt-0">Bekijk op de kaart</h2>
 
-          <h3 class="tw-text-sm tw-font-semibold tw-text-[var(--color-text-organization)] tw-mb-2 tw-mt-0">
+          <h3 class="tw:text-sm tw:font-semibold tw:text-(--color-text-organization) tw:mb-2 tw:mt-0">
             {{ metadataset.layers.length > 1 ? "Kaartlagen" : "Kaartlaag" }} met deze metadata
           </h3>
-          <ul class="tw-list-none tw-flex tw-flex-row tw-gap-2">
+          <ul class="tw:list-none tw:flex tw:flex-row tw:gap-2">
             <li v-for="layer in metadataset.layers" :key="layer.slug">
               <a
                 :href="getMapUrl([layer.slug])"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Open deze laag op de kaart (opent in nieuw tabblad)"
-                class="tw-border tw-border-gray-200 tw-border-solid tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-transition-colors tw-text-sm tw-font-medium tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2 tw-text-[var(--color-text-organization)] hover:tw-bg-gray-100 hover:tw-text-[var(--color-primary-organization)]"
+                class="tw:border tw:border-gray-200 tw:border-solid tw:inline-flex tw:items-center tw:gap-2 tw:px-3 tw:py-2 tw:rounded-lg tw:transition-colors tw:text-sm tw:font-medium tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2 tw:text-(--color-text-organization) tw:hover:bg-gray-100 tw:hover:text-(--color-primary-organization)"
               >
-                <i class="pi pi-external-link tw-text-sm" aria-hidden="true"></i>
+                <i class="pi pi-external-link tw:text-sm" aria-hidden="true"></i>
                 {{ layer.title }}
               </a>
             </li>
           </ul>
 
-          <div v-if="metadataset.layers.length > 1" class="tw-my-5">
-            <h3 class="tw-text-sm tw-font-semibold tw-text-[var(--color-text-organization)] tw-mb-2 tw-mt-0">
+          <div v-if="metadataset.layers.length > 1" class="tw:my-5">
+            <h3 class="tw:text-sm tw:font-semibold tw:text-(--color-text-organization) tw:mb-2 tw:mt-0">
               Of bekijk alle lagen op de kaart
             </h3>
             <a
@@ -128,9 +126,9 @@
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open alle lagen op de kaart (opent in nieuw tabblad)"
-              class="tw-border tw-border-gray-200 tw-border-solid tw-inline-flex tw-items-center tw-gap-2 tw-px-3 tw-py-2 tw-rounded-lg tw-transition-colors tw-text-sm tw-font-medium tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[var(--color-primary-organization)] focus-visible:tw-ring-offset-2 tw-text-[var(--color-text-organization)] hover:tw-bg-gray-100 hover:tw-text-[var(--color-primary-organization)]"
+              class="tw:border tw:border-gray-200 tw:border-solid tw:inline-flex tw:items-center tw:gap-2 tw:px-3 tw:py-2 tw:rounded-lg tw:transition-colors tw:text-sm tw:font-medium tw:no-underline tw:focus-visible:outline-hidden tw:focus-visible:ring-2 tw:focus-visible:ring-(--color-primary-organization) tw:focus-visible:ring-offset-2 tw:text-(--color-text-organization) tw:hover:bg-gray-100 tw:hover:text-(--color-primary-organization)"
             >
-              <i class="pi pi-external-link tw-text-sm" aria-hidden="true"></i>
+              <i class="pi pi-external-link tw:text-sm" aria-hidden="true"></i>
               <span>Open {{ metadataset.layers.length }} lagen op de kaart</span>
             </a>
           </div>
