@@ -1,8 +1,54 @@
 from constance import config
-from django.test import TestCase
+from constance.test import override_config
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils.html import escapejs
 
 from webservice.models import Category, Layer, Map, MapCategory, MapLayer, Source
+
+
+@override_settings(ADMIN_IPS=[])
+class AdminViewsTest(TestCase):
+    @override_config(FEATURE_DISABLE_ADMIN1=True)
+    @override_settings(AUTHENTICATION_ENABLE_CREDENTIALS=True, AUTHENTICATION_ENABLE_OIDC=False)
+    def test_superuser_can_log_back_into_admin_with_admin1_disabled(self):
+        password = 'test-password-for-admin-login'
+        superuser = get_user_model().objects.create_superuser(username='admin', password=password)
+        admin_url = reverse('homepage:v3_admin')
+        login_url = reverse('homepage:v3_login')
+        self.client.force_login(superuser)
+        self.client.post(reverse('homepage:v3_logout'))
+
+        response = self.client.get(admin_url)
+        self.assertRedirects(response, f'{login_url}?next={admin_url}', fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('admin:login')).status_code, 404)
+
+        login_page = self.client.get(response.url)
+        self.assertTemplateUsed(login_page, 'v3/login.html')
+        response = self.client.post(login_url, {
+            'username': superuser.username,
+            'password': password,
+            'next': login_page.context['next'],
+        }, follow=True)
+
+        self.assertRedirects(response, admin_url)
+        self.assertTemplateUsed(response, 'v3/admin.html')
+
+    @override_config(FEATURE_DISABLE_ADMIN1=True)
+    def test_admin_forbids_authenticated_users_without_superuser_rights(self):
+        staff_user = get_user_model().objects.create_user(username='staff', is_staff=True)
+        self.client.force_login(staff_user)
+
+        response = self.client.get(reverse('homepage:v3_admin'))
+
+        self.assertEqual(response.status_code, 403)
+
+    @override_settings(ADMIN_IPS=['192.0.2.0/24'])
+    def test_admin_forbids_requests_from_disallowed_ips_before_login(self):
+        response = self.client.get(reverse('homepage:v3_admin'), REMOTE_ADDR='198.51.100.1')
+
+        self.assertEqual(response.status_code, 403)
 
 
 class HomepageViewsTest(TestCase):
