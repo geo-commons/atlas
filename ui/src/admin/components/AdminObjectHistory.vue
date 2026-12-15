@@ -3,9 +3,9 @@ import { apiFetch } from "@/utils/api-helpers";
 import AuditHistoryEntry from "@/admin/components/AuditHistoryEntry.vue";
 import type { IAuditLogEntry } from "@/admin/types/audit-log";
 import { computed, ref, watch } from "vue";
-import Accordion from "primevue/accordion";
-import Drawer from "primevue/drawer";
-import Button from "primevue/button";
+import Accordion from "openvue/accordion";
+import Drawer from "openvue/drawer";
+import Button from "openvue/button";
 
 interface IAuditLogResponse {
   next: string | null;

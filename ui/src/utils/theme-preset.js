@@ -1,5 +1,5 @@
-import { definePreset } from "@primevue/themes";
-import Aura from "@primevue/themes/aura";
+import { definePreset } from "@openvue/themes";
+import Aura from "@openvue/themes/aura";
 import { generateShades } from "@/utils/generate-shades";
 
 const getCSSVariable = (variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim();

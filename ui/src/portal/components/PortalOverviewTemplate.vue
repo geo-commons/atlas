@@ -61,7 +61,7 @@
               <label class="tw-text-sm tw-text-[var(--color-text-organization)]" :for="itemsPerPageInputId"
                 >Toon:</label
               >
-              <Dropdown
+              <Select
                 :model-value="itemsPerPage"
                 :options="itemsPerPageOptions"
                 option-label="label"
@@ -75,7 +75,7 @@
               <label class="tw-text-sm tw-text-[var(--color-text-organization)]" :for="viewModeInputId"
                 >Weergave:</label
               >
-              <Dropdown
+              <Select
                 :model-value="viewMode"
                 :options="viewModeOptions"
                 option-label="label"
@@ -152,8 +152,7 @@
 
 <script setup lang="ts">
 import Spinner from "@/components/Spinner.vue";
-import Dropdown from "primevue/dropdown";
-import Paginator from "primevue/paginator";
+import Paginator from "openvue/paginator";
 import { LayoutMode } from "@/portal/components/shared/portalCardShared";
 
 export interface ItemsPerPageOption {
@@ -208,6 +207,6 @@ defineEmits<{
   (e: "search"): void;
   (e: "update:itemsPerPage", value: number): void;
   (e: "update:viewMode", value: LayoutMode): void;
-  (e: "page", value: import("primevue/paginator").PageState): void;
+  (e: "page", value: import("openvue/paginator").PageState): void;
 }>();
 </script>

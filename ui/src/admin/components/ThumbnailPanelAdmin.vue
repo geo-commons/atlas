@@ -104,7 +104,7 @@ import ImageIcon from "@/assets/icons/image-icon.svg";
 import Cookies from "js-cookie";
 import { useRoute } from "vue-router";
 import { Cropper } from "vue-advanced-cropper";
-import { useConfirm, useToast } from "primevue";
+import { useConfirm, useToast } from "openvue";
 
 const emit = defineEmits<{
   (e: "show-form"): void;

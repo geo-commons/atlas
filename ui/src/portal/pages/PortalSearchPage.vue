@@ -40,7 +40,7 @@
           </p>
           <div class="tw-flex tw-items-center tw-gap-2">
             <label class="tw-text-sm tw-text-[var(--color-text-organization)]" for="search-view-mode">Weergave:</label>
-            <Dropdown
+            <Select
               :model-value="viewMode"
               :options="viewModeOptions"
               option-label="label"
@@ -229,7 +229,6 @@ import PortalCard from "@/portal/components/PortalCard.vue";
 import PortalSearchField from "@/portal/components/PortalSearchField.vue";
 import Spinner from "@/components/Spinner.vue";
 import VisibilityIndicator from "@/components/VisibilityIndicator.vue";
-import Dropdown from "primevue/dropdown";
 import { APIResponseType } from "@/types/APIResponseType";
 import type { IMetadataset } from "@/types/metadataset";
 import { computed, ref, watch } from "vue";

@@ -82,7 +82,7 @@
       <div class="tw-space-y-4">
         <div>
           <label class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-2"> Selecteer een tabel </label>
-          <Dropdown
+          <Select
             v-model="selectedTable"
             :options="options"
             option-label="title"

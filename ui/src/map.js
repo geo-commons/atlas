@@ -10,8 +10,8 @@ import { getSettingsFromPath } from "./utils/router";
 import App from "./map/App";
 import { useGlobalStore } from "@/stores";
 import { createPinia } from "pinia";
-import PrimeVue from "primevue/config";
-import { ConfirmationService, ToastService } from "primevue";
+import PrimeVue from "openvue/config";
+import { ConfirmationService, ToastService } from "openvue";
 import { AtlasPreset } from "@/utils/theme-preset";
 import { buildCategoryTree, flattenCategoryTreeLayers, sortBaseLayers } from "@/utils/map-layer-tree";
 

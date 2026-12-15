@@ -39,8 +39,8 @@
 
 <script setup>
 import { computed } from "vue";
-import DataTable from "primevue/datatable";
-import Column from "primevue/column";
+import DataTable from "openvue/datatable";
+import Column from "openvue/column";
 import RichValue from "./RichValue.vue";
 import { formatRawString } from "@/utils/string-helpers";
 

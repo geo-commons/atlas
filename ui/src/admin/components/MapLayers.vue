@@ -305,7 +305,7 @@ import {
 } from "@/utils/map-layer-tree";
 import SortMapLayer from "./SortMapLayer.vue";
 import SortMapCategory from "./SortMapCategory.vue";
-import { useToast } from "primevue";
+import { useToast } from "openvue";
 
 type MapId = number | string;
 
