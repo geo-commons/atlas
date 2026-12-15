@@ -33,7 +33,7 @@
           <div v-if="layer.metadataset?.abstract" class="property">
             <div class="key">Toelichting dataset</div>
             <div class="value">
-              <markdown :source="layer.metadataset?.abstract" />
+              {{ layer.metadataset?.abstract }}
             </div>
           </div>
           <div v-if="layer.metadataset?.source_organization" class="property">
