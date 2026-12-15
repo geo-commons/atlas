@@ -489,7 +489,7 @@ import GeoJSON from "ol/format/GeoJSON";
 import { transform } from "ol/proj";
 import { mapStores } from "pinia";
 import { useConfirm } from "openvue";
-import PrimeButton from "openvue/button"
+import PrimeButton from "openvue/button";
 import FilterListIcon from "../../assets/icons/filter-list-icon.svg";
 import ListIcon from "../../assets/icons/list-icon.svg";
 import MapIcon from "../../assets/icons/map-icon.svg";
