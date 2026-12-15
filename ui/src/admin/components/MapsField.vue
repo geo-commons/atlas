@@ -9,6 +9,7 @@
     option-value="value"
     display="chip"
     filter
+    auto-filter-focus
     fluid
     :pt="{
       root: '!tw-mt-2 tw-max-w-full md:tw-max-w-[426px]',
