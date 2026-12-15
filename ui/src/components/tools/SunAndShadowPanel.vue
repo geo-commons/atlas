@@ -90,9 +90,9 @@
 </template>
 
 <script setup lang="ts">
-import DatePicker from "primevue/datepicker";
-import Message from "primevue/message";
-import Popover from "primevue/popover";
+import DatePicker from "openvue/datepicker";
+import Message from "openvue/message";
+import Popover from "openvue/popover";
 import { ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { fromAmsterdamPickerDate, toAmsterdamPickerDate } from "@/utils/date-formatter";
 

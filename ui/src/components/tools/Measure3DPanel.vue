@@ -34,7 +34,6 @@
 </template>
 
 <script setup lang="ts">
-import Button from "primevue/button";
 import { useId } from "vue";
 import DeleteIcon from "@/assets/icons/delete-icon.svg";
 import RulerIcon from "@/assets/icons/ruler-icon.svg";
