@@ -30,7 +30,7 @@
 
       <div class="tw-flex tw-px-5 tw-py-2 tw-gap-3 tw-flex-wrap">
         <Button
-          v-if="!shouldHideSelectButton(feature)"
+          v-if="canSelectFeature && isPolygonFeature(feature)"
           v-tippy
           aria-label="Maak selectie"
           content="Maak selectie"
@@ -184,6 +184,7 @@ export default {
     position: Object,
     config: Object,
     atlasFeatures: Object,
+    canSelectFeature: Boolean,
     isOpen: Boolean,
     selectedFeatures: {
       type: Array,
@@ -502,16 +503,10 @@ export default {
 
       this.$emit("select-feature", geoFeature.getGeometry());
     },
-    shouldHideSelectButton(feature) {
-      if (
-        feature &&
-        feature.geometry &&
-        (feature.geometry.type === "Polygon" || feature.geometry.type === "MultiPolygon")
-      ) {
-        return false;
-      }
+    isPolygonFeature(feature) {
+      const geometryType = feature.geometry?.type;
 
-      return true;
+      return geometryType === "Polygon" || geometryType === "MultiPolygon";
     },
     toggleEditLayerMode(feature) {
       try {
