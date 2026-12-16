@@ -140,6 +140,7 @@
         :user="user"
         :config="config"
         :features="features"
+        :can-select-feature="canSelectFeature"
         :map-id="mapId"
         :selected-features="selectedFeatures"
         @set-position="navigateToPosition"
@@ -717,6 +718,9 @@ export default {
       return Boolean(
         this.position.marker || this.selectedTilesetFeature || (this.is3DViewActive && this.selectedFeatures.length),
       );
+    },
+    canSelectFeature() {
+      return this.features.datapanel === true && !this.isEmbed && !this.showPanoramaPanel;
     },
     panoramaViewers() {
       return this.config.viewers.filter((v) => !v.is_oblique);
@@ -1473,6 +1477,10 @@ export default {
       this.$refs.map.refreshLayer(id);
     },
     selectFeature(geometry) {
+      if (!this.canSelectFeature) {
+        return;
+      }
+
       this.selectedArea = geometry;
       this.selectGeometry = true;
       this.showDataPanel = true;

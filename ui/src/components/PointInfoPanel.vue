@@ -86,6 +86,7 @@
           :position="position"
           :config="config"
           :atlas-features="features"
+          :can-select-feature="canSelectFeature"
           :selected-features="selectedFeatures"
           @show-feature-on-map="showFeatureOnMap"
           @set-position="setPosition"
@@ -123,6 +124,7 @@ export default {
     position: Object,
     config: Object,
     features: Object,
+    canSelectFeature: Boolean,
     showPanel: Boolean,
     tilesetFeature: Object,
     mapId: String,

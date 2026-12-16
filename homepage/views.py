@@ -5,9 +5,8 @@ import os
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
-from django.http import HttpResponseNotFound
-from django.shortcuts import redirect, render, get_object_or_404
-from django.urls import reverse
+from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.clickjacking import xframe_options_exempt, xframe_options_sameorigin
 from django.views.decorators.csrf import ensure_csrf_cookie
 
@@ -84,15 +83,14 @@ def v3_login_failure(request):
     })
 
 
-@login_required(login_url='admin:login')
+@login_required(login_url='homepage:v3_login')
 @ensure_csrf_cookie
 @xframe_options_sameorigin
 def v3_admin(request):
-    user = _get_user(request)
-
     if not request.user.is_superuser:
-        return redirect(reverse('admin:login'))
+        return HttpResponseForbidden('Je hebt geen toegang tot het beheerpaneel')
 
+    user = _get_user(request)
     visible_layers = _layers_with_prefetch(request)
 
     config = _get_config(request)
