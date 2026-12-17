@@ -74,7 +74,8 @@ export default {
   mounted() {
     this.view = new View({
       projection: rdProjection,
-      enableRotation: false,
+      // OL-Cesium stores the camera heading here. The 2D map has no rotation interaction.
+      constrainRotation: false,
       center: this.position.center,
       zoom: this.position.zoom,
       padding: this.padding,

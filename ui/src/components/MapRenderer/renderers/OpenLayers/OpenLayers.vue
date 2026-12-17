@@ -2,8 +2,10 @@
   <ol-map
     ref="map"
     :features="features"
+    :show3d="show3d"
     :show-compare-slider="showCompareSlider"
     @set-selected-features="setSelectedFeatures"
+    @view-navigated="sync3DCamera"
   >
     <ol-view
       ref="view"

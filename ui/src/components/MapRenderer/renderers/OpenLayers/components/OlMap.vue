@@ -5,7 +5,8 @@
     tabindex="0"
     role="application"
     aria-roledescription="map"
-    aria-label="Interactieve kaart - gebruik de pijltjestoetsen om te navigeren, + en - om in en uit te zoomen"
+    :aria-label="`Interactieve ${show3d ? '3D-' : ''}kaart - gebruik de pijltjestoetsen om te navigeren, + en - om in en uit te zoomen`"
+    @keydown.self="handle3DKeyboardNavigation"
   >
     <slot></slot>
     <div
@@ -25,6 +26,7 @@
 <script>
 import { toRaw } from "vue";
 import Map from "ol/Map";
+import MapBrowserEvent from "ol/MapBrowserEvent";
 import ScaleLine from "ol/control/ScaleLine";
 import { register } from "ol/proj/proj4";
 import { getPointResolution } from "ol/proj";
@@ -49,9 +51,10 @@ export default {
   },
   props: {
     features: Object,
+    show3d: Boolean,
     showCompareSlider: Boolean,
   },
-  emits: ["set-position", "set-selected-features"],
+  emits: ["set-position", "set-selected-features", "view-navigated"],
   setup() {
     register(getDefinitions());
   },
@@ -77,6 +80,8 @@ export default {
       scaleType: "LINE",
       scale: 0,
       selectInteraction,
+      keyboardPan3D: new KeyboardPan({ duration: 0 }),
+      keyboardZoom3D: new KeyboardZoom({ duration: 0 }),
     };
   },
   mounted() {
@@ -116,6 +121,17 @@ export default {
     this.map.addControl(this.scaleline);
   },
   methods: {
+    handle3DKeyboardNavigation(event) {
+      if (!this.show3d || event.defaultPrevented) {
+        return;
+      }
+
+      // OL-Cesium pauses the map's interactions in 3D. Apply only the keyboard controls and sync the result.
+      const mapEvent = new MapBrowserEvent("keydown", toRaw(this.map), event);
+      if (!this.keyboardPan3D.handleEvent(mapEvent) || !this.keyboardZoom3D.handleEvent(mapEvent)) {
+        this.$emit("view-navigated");
+      }
+    },
     toggleScaleType() {
       this.scaleType = this.scaleType === "LINE" ? "TEXT" : "LINE";
     },
