@@ -224,6 +224,7 @@ export default {
       { id: "WMTS", label: "WMTS" },
       { id: "XYZ", label: "XYZ" },
       { id: "MVT", label: "MVT" },
+      { id: "3D_TILES", label: "3D Tiles" },
     ];
     this.formats = [
       { id: "image/png", label: "image/png" },
@@ -555,7 +556,7 @@ export default {
               placeholder: "laag",
               sourceField: "source_id",
               options: this.sourcesState.data || [],
-              infoText: "De naam van de laag op de geoserver.",
+              infoText: "De naam van de laag bij de bron. Gebruik bij 3D Tiles een pad zoals lod22/tileset.json.",
               contains_colon: true,
             },
             {

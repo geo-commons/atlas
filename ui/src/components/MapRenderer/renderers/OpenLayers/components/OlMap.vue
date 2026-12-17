@@ -5,7 +5,8 @@
     tabindex="0"
     role="application"
     aria-roledescription="map"
-    aria-label="Interactieve kaart - gebruik de pijltjestoetsen om te navigeren, + en - om in en uit te zoomen"
+    :aria-label="`Interactieve ${show3d ? '3D-' : ''}kaart - gebruik de pijltjestoetsen om te navigeren, + en - om in en uit te zoomen`"
+    @keydown.self="handle3DKeyboardNavigation"
   >
     <slot></slot>
     <div
@@ -25,6 +26,7 @@
 <script>
 import { toRaw } from "vue";
 import Map from "ol/Map";
+import MapBrowserEvent from "ol/MapBrowserEvent";
 import ScaleLine from "ol/control/ScaleLine";
 import { register } from "ol/proj/proj4";
 import { getPointResolution } from "ol/proj";
@@ -36,7 +38,7 @@ import KeyboardZoom from "ol/interaction/KeyboardZoom";
 import MouseWheelZoom from "ol/interaction/MouseWheelZoom";
 import PinchZoom from "ol/interaction/PinchZoom";
 import Select from "ol/interaction/Select";
-import { Circle, Fill, Stroke, Style } from "ol/style";
+import { SELECTION_STYLE } from "../selection-style";
 
 const DEFAULT_DPI = 25.4 / 0.28;
 
@@ -49,24 +51,17 @@ export default {
   },
   props: {
     features: Object,
+    show3d: Boolean,
     showCompareSlider: Boolean,
   },
-  emits: ["set-position", "set-selected-features"],
+  emits: ["set-position", "set-selected-features", "view-navigated"],
   setup() {
     register(getDefinitions());
   },
   data() {
     const selectInteraction = new Select({
       layers: (layer) => layer.get("selectable") === true,
-      style: new Style({
-        stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-        fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-        image: new Circle({
-          radius: 10,
-          fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-          stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-        }),
-      }),
+      style: SELECTION_STYLE,
     });
 
     return {
@@ -85,6 +80,8 @@ export default {
       scaleType: "LINE",
       scale: 0,
       selectInteraction,
+      keyboardPan3D: new KeyboardPan({ duration: 0 }),
+      keyboardZoom3D: new KeyboardZoom({ duration: 0 }),
     };
   },
   mounted() {
@@ -124,6 +121,17 @@ export default {
     this.map.addControl(this.scaleline);
   },
   methods: {
+    handle3DKeyboardNavigation(event) {
+      if (!this.show3d || event.defaultPrevented) {
+        return;
+      }
+
+      // OL-Cesium pauses the map's interactions in 3D. Apply only the keyboard controls and sync the result.
+      const mapEvent = new MapBrowserEvent("keydown", toRaw(this.map), event);
+      if (!this.keyboardPan3D.handleEvent(mapEvent) || !this.keyboardZoom3D.handleEvent(mapEvent)) {
+        this.$emit("view-navigated");
+      }
+    },
     toggleScaleType() {
       this.scaleType = this.scaleType === "LINE" ? "TEXT" : "LINE";
     },

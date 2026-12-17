@@ -1,5 +1,6 @@
 import uuid
 from os import path
+from urllib.parse import urljoin, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -129,6 +130,7 @@ class Source(models.Model):
     SOURCE_OWS = 'OWS'
     SOURCE_WMTS = 'WMTS'
     SOURCE_REST = 'REST'
+    SOURCE_3D_TILES = '3D_TILES'
 
     SOURCE_TYPES = [
         (SOURCE_OWS, 'OWS'),
@@ -141,8 +143,10 @@ class Source(models.Model):
                          editable=True,
                          help_text='Een uniek kort kenmerk voor de bron in Atlas.', max_length=255)
 
-    source_type = models.CharField('Brontype', choices=SOURCE_TYPES, default=SOURCE_OWS, max_length=20,
-                                   help_text='Selecteer het type bron')
+    source_type = models.CharField(
+        'Brontype', choices=[*SOURCE_TYPES, (SOURCE_3D_TILES, '3D Tiles')], default=SOURCE_OWS, max_length=20,
+        help_text='Selecteer het type bron',
+    )
 
     url = models.URLField()
 
@@ -409,13 +413,15 @@ class Layer(models.Model):
     SOURCE_WMTS = 'WMTS'
     SOURCE_XYZ = 'XYZ'
     SOURCE_MVT = 'MVT'
+    SOURCE_3D_TILES = Source.SOURCE_3D_TILES
     SOURCE_TYPES = [
         (SOURCE_WMS_WFS, 'WMS en WFS'),
         (SOURCE_WMS, 'WMS'),
         (SOURCE_WFS, 'WFS'),
         (SOURCE_WMTS, 'WMTS'),
         (SOURCE_XYZ, 'XYZ'),
-        (SOURCE_MVT, 'MVT')
+        (SOURCE_MVT, 'MVT'),
+        (SOURCE_3D_TILES, '3D Tiles'),
     ]
 
     FORMAT_PNG = 'image/png'
@@ -786,8 +792,29 @@ source: new ol.source.TileWMS({{
         return None
 
     @property
-    def url(self):
-        return self.layer_source.url if self.layer_source else ''
+    def url(self) -> str:
+        if not self.layer_source:
+            return ''
+
+        source_url = self.layer_source.url
+        if self.source_type != self.SOURCE_3D_TILES:
+            return source_url
+        if not self.layer_name:
+            return ''
+
+        source = urlsplit(source_url)
+        base_url = source._replace(path=source.path.rstrip('/') + '/', query='', fragment='').geturl()
+        tileset = urlsplit(self.layer_name)
+
+        # A relative tileset path inherits the source query unless it has its own.
+        if (
+            source.query
+            and not (tileset.scheme or tileset.netloc or tileset.path.startswith('/'))
+            and '?' not in self.layer_name.partition('#')[0]
+        ):
+            return urljoin(base_url, tileset._replace(query=source.query).geturl())
+
+        return urljoin(base_url, self.layer_name)
 
     def is_accessible_by(self, user, request):
         if (

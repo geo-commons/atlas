@@ -13,6 +13,7 @@ import { createPinia } from "pinia";
 import PrimeVue from "openvue/config";
 import { ConfirmationService, ToastService } from "openvue";
 import { AtlasPreset } from "@/utils/theme-preset";
+import { DUTCH_DATE_PICKER_LOCALE } from "@/constants/openvue-locale";
 import { buildCategoryTree, flattenCategoryTreeLayers, sortBaseLayers } from "@/utils/map-layer-tree";
 
 const getCategoriesFromLayers = (layers) => {
@@ -142,6 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Note: darkModeSelector is set to "light" until we implement dark mode.
   const app = createApp(App)
     .use(PrimeVue, {
+      locale: DUTCH_DATE_PICKER_LOCALE,
       theme: {
         preset: AtlasPreset(),
         options: {

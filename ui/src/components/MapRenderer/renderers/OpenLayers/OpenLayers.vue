@@ -2,10 +2,20 @@
   <ol-map
     ref="map"
     :features="features"
+    :show3d="show3d"
     :show-compare-slider="showCompareSlider"
     @set-selected-features="setSelectedFeatures"
+    @view-navigated="sync3DCamera"
   >
-    <ol-view ref="view" :position="position" :padding="padding" :tool="tool" @position-changed="onPositionChanged" />
+    <ol-view
+      ref="view"
+      :position="position"
+      :padding="padding"
+      :tool="tool"
+      :show3d="show3d"
+      @position-changed="onPositionChanged"
+      @view-navigated="sync3DCamera"
+    />
     <ol-draw-interaction
       v-if="tool"
       :tool="tool"
@@ -21,12 +31,14 @@
     <ol-drag-zoom />
     <component
       :is="getComponent(layer.source_type)"
-      v-for="(layer, index) in layers"
+      v-for="(layer, index) in openLayersLayers"
       :id="layer.id"
       :key="`${layer.id}-${index}`"
       :name="layer.name"
       :url="layer.url"
       :format="layer.format"
+      :projection="layer.projection"
+      :show3d="show3d"
       :is-visible="layer.is_visible === true"
       :is-selectable="layer.is_selectable === true"
       :is-clustered="layer.is_clustered === true"
@@ -92,7 +104,7 @@
       name="highlightedSelection"
       :selectable="true"
       :is-visible="true"
-      :vector-style="HIGHLIGHTED_SELECTION_STYLE"
+      :vector-style="SELECTION_STYLE"
       :features="highlightedFeatures"
       :z-index="mapObjectsIndex"
     />
@@ -127,6 +139,7 @@
 </template>
 
 <script>
+import { markRaw, toRaw } from "vue";
 import { Circle, Fill, Icon, Stroke, Style, Text } from "ol/style";
 import Feature from "ol/Feature";
 import { Point, Polygon } from "ol/geom";
@@ -151,7 +164,10 @@ import { useEditLayerStore } from "@/stores/edit_layer_store";
 import { useMapStore } from "@/stores/map_store";
 import { clearMeasurementTooltips } from "@/utils/measure-tooltip";
 import OlModifyInteraction from "./components/OlModifyInteraction.vue";
+import { ELayerTypes } from "@/types/layer";
 import { EditLayerMode } from "@/types/map";
+import { CesiumMap } from "../Cesium/ol-cesium";
+import { SELECTION_STYLE } from "./selection-style";
 
 const MAP_AREA_STYLE = new Style({
   stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 2 }),
@@ -160,16 +176,6 @@ const MAP_AREA_STYLE = new Style({
 const SELECTED_AREA_STYLE = new Style({
   stroke: new Stroke({ color: "rgba(0, 102, 255, 1)" }),
   fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-});
-
-const HIGHLIGHTED_SELECTION_STYLE = new Style({
-  stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-  fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-  image: new Circle({
-    radius: 10,
-    fill: new Fill({ color: "rgba(0, 102, 255, 0.2)" }),
-    stroke: new Stroke({ color: "rgba(0, 102, 255, 1)", width: 5 }),
-  }),
 });
 
 export default {
@@ -206,16 +212,32 @@ export default {
     strokeWidth: Number,
     fontSize: Number,
     showCompareSlider: Boolean,
+    show3d: Boolean,
+    tilesetLayers: { type: Array, default: () => [] },
   },
-  emits: ["position-changed", "tool-used", "on-fit", "set-selected-features", "loading-print-to-pdf"],
+  emits: [
+    "position-changed",
+    "tool-used",
+    "on-fit",
+    "set-selected-features",
+    "loading-print-to-pdf",
+    "3d-pick",
+    "3d-message",
+    "3d-measurement-change",
+  ],
   data() {
     return {
       undoRedoInteraction: null,
       store: null,
+      cesium: null,
     };
   },
   computed: {
     ...mapStores(useEditLayerStore),
+    /** Returns the layers drawn by OpenLayers. Cesium loads 3D Tiles directly. */
+    openLayersLayers() {
+      return this.layers.filter((layer) => layer.source_type !== ELayerTypes.TILES_3D);
+    },
     isEditingFeature() {
       return (
         this.editLayerStore.editLayerMode === EditLayerMode.EDIT &&
@@ -288,6 +310,8 @@ export default {
       return [
         new Feature({
           geometry: new Point([this.position.marker[0], this.position.marker[1]]),
+          // Keep marker always on top of selected 3D element(s)
+          cesiumOptions: { disableDepthTestDistance: Number.POSITIVE_INFINITY },
         }),
       ];
     },
@@ -384,6 +408,12 @@ export default {
         clearMeasurementTooltips(this.$refs.map.map);
       }
     },
+    tilesetLayers: {
+      handler(layers) {
+        this.cesium?.setLayers(layers ?? []);
+      },
+      deep: true,
+    },
   },
   created() {
     const appPrimaryColor = getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim();
@@ -411,9 +441,29 @@ export default {
     this.MARKER_STYLE = MARKER_STYLE;
     this.GEOLOCATION_STYLE = GEOLOCATION_STYLE;
     this.SELECTED_AREA_STYLE = SELECTED_AREA_STYLE;
-    this.HIGHLIGHTED_SELECTION_STYLE = HIGHLIGHTED_SELECTION_STYLE;
+    this.SELECTION_STYLE = SELECTION_STYLE;
 
     this.store = useMapStore(this.mapId);
+  },
+  mounted() {
+    const olMap = this.$refs.map?.map;
+    if (!olMap) {
+      return;
+    }
+
+    this.cesium = markRaw(
+      new CesiumMap({
+        map: toRaw(olMap),
+        onPick: (pick) => this.$emit("3d-pick", pick),
+        onMessage: (message) => this.$emit("3d-message", message),
+        onMeasurementChange: (measurement) => this.$emit("3d-measurement-change", measurement),
+      }),
+    );
+    this.cesium.setLayers(this.tilesetLayers ?? []);
+  },
+  beforeUnmount() {
+    this.cesium?.destroy();
+    this.cesium = null;
   },
   methods: {
     fetchLegendImage,
@@ -451,6 +501,35 @@ export default {
     },
     fit(geometryOrExtent, options) {
       this.$refs.view.fit(geometryOrExtent, options);
+    },
+    getView() {
+      return this.$refs.map?.map?.getView();
+    },
+    /**
+     * Switches the map between 2D and 3D.
+     *
+     * @param enabled - Whether to show the 3D view.
+     * @returns A promise with the new 3D state, or `undefined` if the map is not ready.
+     */
+    set3DEnabled(enabled) {
+      return this.cesium?.setEnabled(enabled);
+    },
+    setSunAndShadows(enabled, date) {
+      this.cesium?.setSunAndShadows(enabled, date);
+    },
+    reset3DNorth() {
+      this.cesium?.resetNorth();
+    },
+    set3DMeasurementEnabled(enabled) {
+      this.cesium?.setMeasurementEnabled(enabled);
+    },
+    /** Removes the highlight from the selected 3D object. */
+    clear3DSelection() {
+      this.cesium?.clearSelection();
+    },
+    /** Copies the OpenLayers view to the 3D camera after map navigation. */
+    sync3DCamera() {
+      this.cesium?.syncCameraFromView();
     },
     setSelectedFeatures(selectedFeatures) {
       this.$emit("set-selected-features", selectedFeatures);
@@ -529,6 +608,17 @@ export default {
 
 .map :deep(.ol-tooltip-static:before) {
   border-top-color: #000000;
+}
+
+.map :deep(.cesium-measure-tooltip) {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 7px));
+  pointer-events: none;
+  white-space: pre;
+}
+
+.map :deep(.cesium-measure-tooltip.ol-tooltip-measure) {
+  transform: translate(-50%, calc(-100% - 15px));
 }
 
 .map :deep(.ol-box) {

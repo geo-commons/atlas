@@ -20,6 +20,7 @@ export default {
     name: String,
     url: String,
     layer: String,
+    projection: String,
     isVisible: Boolean,
     opacity: Number,
     zIndex: Number,
@@ -28,7 +29,7 @@ export default {
   },
   watch: {
     url(value) {
-      this.source.set("url", value);
+      this.source.setUrl(value);
     },
     name(value) {
       this.tileLayer.set("name", value);
@@ -41,18 +42,25 @@ export default {
     },
   },
   created() {
+    this.source = new XYZSource({
+      url: this.url,
+      projection: this.projection === "EPSG:3857" ? this.projection : rdProjection,
+      minZoom: this.minZoom ? this.minZoom - 1 : undefined,
+      maxZoom: this.maxZoom ? this.maxZoom : undefined,
+    });
+
+    // Cesium can only draw Web Mercator XYZ tiles; other grids stay 2D only.
+    if (this.projection !== "EPSG:3857") {
+      this.source.set("olcs_skip", true);
+    }
+
     this.tileLayer = new TileLayer({
       id: this.id,
       name: this.name,
       visible: this.isVisible,
       opacity: this.opacity,
       zIndex: this.zIndex,
-      source: new XYZSource({
-        url: this.url,
-        projection: rdProjection,
-        minZoom: this.minZoom ? this.minZoom - 1 : undefined,
-        maxZoom: this.maxZoom ? this.maxZoom : undefined,
-      }),
+      source: this.source,
     });
 
     this.map.addLayer(this.tileLayer);

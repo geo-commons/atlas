@@ -2,7 +2,7 @@
   <div class="wrapper" tabindex="-1" @focusout="onFocusOut">
     <SearchForm
       :show-suggestions="showSuggestions ? true : null"
-      :has-visible-layers="visibleLayers.length > 0"
+      :has-visible-layers="hasVisibleDataLayers"
       :features="features"
       :map-id="mapId"
       :show-data-panel="showDataPanel"
@@ -55,7 +55,6 @@ import SearchForm from "./SearchForm";
 import { EPSG28992Bounds } from "@/utils/projections";
 import { useGlobalStore } from "@/stores";
 import { mapStores } from "pinia";
-import { useMapStore } from "@/stores/map_store";
 
 const suggestEndpoint = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/suggest";
 
@@ -67,7 +66,7 @@ export default {
   props: {
     position: Object,
     mapId: String,
-    layers: Array,
+    hasVisibleDataLayers: Boolean,
     features: Object,
     showDataPanel: Boolean,
   },
@@ -76,7 +75,6 @@ export default {
     return {
       showSuggestions: false,
       results: [],
-      mapStore: null,
     };
   },
   computed: {
@@ -91,9 +89,6 @@ export default {
         this.globalStore.setSearchQuery({ title: value });
       },
     },
-    visibleLayers() {
-      return this.mapStore ? this.mapStore.visibleLayersForDataPanel : [];
-    },
   },
   watch: {
     "this.globalStore.searchQuery"(newValue, oldValue) {
@@ -102,16 +97,13 @@ export default {
       }
     },
   },
-  mounted() {
-    this.mapStore = useMapStore(this.mapId);
-  },
   methods: {
     toggleDataPanel() {
       this.$emit("toggle-data-panel");
     },
     async onSearch(e) {
       // Since there is a separate enter key event we want to ignore it here.
-      if (e.key === "Enter") {
+      if (e?.key === "Enter") {
         return;
       }
 
@@ -137,6 +129,9 @@ export default {
         const result = await fetch(
           `${suggestEndpoint}?fq=bron:${source}&fq=${municipalityName}&fl=weergavenaam,centroide_rd&q=${encodeURIComponent(this.query)}`,
         );
+        if (!result.ok) {
+          throw new Error(`Could not load address suggestions (${result.status})`);
+        }
         const data = await result.json();
 
         this.showSuggestions = true;

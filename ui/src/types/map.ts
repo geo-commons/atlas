@@ -1,7 +1,16 @@
+import type { ILayer } from "@/types/layer";
+
 export enum EditLayerMode {
   ADD = "ADD",
   EDIT = "EDIT",
   NONE = "NONE",
+}
+
+/** The Atlas layer and details of a selected 3D Tiles object. */
+export interface IGlobeFeature {
+  layer: ILayer;
+  /** The values shown in the details panel. Empty values are left out. */
+  properties: Record<string, string | number | boolean>;
 }
 
 /**

@@ -2,6 +2,7 @@ import TileWMS from "ol/source/TileWMS";
 import Projection from "ol/proj/Projection";
 import View from "ol/View";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
+import { fetchWmtsCapabilitiesDocument } from "@/services/wmts";
 import { getPointResolution } from "ol/proj";
 import { ELayerTypes, ILayer } from "@/types/layer";
 import { IUser } from "@/types/user";
@@ -12,19 +13,9 @@ export interface ILegendResult {
   error: boolean;
 }
 
-/* WMTS Capabilities Parser */
+/** Reads the first legend URL for the layer, including the older OnlineResource form. */
 const getWmtsLegendFromCapabilities = async (layer: ILayer, user: IUser): Promise<string | null> => {
-  const capabilitiesUrl = `${layer.url}?SERVICE=WMTS&REQUEST=GetCapabilities`;
-
-  const fetchOptions = layerRequiresAuthentication(layer) ? getFetchParameters(layer, user) : undefined;
-
-  const res = await fetch(capabilitiesUrl, fetchOptions);
-  if (!res.ok) throw new Error("Failed to fetch WMTS GetCapabilities");
-
-  const xmlText = await res.text();
-  const parser = new DOMParser();
-  const xml = parser.parseFromString(xmlText, "text/xml");
-
+  const xml = await fetchWmtsCapabilitiesDocument(layer.url, getFetchParameters(layer, user));
   const layers = [...xml.getElementsByTagName("Layer")];
 
   const targetLayer = layers.find((l) => {

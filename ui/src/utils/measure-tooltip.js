@@ -4,25 +4,27 @@ import { getArea, getLength } from "ol/sphere";
 /**
  * Creates a measurement tooltip for a geometry
  * @param {Object} geometry - OpenLayers geometry object
- * @param {Object} map - OpenLayers map object
- * @param {Object} options - Configuration options
- * @param {boolean} options.isStatic - Whether the tooltip should be static (default: false)
- * @param {Array} options.offset - Tooltip offset [x, y] (default: [0, -15] for dynamic, [0, -7] for static)
- * @param {string} options.className - CSS class name (default: 'ol-tooltip-measure' for dynamic, 'ol-tooltip-static' for static)
- * @returns {Object} The created overlay object
+ * @param {import("ol/Map").default} map - The OpenLayers map.
+ * @param {object} [options] - Configuration options.
+ * @param {boolean} [options.isStatic] - Whether the tooltip is for a finished measurement.
+ * @param {number[]} [options.offset] - Tooltip offset in pixels.
+ * @param {string} [options.className] - CSS class for the tooltip.
+ * @returns {Overlay | null} The overlay, or `null` if the geometry cannot be measured.
  */
 export const createMeasurementTooltip = (geometry, map, options = {}) => {
   const { isStatic = false, offset, className } = options;
+  const projection = map.getView().getProjection();
 
   let tooltipCoord;
   let value;
 
   if (geometry.getType() === "Polygon" || geometry.getType() === "MultiPolygon") {
-    tooltipCoord = geometry.getInteriorPoint().getCoordinates();
-    value = `${Number(getArea(geometry).toFixed(2))} m²`;
+    // The third value is a width, which Cesium would read as a height.
+    tooltipCoord = geometry.getInteriorPoint().getCoordinates().slice(0, 2);
+    value = `${Number(getArea(geometry, { projection }).toFixed(2))} m²`;
   } else if (geometry.getType() === "LineString" || geometry.getType() === "MultiLineString") {
     tooltipCoord = geometry.getLastCoordinate();
-    value = `${Number(getLength(geometry).toFixed(2))} m`;
+    value = `${Number(getLength(geometry, { projection }).toFixed(2))} m`;
   } else if (geometry.getType() === "Circle") {
     tooltipCoord = geometry.getCenter();
     value = `Straal: ${Math.round(geometry.getRadius() * 100) / 100} m`;

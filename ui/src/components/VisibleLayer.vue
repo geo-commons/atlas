@@ -147,6 +147,14 @@ import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
 
+const SELECTABLE_3D_LAYER_TYPES = [
+  ELayerTypes.TILES_3D,
+  ELayerTypes.WFS,
+  ELayerTypes.WMS,
+  ELayerTypes.WMS_WFS,
+  ELayerTypes.WMTS,
+];
+
 export default {
   name: "VisibleLayer",
   components: {
@@ -161,6 +169,7 @@ export default {
   },
   props: {
     layer: Object,
+    is3d: Boolean,
     layerIsClosable: Boolean,
     layerOpacityIsChangable: Boolean,
     position: Object,
@@ -207,11 +216,19 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
-    showTransparencyControl() {
-      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
+    is3DLayerIn2DView() {
+      return !this.is3d && this.layer.source_type === ELayerTypes.TILES_3D;
     },
+    showTransparencyControl() {
+      return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;
+    },
+    /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
-      return this.showNotSelectableInLegend;
+      return (
+        !this.is3DLayerIn2DView &&
+        this.showNotSelectableInLegend &&
+        (!this.is3d || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
+      );
     },
     showInformationControl() {
       return this.showInformationInLegend;

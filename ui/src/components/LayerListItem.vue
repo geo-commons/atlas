@@ -12,10 +12,10 @@
       {{ layer.title }}
     </label>
     <LayerAuthentication v-if="layer.login_required && (!user || !user.token)" />
-    <LayerFit v-if="layer.extent" :layer="layer" @click="onFit" />
+    <LayerFit v-if="!is3d && layer.extent" :layer="layer" @click="onFit" />
     <LayerInfo :layer="layer" />
     <button
-      v-if="layer.zoom_min && position.zoom < layer.zoom_min"
+      v-if="!is3d && layer.zoom_min && position.zoom < layer.zoom_min"
       v-tippy="{ placement: 'right' }"
       class="zoom-button"
       content="Zoom in om deze laag te bekijken"
@@ -25,7 +25,7 @@
       <ZoomInIcon />
     </button>
     <button
-      v-if="layer.zoom_max && position.zoom > layer.zoom_max"
+      v-if="!is3d && layer.zoom_max && position.zoom > layer.zoom_max"
       v-tippy="{ placement: 'right' }"
       class="zoom-button"
       content="Zoom uit om deze laag te bekijken"
@@ -56,6 +56,7 @@ interface LayerListItemProps {
   position: IPosition;
   user: IUser | null;
   mapId: string;
+  is3d?: boolean;
 }
 
 const props = defineProps<LayerListItemProps>();
@@ -70,6 +71,10 @@ const mapStore = useMapStore(props.mapId);
 const isDisabled = computed(() => {
   if (!canEnableLayer(props.layer, props.user)) {
     return true;
+  }
+
+  if (props.is3d) {
+    return false;
   }
 
   if (props.layer.zoom_min && props.position.zoom < props.layer.zoom_min) {
