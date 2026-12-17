@@ -13,7 +13,7 @@
         :aria-controls="isOpen ? panelId : undefined"
         @click="isOpen = !isOpen"
       >
-        <span class="pi pi-info-circle" aria-hidden="true" />
+        <InformationCircleIcon class="icon" aria-hidden="true" />
       </button>
     </div>
     <Transition name="fade">
@@ -45,6 +45,7 @@
 import { useLocalStorage } from "@vueuse/core";
 import Button from "openvue/button";
 import { onMounted, useId, useTemplateRef } from "vue";
+import InformationCircleIcon from "@/assets/icons/information-circle-outline-icon.svg";
 
 const isOpen = defineModel<boolean>("open", { required: true });
 const helpButton = useTemplateRef<HTMLButtonElement>("helpButton");

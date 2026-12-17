@@ -12,7 +12,7 @@
       content="Zon en schaduw"
       @click="toggleShadows"
     >
-      <span class="pi pi-sun !tw-text-xl" aria-hidden="true" />
+      <SunIcon class="icon" aria-hidden="true" />
     </button>
     <Transition name="fade">
       <div v-if="showShadows" :id="menuId" class="tools-panel__draw-bar tw-overflow-hidden">
@@ -76,6 +76,7 @@ import DatePicker from "openvue/datepicker";
 import Message from "openvue/message";
 import Popover from "openvue/popover";
 import { ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import SunIcon from "@/assets/icons/sun-icon.svg";
 import { fromAmsterdamPickerDate, toAmsterdamPickerDate } from "@/utils/date-formatter";
 
 const emit = defineEmits<{
