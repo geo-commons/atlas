@@ -43,6 +43,7 @@ import AdminConfigurationPage from "@/admin/pages/AdminConfigurationPage.vue";
 import AdminPortalConfigurationPage from "@/admin/pages/AdminPortalConfigurationPage.vue";
 import AdminGeneralInformationPage from "@/admin/pages/AdminGeneralInformationPage.vue";
 import { AtlasPreset } from "@/utils/theme-preset";
+import { DUTCH_DATE_PICKER_LOCALE } from "@/constants/openvue-locale";
 import { ConfirmationService, ToastService } from "openvue";
 import TableOldCreateUpdate from "@/admin/pages/TableOldCreateUpdate.vue";
 import TableOldList from "@/admin/pages/TableOldList.vue";
@@ -279,6 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       },
       locale: {
+        ...DUTCH_DATE_PICKER_LOCALE,
         emptySearchMessage: "Geen resultaten gevonden",
         emptyFilterMessage: "Geen resultaten gevonden",
         emptyMessage: "Geen resultaten gevonden",
