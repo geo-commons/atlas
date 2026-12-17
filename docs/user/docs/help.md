@@ -20,7 +20,7 @@ Zet een 3D-laag aan in de lagenlijst. De kaart schakelt dan over naar 3D. Staat 
 
 - **Navigeren:** Sleep om de kaart te verplaatsen en scroll om te zoomen. Houd de middelste muisknop ingedrukt of gebruik `Shift + linkermuisknop`. Sleep zijwaarts om te draaien en omhoog of omlaag om te kantelen. Met **Richt naar noorden** draai je de kaart terug naar het noorden.
 - **Objectdetails:** klik op een gebouw of ander 3D-object. Als de laag selecteerbaar is en de beheerder detailweergave heeft ingesteld, verschijnen de beschikbare eigenschappen in het detailpaneel.
-- **Zon en schaduw:** kies **Toon schaduwen** om schaduwen aan te zetten. Kies met **Datum en tijd** een moment in Nederlandse tijd. Klik op **Nu** om de actuele datum en tijd te gebruiken. Dit verandert de stand van de zon.
+- **Zon en schaduw:** klik op **Zon en schaduw** om schaduwen aan of uit te zetten. Als de schaduwen aanstaan, kun je met **Datum en tijd** een moment in Nederlandse tijd kiezen of met **Nu** teruggaan naar de actuele datum en tijd. Zo verander je de stand van de zon.
 - **Opmeten:** als meten beschikbaar is op de kaart, klik je op **Opmeten** en daarna op twee punten, bijvoorbeeld aan de vloer en op het dak van een gebouw. Atlas toont de rechte 3D-afstand en het hoogteverschil tussen de punten in meters. Met **Wis meting** begin je opnieuw.
 
 ##Legenda

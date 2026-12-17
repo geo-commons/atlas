@@ -4,31 +4,18 @@
       v-tippy="{ placement: 'bottom' }"
       type="button"
       class="tools-panel__button"
-      :class="{ 'tools-panel__button--active': expanded || showShadows }"
+      :class="{ 'tools-panel__button--active': showShadows }"
       aria-label="Zon en schaduw"
-      :aria-expanded="expanded"
-      :aria-controls="expanded ? menuId : undefined"
+      :aria-pressed="showShadows"
+      :aria-expanded="showShadows"
+      :aria-controls="showShadows ? menuId : undefined"
       content="Zon en schaduw"
-      @click="toggleMenu"
+      @click="toggleShadows"
     >
       <span class="pi pi-sun !tw-text-xl" aria-hidden="true" />
     </button>
     <Transition name="fade">
-      <div v-if="expanded" :id="menuId" class="tools-panel__draw-bar sun-and-shadow-menu tw-overflow-hidden">
-        <div class="tools-panel__draw-menu">
-          <button
-            v-tippy="{ placement: 'bottom' }"
-            type="button"
-            class="tools-panel__button"
-            :class="{ 'tools-panel__button--active': showShadows }"
-            aria-label="Toon schaduwen"
-            :aria-pressed="showShadows"
-            content="Toon schaduwen"
-            @click="showShadows = !showShadows"
-          >
-            <span class="pi pi-moon !tw-text-xl" aria-hidden="true" />
-          </button>
-        </div>
+      <div v-if="showShadows" :id="menuId" class="tools-panel__draw-bar tw-overflow-hidden">
         <div class="tools-panel__draw-menu">
           <button
             :id="dateLabelId"
@@ -105,7 +92,6 @@ const menuId = useId();
 const datePanelId = useId();
 const dateLabelId = useId();
 const errorId = useId();
-const expanded = ref(false);
 const datePickerExpanded = ref(false);
 const showShadows = ref(false);
 const pickerDate = shallowRef<Date | null>(null);
@@ -114,10 +100,9 @@ const invalidTime = ref(false);
 
 watch([showShadows, selectedTime], ([enabled, instant]) => emit("change", enabled, instant));
 
-/** Opens or closes the menu without changing the shadows or their time. */
-const toggleMenu = () => {
-  expanded.value = !expanded.value;
-  if (!expanded.value) {
+const toggleShadows = () => {
+  showShadows.value = !showShadows.value;
+  if (!showShadows.value) {
     datePopover.value?.hide();
   }
 };
@@ -155,9 +140,3 @@ const resetTime = () => {
   selectedTime.value = null;
 };
 </script>
-
-<style scoped>
-.sun-and-shadow-menu {
-  grid-template-columns: repeat(3, 1fr);
-}
-</style>
