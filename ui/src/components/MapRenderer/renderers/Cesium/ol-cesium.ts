@@ -6,7 +6,6 @@ import type {
   JulianDate,
   Matrix4,
   PostProcessStage,
-  PostProcessStageComposite,
   Scene,
   ScreenSpaceEventHandler,
 } from "cesium";
@@ -20,12 +19,36 @@ import { CesiumMeasurement, type TCesiumMeasurement } from "./measurement";
 
 type CesiumModule = typeof import("cesium");
 type OLCesiumInstance = import("olcs").default;
-type EdgeDetectionStage = PostProcessStage & { selected: Cesium3DTileFeature[] };
 
 const DEFAULT_TERRAIN_URL =
   "https://api.pdok.nl/kadaster/3d-basisvoorziening/ogc/v1/collections/digitaalterreinmodel/quantized-mesh/";
 const HIGHLIGHT_COLOR = "#0066ff";
 const GLOBE_COLOR = "#dce4ef";
+
+// Trace the selected pixels so nearby terrain at a similar depth does not erase the outline.
+const SELECTION_OUTLINE_SHADER = `
+  uniform sampler2D colorTexture;
+  uniform vec4 color;
+  in vec2 v_textureCoordinates;
+
+  void main() {
+    out_FragColor = texture(colorTexture, v_textureCoordinates);
+
+    #ifdef CZM_SELECTED_FEATURE
+    vec2 pixelSize = czm_pixelRatio / czm_viewport.zw;
+    if (!czm_selected()) {
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          if (czm_selected(vec2(float(x), float(y)) * pixelSize)) {
+            out_FragColor = color;
+            return;
+          }
+        }
+      }
+    }
+    #endif
+  }
+`;
 
 /** A point in the coordinate system of the OpenLayers view. */
 export interface ICesiumLocation {
@@ -80,8 +103,7 @@ export class CesiumMap {
   private ol3d: OLCesiumInstance | null = null;
   private scene: Scene | null = null;
   private clickHandler: ScreenSpaceEventHandler | null = null;
-  private edge: EdgeDetectionStage | null = null;
-  private silhouette: PostProcessStageComposite | null = null;
+  private selectionOutline: PostProcessStage | null = null;
   private lastCameraMatrix: Matrix4 | undefined;
   private sunTime: JulianDate | undefined;
   private measurement: CesiumMeasurement | null = null;
@@ -297,8 +319,7 @@ export class CesiumMap {
     this.ol3d = null;
     this.scene = null;
     this.cesium = null;
-    this.edge = null;
-    this.silhouette = null;
+    this.selectionOutline = null;
     this.lastCameraMatrix = undefined;
     this.sunTime = undefined;
   }
@@ -409,14 +430,13 @@ export class CesiumMap {
       return;
     }
 
-    const edge = Cesium.PostProcessStageLibrary.createEdgeDetectionStage() as EdgeDetectionStage;
-    const silhouette = scene.postProcessStages.add(
-      Cesium.PostProcessStageLibrary.createSilhouetteStage([edge]),
-    ) as PostProcessStageComposite;
-    edge.uniforms.color = Cesium.Color.fromCssColorString(HIGHLIGHT_COLOR);
-    silhouette.enabled = false;
-    this.edge = edge;
-    this.silhouette = silhouette;
+    const outline = new Cesium.PostProcessStage({
+      fragmentShader: SELECTION_OUTLINE_SHADER,
+      uniforms: { color: Cesium.Color.fromCssColorString(HIGHLIGHT_COLOR) },
+    });
+    outline.enabled = false;
+    scene.postProcessStages.add(outline);
+    this.selectionOutline = outline;
   }
 
   /** Connects clicks and pointer moves to the scene and measurement tool. */
@@ -544,12 +564,12 @@ export class CesiumMap {
 
   /** Draws an outline around the selected object, or clears it when given `null`. */
   private setHighlight(picked: Cesium3DTileFeature | null) {
-    if (!this.edge || !this.silhouette) {
+    if (!this.selectionOutline) {
       return;
     }
 
-    this.edge.selected = picked ? [picked] : [];
-    this.silhouette.enabled = Boolean(picked);
+    this.selectionOutline.selected = picked ? [picked] : [];
+    this.selectionOutline.enabled = Boolean(picked);
     this.scene?.requestRender();
   }
 
