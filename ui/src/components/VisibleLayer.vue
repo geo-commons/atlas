@@ -216,13 +216,18 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
+    is3DLayerIn2DView() {
+      return !this.is3d && this.layer.source_type === ELayerTypes.TILES_3D;
+    },
     showTransparencyControl() {
-      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
+      return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;
     },
     /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
       return (
-        this.showNotSelectableInLegend && (!this.is3d || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
+        !this.is3DLayerIn2DView &&
+        this.showNotSelectableInLegend &&
+        (!this.is3d || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
       );
     },
     showInformationControl() {
