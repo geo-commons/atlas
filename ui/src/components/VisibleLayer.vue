@@ -216,13 +216,8 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
-    /** Ground layers support transparency in both views. */
     showTransparencyControl() {
-      return (
-        this.layerOpacityIsChangable &&
-        this.showTransparencyInLegend &&
-        (!this.is3d || this.layer.source_type !== ELayerTypes.TILES_3D)
-      );
+      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
     },
     /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {

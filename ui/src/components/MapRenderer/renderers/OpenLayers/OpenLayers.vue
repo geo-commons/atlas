@@ -406,8 +406,11 @@ export default {
         clearMeasurementTooltips(this.$refs.map.map);
       }
     },
-    tilesetLayers(layers) {
-      this.cesium?.setLayers(layers ?? []);
+    tilesetLayers: {
+      handler(layers) {
+        this.cesium?.setLayers(layers ?? []);
+      },
+      deep: true,
     },
   },
   created() {

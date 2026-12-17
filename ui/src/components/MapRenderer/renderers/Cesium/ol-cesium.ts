@@ -83,6 +83,7 @@ export interface ICesiumMapOptions {
 /** A layer URL and its Cesium tileset once loading is complete. */
 interface ITilesetState {
   url: string;
+  opacity: number;
   tileset?: Cesium3DTileset;
 }
 
@@ -595,14 +596,31 @@ export class CesiumMap {
     }
 
     for (const layer of this.layers) {
-      if (this.tilesets.has(layer.id)) {
+      const opacity = Math.min(1, Math.max(0, layer.opacity ?? 1));
+      const state = this.tilesets.get(layer.id);
+      if (!state) {
+        const newState: ITilesetState = { url: layer.url, opacity };
+        this.tilesets.set(layer.id, newState);
+        void this.loadTileset(layer, newState);
         continue;
       }
 
-      const state: ITilesetState = { url: layer.url };
-      this.tilesets.set(layer.id, state);
-      void this.loadTileset(layer, state);
+      if (state.opacity === opacity) {
+        continue;
+      }
+
+      state.opacity = opacity;
+      if (state.tileset) {
+        this.applyTilesetOpacity(state.tileset, opacity, Cesium);
+        scene.requestRender();
+      }
     }
+  }
+
+  private applyTilesetOpacity(tileset: Cesium3DTileset, opacity: number, Cesium: CesiumModule): void {
+    tileset.show = opacity > 0;
+    tileset.style =
+      opacity > 0 && opacity < 1 ? new Cesium.Cesium3DTileStyle({ color: `color('white', ${opacity})` }) : undefined;
   }
 
   /**
@@ -633,6 +651,7 @@ export class CesiumMap {
           this.onMessage?.(`Een deel van ${layer.title} kon niet worden geladen.`);
         }
       });
+      this.applyTilesetOpacity(tileset, state.opacity, Cesium);
       scene.primitives.add(tileset);
       state.tileset = tileset;
       scene.requestRender();
