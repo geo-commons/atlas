@@ -33,16 +33,6 @@
             <span class="pi pi-calendar !tw-text-xl" aria-hidden="true" />
           </button>
         </div>
-        <button
-          v-tippy="{ placement: 'bottom' }"
-          type="button"
-          class="tools-panel__button"
-          aria-label="Nu"
-          content="Gebruik de huidige datum en tijd"
-          @click="resetTime"
-        >
-          <span class="pi pi-clock !tw-text-xl" aria-hidden="true" />
-        </button>
       </div>
     </Transition>
     <Popover
@@ -67,7 +57,11 @@
           :invalid="invalidTime"
           :pt="{ panel: { class: '!tw-border-0 !tw-p-0' }, pcPrevButton: { root: { autofocus: true } } }"
           @update:model-value="changeTime"
-        />
+        >
+          <template #footer>
+            <Button label="Terug naar nu" type="button" class="tw-w-full" text @click="resetTime" />
+          </template>
+        </DatePicker>
         <Message v-if="invalidTime" :id="errorId" severity="error" size="small">
           Kies een geldige datum en tijd in Nederland.
         </Message>
@@ -77,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import Button from "openvue/button";
 import DatePicker from "openvue/datepicker";
 import Message from "openvue/message";
 import Popover from "openvue/popover";
