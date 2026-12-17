@@ -377,6 +377,7 @@
         'above-detail-panel': is3DViewActive && (showDataPanel || showInfoPanel),
       }"
     >
+      <Navigation3DHelp v-if="is3DViewActive" :open="showNavigation3DHelp" @update:open="setNavigation3DHelp" />
       <div v-if="features.baselayer" class="bottom-right-buttons">
         <div class="ui-button-wrapper">
           <button
@@ -394,7 +395,7 @@
           </button>
         </div>
         <transition name="fade">
-          <BaseLayersPanel v-if="showBaseLayersPanel" :map-id="mapId" />
+          <BaseLayersPanel v-if="showBaseLayersPanel" :map-id="mapId" class="bottom-right-popup" />
         </transition>
       </div>
       <template v-if="!is3DViewActive">
@@ -511,6 +512,7 @@ import PointInfoPanel from "../PointInfoPanel";
 import PrimaryButton from "../PrimaryButton";
 import SearchPanel from "../SearchPanel";
 import Measure3DPanel from "../tools/Measure3DPanel.vue";
+import Navigation3DHelp from "../tools/Navigation3DHelp.vue";
 import ToolsPanel from "../tools/ToolsPanel.vue";
 import SunAndShadowPanel from "../tools/SunAndShadowPanel.vue";
 import ZoomPanel from "../ZoomPanel";
@@ -538,6 +540,7 @@ export default {
   components: {
     PrimeButton,
     Measure3DPanel,
+    Navigation3DHelp,
     TimeSliderSlider,
     TimeSliderPanel,
     CompareLayersSlider,
@@ -656,6 +659,7 @@ export default {
       showDataPanel: false,
       showDataPanelFullScreen: false,
       showBaseLayersPanel: false,
+      showNavigation3DHelp: false,
       showPanoramaPanel: false,
       showAbout: false,
       showList: false,
@@ -975,6 +979,7 @@ export default {
           this.setSelectedFeatures([]);
         }
         if (!this.is3DViewActive) {
+          this.showNavigation3DHelp = false;
           this.clearTilesetFeature();
         }
       } finally {
@@ -1358,7 +1363,14 @@ export default {
     },
     toggleBaseLayersPanel() {
       this.showPanoramaPanel = false;
+      this.showNavigation3DHelp = false;
       this.showBaseLayersPanel = !this.showBaseLayersPanel;
+    },
+    setNavigation3DHelp(open) {
+      this.showNavigation3DHelp = open;
+      if (open) {
+        this.showBaseLayersPanel = false;
+      }
     },
     onFit(position) {
       this.$refs.map.fit(position, { maxZoom: 19, duration: 1000 });
@@ -1581,7 +1593,8 @@ export default {
   gap: 10px;
 }
 
-.ui-button-wrapper {
+.ui-button-wrapper,
+.bottom-right-buttons > :deep(.ui-button-wrapper) {
   display: flex;
   flex-direction: column;
   background: white;
@@ -1639,6 +1652,17 @@ export default {
 
 .bottom-right-panels > *:not(:last-child) {
   margin-bottom: 12px;
+}
+
+.bottom-right-panels :deep(.bottom-right-popup) {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  padding: 8px 12px;
+  background: white;
+  border-radius: var(--radius-small);
+  border-bottom-right-radius: 0;
+  box-shadow: var(--shadow-normal);
 }
 
 .view-switch {
@@ -1701,7 +1725,7 @@ export default {
     border-radius 0.1s;
 }
 
-.bottom-right-buttons .iconbutton {
+.bottom-right-buttons > :deep(.ui-button-wrapper > .iconbutton) {
   width: var(--width-button-normal);
   height: var(--width-button-normal);
 }
