@@ -308,6 +308,8 @@ export default {
       return [
         new Feature({
           geometry: new Point([this.position.marker[0], this.position.marker[1]]),
+          // Keep marker always on top of selected 3D element(s)
+          cesiumOptions: { disableDepthTestDistance: Number.POSITIVE_INFINITY },
         }),
       ];
     },
