@@ -87781,7 +87781,7 @@
       "is_exportable": false,
       "_popup_attributes": "hoogte\r\ngemeente",
       "friendly_fields": {
-        "hoogte": "Hoogte",
+        "hoogte": "Hoogte (m)",
         "gemeente": "Gemeente"
       }
     }
