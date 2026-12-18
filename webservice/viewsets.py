@@ -42,7 +42,12 @@ class MapViewSet(DataExportImportMixin, FileUploadMixin, DuplicateMixin, DeleteM
     search_fields = ['title', 'description', 'keywords', 'about']
 
     def get_queryset(self):
-        return Map.authorized.for_request(self.request)
+        maps = Map.authorized.for_request(self.request)
+        if self.action in ('list', 'retrieve'):
+            maps = maps.prefetch_related(
+                Prefetch('map_layers', queryset=MapLayer.authorized.for_request(self.request))
+            )
+        return maps
 
     def destroy(self, request, *args, **kwargs):
         map_instance = self.get_object()

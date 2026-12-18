@@ -37,7 +37,6 @@ LAYER_PREFETCH_FIELDS = (
 @xframe_options_exempt
 @ensure_csrf_cookie
 def v3(request, slug=None):
-    authorized_layers = _layers_with_prefetch(request)
     user = _get_user(request)
     authorized_maps = _maps_with_prefetch(request)
     
@@ -46,13 +45,18 @@ def v3(request, slug=None):
             authorized_maps, slug=slug)
     else:
         visible_map = get_object_or_404(authorized_maps, is_main=True)
-    
+
+    map_layers = MapLayer.authorized.for_request(request).filter(map=visible_map)
+    hidden_layer_ids = visible_map.map_layers.exclude(pk__in=map_layers).values('layer_id')
+    layers = list(_layers_with_prefetch(request).exclude(pk__in=hidden_layer_ids))
+    map_layers = map_layers.filter(layer_id__in=[layer.pk for layer in layers])
+
     context = {
         'data': {
             'config': _get_config(request, visible_map),
             'user': user,
-            'map': visible_map.to_dict(),
-            'layers': [layer.to_dict(request.user, request) for layer in authorized_layers],
+            'map': visible_map.to_dict(map_layers=map_layers),
+            'layers': [layer.to_dict(request.user, request) for layer in layers],
         }
     }
 
@@ -119,14 +123,6 @@ def _layers_with_prefetch(request):
 
 def _maps_with_prefetch(request):
     return Map.authorized.for_request(request).prefetch_related(
-        Prefetch(
-            'map_layers',
-            queryset=MapLayer.objects.select_related('map_category').order_by(
-                'map_category__ordering',
-                'ordering',
-                'layer__title',
-            ),
-        ),
         Prefetch(
             'map_categories',
             queryset=MapCategory.objects.select_related('category').order_by(

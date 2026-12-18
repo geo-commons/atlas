@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Iterable
 from os import path
 
 from django.conf import settings
@@ -6,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import Max, Q
+from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django_extensions.db.fields import AutoSlugField
@@ -1031,9 +1033,19 @@ class Template(models.Model):
         }
 
 
+class MapLayerManager(models.Manager):
+    def for_request(self, request: HttpRequest) -> models.QuerySet["MapLayer"]:
+        layers = self.filter(layer__in=Layer.authorized.for_request(request))
+        if request.user.is_anonymous:
+            return layers.exclude(is_base=True, layer__login_required=True)
+        return layers
+
+
 class MapLayer(models.Model):
     AUDITED = True
     history = HistoricalRecords()
+    objects = models.Manager()
+    authorized = MapLayerManager()
     layer = models.ForeignKey(
         'Layer', on_delete=models.PROTECT, related_name='maps_layer')
     map = models.ForeignKey(
@@ -1320,11 +1332,14 @@ class Map(models.Model):
     def __str__(self):
         return f"{self.title}"
 
-    def to_dict(self):
+    def to_dict(self, *, map_layers: Iterable[MapLayer] | None = None):
+        if map_layers is None:
+            map_layers = self.map_layers.all()
+
         return {
             'title': self.title,
             'slug': self.slug,
-            'layers': [layer.to_dict() for layer in self.map_layers.all()],
+            'layers': [layer.to_dict() for layer in map_layers],
             'categories': [category.to_dict() for category in self.map_categories.all()],
             'features': self.features,
             'settings': self.settings,
