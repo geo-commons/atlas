@@ -44,10 +44,9 @@ class MapViewSet(DataExportImportMixin, FileUploadMixin, DuplicateMixin, DeleteM
     def get_queryset(self):
         maps = Map.authorized.for_request(self.request)
         if self.action in ('list', 'retrieve'):
-            map_layers = MapLayer.objects.filter(layer__in=Layer.authorized.for_request(self.request))
-            if not self.request.user.is_authenticated:
-                map_layers = map_layers.exclude(is_base=True, layer__login_required=True)
-            maps = maps.prefetch_related(Prefetch('map_layers', queryset=map_layers))
+            maps = maps.prefetch_related(
+                Prefetch('map_layers', queryset=MapLayer.authorized.for_request(self.request))
+            )
         return maps
 
     def destroy(self, request, *args, **kwargs):
