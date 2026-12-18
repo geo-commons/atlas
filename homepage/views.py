@@ -46,13 +46,22 @@ def v3(request, slug=None):
             authorized_maps, slug=slug)
     else:
         visible_map = get_object_or_404(authorized_maps, is_main=True)
-    
+
+    map_data = visible_map.to_dict()
+    if not request.user.is_authenticated:
+        base_layer_ids = {layer['layer'] for layer in map_data['layers'] if layer['is_base']}
+        authorized_layers = authorized_layers.exclude(login_required=True, pk__in=base_layer_ids)
+
+    layers = [layer.to_dict(request.user, request) for layer in authorized_layers]
+    layer_ids = {layer['internal_id'] for layer in layers}
+    map_data['layers'] = [layer for layer in map_data['layers'] if layer['layer'] in layer_ids]
+
     context = {
         'data': {
             'config': _get_config(request, visible_map),
             'user': user,
-            'map': visible_map.to_dict(),
-            'layers': [layer.to_dict(request.user, request) for layer in authorized_layers],
+            'map': map_data,
+            'layers': layers,
         }
     }
 

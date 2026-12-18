@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from webservice.models import Category, Layer, Map, MapCategory, MapLayer, Source
@@ -92,6 +93,27 @@ class MapViewSetTest(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(response.data['results'][0]['id'], main_map.id)
+
+    @override_settings(SHOW_LAYERS_ONLY_WHEN_ACCESSIBLE=False)
+    def test_map_reads_hide_login_required_base_layer_from_anonymous_visitors(self):
+        map_instance = Map.objects.create(title='Published map', slug='published-map', published=True)
+        private_layer = Layer.objects.create(
+            title='Private base layer', layer_source=self.source, login_required=True, closed_dataset=False,
+        )
+        MapLayer.objects.create(map=map_instance, layer=private_layer, is_base=True, is_visible=True, settings={})
+
+        for user, expected_layer_ids in ((None, []), (self.admin_user, [private_layer.pk])):
+            with self.subTest(user=user):
+                self.client.force_authenticate(user)
+
+                detail = self.client.get(f'/atlas/api/v1/maps/{map_instance.pk}/')
+                self.assertEqual(detail.status_code, 200)
+                self.assertEqual([layer['layer'] for layer in detail.data['layers']], expected_layer_ids)
+
+                response = self.client.get('/atlas/api/v1/maps/?is_main=False')
+                self.assertEqual(response.status_code, 200)
+                map_data = next(result for result in response.data['results'] if result['id'] == map_instance.pk)
+                self.assertEqual([layer['layer'] for layer in map_data['layers']], expected_layer_ids)
 
     def test_duplicate_copies_map_with_categories_and_layers(self):
         category = Category.objects.create(
