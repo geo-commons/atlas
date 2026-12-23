@@ -378,6 +378,7 @@
             </a>
           </div>
         </div>
+        <WakeLockButton />
         <GeoLocationButton v-if="features.gps" @set-position="setPosition" />
         <ZoomPanel v-if="features.zoom" :position="position" @set-position="setPosition" />
       </div>
@@ -441,6 +442,7 @@ import DataPanel from "../DataPanel";
 import DataPanelButton from "../DataPanelButton.vue";
 import DetailPanel from "../DetailPanel";
 import FilterPanel from "../FilterPanel";
+import WakeLockButton from "../WakeLockButton.vue";
 import GeoLocationButton from "../GeoLocationButton";
 import LayersPanel from "../LayersPanel";
 import ListPanel from "../ListPanel";
@@ -501,6 +503,7 @@ export default {
     OpenLayersRenderer,
     ToolsPanel,
     ZoomPanel,
+    WakeLockButton,
     GeoLocationButton,
     DataPanelButton,
     MapIcon,
