@@ -1,68 +1,80 @@
 <template>
-  <ExpandButton :title="computedTitle" :is-open="isOpen" @show-content="onShowContentChange">
-    <template #default>
-      <div>
+  <Accordion :value="isOpen ? 'related' : undefined" lazy>
+    <RelatedTableAccordionPanel value="related" :title="linkedData.title" :result-count="numberMatched">
+      <RelatedDataOverlay
+        v-model:visible="overlayVisible"
+        :title="computedTitle"
+        :expandable="!loading && !error && features.length > 0 && displayProperties.length > 0"
+        :path="selectedFeature ? [selectedFeature.label] : []"
+        @navigate="selectedFeature = null"
+      >
+        <template #details>
+          <FeatureInfoDetails v-if="selectedFeature" :feature="selectedFeature" inside-overlay />
+        </template>
         <span v-if="error">{{ error }}</span>
         <span v-if="loading">Bezig met laden...</span>
         <span v-if="!loading && !error && displayProperties.length === 0">Geen weergave beschikbaar.</span>
-        <div v-if="!loading && !error && displayProperties.length > 0">
-          <div class="table-wrapper">
-            <table class="linked-data-table">
-              <thead>
-                <tr>
-                  <th class="linked-data-header"></th>
-                  <th v-if="linkedData.use_detail_view" class="linked-data-header"></th>
-                  <th v-for="(property, i) in tableHeaders" :key="property" class="linked-data-header">
-                    <StackSortableTableHeaderItem
-                      :header-text="headerText(property)"
-                      :property="displayProperties[i]"
-                      :sort-stack="sortStack"
-                      @sort="(column, ascending) => sortColumn(column, ascending)"
-                    />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="feature in features" :key="feature.id">
-                  <td class="linked-data-cell">
-                    <button
-                      v-if="feature.geometry"
-                      v-tippy="{ placement: 'right' }"
-                      class="iconbutton __small __round"
-                      content="Bekijk op kaart"
-                      aria-label="Bekijk op kaart"
-                      @click="() => showFeature(feature)"
-                    >
-                      <MarkerIcon class="icon __small __marker" />
-                    </button>
-                  </td>
-                  <td v-if="linkedData.use_detail_view" class="linked-data-cell">
-                    <button
-                      v-tippy="{ placement: 'right' }"
-                      class="iconbutton __small __round"
-                      content="Toon meer informatie"
-                      @click="selectRow(feature)"
-                    >
-                      <InformationCircleIcon class="icon __small" />
-                    </button>
-                  </td>
-                  <td v-for="property in displayProperties" :key="property" class="linked-data-cell">
-                    <RichValue :data-key="property" :data-value="feature.properties[property]" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </template>
-  </ExpandButton>
+        <RelatedTableScroll v-if="!loading && !error && displayProperties.length > 0" :title="linkedData.title">
+          <table class="linked-data-table">
+            <thead>
+              <tr>
+                <th class="linked-data-header"></th>
+                <th v-if="linkedData.use_detail_view" class="linked-data-header"></th>
+                <th v-for="(property, i) in tableHeaders" :key="property" class="linked-data-header">
+                  <StackSortableTableHeaderItem
+                    :header-text="headerText(property)"
+                    :property="displayProperties[i]"
+                    :sort-stack="sortStack"
+                    @sort="(column, ascending) => sortColumn(column, ascending)"
+                  />
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="feature in features" :key="feature.id">
+                <td class="linked-data-cell">
+                  <button
+                    v-if="feature.geometry"
+                    v-tippy="{ placement: 'right' }"
+                    class="iconbutton __small __round"
+                    content="Bekijk op kaart"
+                    aria-label="Bekijk op kaart"
+                    @click="
+                      showFeature(feature);
+                      overlayVisible = false;
+                    "
+                  >
+                    <MarkerIcon class="icon __small __marker" />
+                  </button>
+                </td>
+                <td v-if="linkedData.use_detail_view" class="linked-data-cell">
+                  <button
+                    v-tippy="{ placement: 'right' }"
+                    class="iconbutton __small __round"
+                    content="Toon meer informatie"
+                    aria-label="Toon meer informatie"
+                    @click="selectRow(feature)"
+                  >
+                    <InformationCircleIcon class="icon __small" />
+                  </button>
+                </td>
+                <td v-for="property in displayProperties" :key="property" class="linked-data-cell">
+                  <RichValue :data-key="property" :data-value="feature.properties[property]" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </RelatedTableScroll>
+      </RelatedDataOverlay>
+    </RelatedTableAccordionPanel>
+  </Accordion>
 </template>
 
 <script>
+import FeatureInfoDetails from "./FeatureInfoDetails.vue";
 import GeoJSON from "ol/format/GeoJSON";
 
-import ExpandButton from "./ExpandButton";
+import RelatedTableAccordionPanel from "./related-tables/RelatedTableAccordionPanel.vue";
 import StackSortableTableHeaderItem from "./StackSortableTableHeaderItem.vue";
 import { getFeatureCenterCoordinates } from "@/utils/geometry-helpers";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
@@ -70,14 +82,20 @@ import InformationCircleIcon from "@/assets/icons/information-circle-icon.svg";
 import { formatRawString } from "@/utils/string-helpers";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import RichValue from "@/components/RichValue.vue";
+import RelatedTableScroll from "@/components/related-tables/RelatedTableScroll.vue";
+import { getRowLabel } from "@/components/related-tables/utils";
+import RelatedDataOverlay from "@/components/related-tables/RelatedDataOverlay.vue";
 
 export default {
   name: "LinkedDataTable",
   components: {
     RichValue,
+    RelatedTableScroll,
+    FeatureInfoDetails,
+    RelatedDataOverlay,
     InformationCircleIcon,
     MarkerIcon,
-    ExpandButton,
+    RelatedTableAccordionPanel,
     StackSortableTableHeaderItem,
   },
   props: {
@@ -90,12 +108,13 @@ export default {
   emits: ["set-position", "on-fit", "select-feature-details"],
   data() {
     return {
+      overlayVisible: false,
+      selectedFeature: null,
       features: [],
       fetchedDisplayProperties: [],
       loading: false,
       error: "",
       numberMatched: null,
-      loadContent: true,
       sortStack: [],
     };
   },
@@ -127,7 +146,7 @@ export default {
     },
   },
   watch: {
-    isOpen: "fetchFeatures",
+    "overallFilter.value": "fetchFeatures",
     sortStack: {
       handler() {
         this.fetchFeatures();
@@ -139,14 +158,6 @@ export default {
     this.fetchFeatures();
   },
   methods: {
-    onShowContentChange(value) {
-      if (!value) {
-        return;
-      }
-
-      this.loadContent = true;
-      this.fetchFeatures();
-    },
     async fetchFeatures() {
       this.loading = true;
       this.error = "";
@@ -194,7 +205,7 @@ export default {
         const data = await result.json();
 
         this.features = data.features;
-        this.numberMatched = data.numberMatched;
+        this.numberMatched = data.numberMatched ?? data.features.length;
 
         if (this.fetchedDisplayProperties.length === 0 && data.features.length > 0) {
           // cache first retrieval of properties into this.fetchedDisplayProperties
@@ -236,17 +247,22 @@ export default {
       return {};
     },
     selectRow(feature) {
-      const detailViewFields = this.getDetailViewFields(feature);
-
-      feature = {
+      const details = {
         title: this.linkedData.title,
         properties: feature.properties,
-        detailViewFields: detailViewFields,
+        detailViewFields: this.getDetailViewFields(feature),
       };
-      this.$emit("select-feature-details", feature);
+      if (this.overlayVisible) {
+        this.selectedFeature = {
+          ...details,
+          label: getRowLabel(feature.properties, this.displayProperties, this.linkedData.title),
+        };
+        return;
+      }
+      this.$emit("select-feature-details", details);
     },
     getDetailViewFields(feature) {
-      if (this.linkedData.detail_view_fields.length > 0) {
+      if (this.linkedData.detail_view_fields?.length > 0) {
         return this.linkedData.detail_view_fields;
       }
 
@@ -285,16 +301,10 @@ export default {
 </script>
 
 <style scoped>
-.table-wrapper {
-  word-wrap: break-word;
-  overflow: auto;
-  flex: 1 1 auto;
-}
-
 .linked-data-table {
   font-size: var(--font-size-small);
-  overflow-x: auto;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
 }
 

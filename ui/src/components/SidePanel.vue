@@ -4,7 +4,7 @@
       v-if="showPanel"
       class="wrapper"
       :class="{ large, medium, fullScreen }"
-      :style="{ width: fullScreen ? '100%' : large && !resizable ? '50%' : panelWidth }"
+      :style="{ width: desktopFullScreen ? '100%' : large && !resizable ? '50%' : panelWidth }"
       :data-testid="testId"
     >
       <div class="wrapper-content tw-max-h-full">
@@ -31,7 +31,7 @@
       <div v-if="resizable" class="resizer" @mousedown="initResize"></div>
 
       <button
-        v-if="(large || medium) && !fullScreen && expandable"
+        v-if="(medium || large) && !desktopFullScreen && expandable"
         v-tippy="{ placement: 'right' }"
         :content="large && medium ? 'Verklein paneel' : 'Vergroot paneel'"
         :aria-label="large && medium ? 'Verklein paneel' : 'Vergroot paneel'"
@@ -52,7 +52,7 @@
         <ChevronUpIcon />
       </button>
       <button
-        v-if="large && fullScreen && expandable"
+        v-if="large && desktopFullScreen && expandable"
         v-tippy="{ placement: 'left' }"
         content="Verklein paneel"
         aria-label="Verklein paneel"
@@ -100,6 +100,19 @@ export default {
       isResizing: false,
     };
   },
+  computed: {
+    desktopFullScreen() {
+      return this.fullScreen && !this.medium;
+    },
+  },
+  watch: {
+    showPanel(visible) {
+      if (!visible && this.medium) this.fullScreen = false;
+    },
+    initialSizeLarge(value) {
+      this.large = value;
+    },
+  },
   created() {
     this.large = this.initialSizeLarge;
     this.medium = this.initialSizeMedium;
@@ -141,7 +154,7 @@ export default {
     },
     toggleFullScreen() {
       this.fullScreen = !this.fullScreen;
-      if (this.fullScreen) this.panelWidth = window.innerWidth + "px";
+      if (this.desktopFullScreen) this.panelWidth = window.innerWidth + "px";
       this.$emit("toggle-full-side-panel");
     },
   },
@@ -206,7 +219,7 @@ export default {
     }
   }
 
-  .wrapper.fullScreen {
+  .wrapper.fullScreen:not(.medium) {
     max-width: 100%;
     width: 100%;
   }

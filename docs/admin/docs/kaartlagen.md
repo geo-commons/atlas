@@ -191,6 +191,14 @@ Let op: het bewerken van objecten is alleen mogelijk als op de kaart waarop de l
 
 Een kracht van tabellen is dat je ze kan verbinden aan kaartlagen, waardoor je in de detailweergave van een object op een kaartlaag de lijstweergaves van andere tabellen kan tonen. Dit noemen wij ook wel een relatie tussen kaartlaag en tabellen.
 
+Op brede schermen neemt het informatiepaneel bij het openen de helft van de kaart in. Je kunt het paneel zelf verkleinen en vergroten.
+
+Als er kolommen buiten beeld staan, zie je aan die kant van de tabel een witte overgang. Op een computer kun je boven en onder de tabel horizontaal scrollen. Op een aanraakscherm veeg je over de tabel.
+
+Beweeg de muis over de tabel of gebruik de Tab-toets om de knop "Vergroot tabel" rechtsboven op de tabel te tonen. Op kleine schermen en aanraakschermen is deze knop altijd zichtbaar. Dit werkt ook bij tabellen die via een template worden getoond.
+
+Open je een object in de vergrote tabel, dan verschijnen de details in hetzelfde venster. Bovenaan zie je het gevolgde pad. Kies de tabelnaam om terug te gaan naar de tabel of kies een eerder object om de details daarvan te bekijken. Op kleine schermen kun je met "…" het volledige pad tonen.
+
 ### Het configureren van een relatie
 
 Voeg een nieuwe relatie toe door op "Nieuwe relatie" te drukken. Kies een tabel die je wil koppelen aan de huidige kaartlaag en klik op "Toevoegen". Nu zie je dat er een relatie voor de kaartlaag is toegevoegd. Via het veld "Field Mapping" configureer je welke velden uit de huidige kaartlaag kunnen worden gebruikt om data op te vragen in de gerelateerde tabel.

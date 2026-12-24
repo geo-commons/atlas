@@ -1,10 +1,10 @@
 <template>
   <SidePanel
     initial-size-medium
-    :initial-size-large="resetSidePanel"
+    :initial-size-large="panelExpanded"
     :show-panel="showPanel"
     class="point-info-panel"
-    @expand-side-panel="toggleSidePanelSize"
+    @expand-side-panel="$emit('expanded-info-panel', $event)"
   >
     <template #search>
       <div class="info-panel-header">
@@ -66,12 +66,20 @@
     </template>
 
     <template #default>
-      <div>
+      <div class="tw-pb-4">
+        <FeatureInfoDetails
+          v-if="selectedFeatureDetails"
+          :feature="selectedFeatureDetails"
+          @back="closeFeatureInfoDetails"
+        />
         <RelatedTableDetails
           v-if="selectedRelatedTableAttributes"
+          :key="history.length"
+          :navigation-depth="history.length"
+          :back-label="history.length > 1 ? 'Terug naar ' + history.at(-2).label : 'Terug naar overzicht'"
           :selected-related-table-attributes="selectedRelatedTableAttributes"
           :position="position"
-          @back="back"
+          @back="history.pop()"
           @select-related-table-object="onSelectRelatedTableObject"
           @close-related-table-details="closeRelatedTableDetails"
         />
@@ -91,6 +99,7 @@
           @set-position="setPosition"
           @on-fit="onFit"
           @select-feature="selectFeature"
+          @select-feature-details="selectedFeatureDetails = $event"
           @select-related-table-object="onSelectRelatedTableObject"
         />
       </div>
@@ -100,6 +109,7 @@
 
 <script>
 import SidePanel from "./SidePanel";
+import FeatureInfoDetails from "./FeatureInfoDetails.vue";
 import FeatureInfo from "./FeatureInfo";
 import CloseIcon from "@/assets/icons/close-icon.svg";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
@@ -118,6 +128,7 @@ export default {
     CloseIcon,
     SidePanel,
     FeatureInfo,
+    FeatureInfoDetails,
   },
   props: {
     position: Object,
@@ -126,6 +137,7 @@ export default {
     canSelectFeature: Boolean,
     layers: Array,
     showPanel: Boolean,
+    panelExpanded: Boolean,
     mapId: String,
     selectedFeatures: {
       type: Array,
@@ -135,9 +147,7 @@ export default {
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
-      resetSidePanel: null,
       selectedFeatureDetails: null,
-      selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
       mapStore: null,
       history: [],
@@ -145,6 +155,9 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore),
+    selectedRelatedTableAttributes() {
+      return this.history.at(-1);
+    },
     visibleLayers() {
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
     },
@@ -175,7 +188,6 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.resetSidePanel = false;
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -188,38 +200,15 @@ export default {
     setPosition(value) {
       this.$emit("set-position", value);
     },
-    toggleSidePanelSize(value) {
-      this.resetSidePanel = value;
-      this.$emit("expanded-info-panel", value);
-    },
     onSelectRelatedTableObject(attributes) {
       if (attributes) {
         this.history.push(attributes);
-        this.selectedRelatedTableAttributes = attributes;
       }
     },
     closeFeatureInfoDetails() {
       this.selectedFeatureDetails = null;
     },
     closeRelatedTableDetails() {
-      this.selectedRelatedTableAttributes = null;
-      this.history = [];
-    },
-    back() {
-      let lastHistoryItem = null;
-
-      while (this.history.length > 0) {
-        lastHistoryItem = this.history.pop();
-
-        // stop and move to lastHistoryItem when it is a different object than the current active selectedRelatedTableAttributes
-        if (lastHistoryItem !== this.selectedRelatedTableAttributes) {
-          this.selectedRelatedTableAttributes = lastHistoryItem;
-          return;
-        }
-      }
-
-      // if no history item was found, reset the history and selected related table attributes
-      this.selectedRelatedTableAttributes = null;
       this.history = [];
     },
     copyCoordinates() {
@@ -256,7 +245,7 @@ h4 {
 
 .point-info-panel :deep(.header) {
   border-bottom: 1px solid var(--color-grey-60);
-  padding: var(--padding-screen);
+  padding-bottom: var(--padding-screen);
 }
 
 .search-query {

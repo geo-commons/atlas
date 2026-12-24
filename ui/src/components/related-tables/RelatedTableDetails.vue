@@ -1,27 +1,31 @@
 <template>
   <div class="tw-p-2">
-    <div class="tw-ml-2">
-      <ButtonGroup>
-        <Button variant="outlined" size="small" label="Terug" icon="pi pi-arrow-left" @click="back" />
-        <Button
-          variant="outlined"
-          size="small"
-          label="Naar begin"
-          icon="pi pi-home"
+    <div v-if="!insideOverlay" class="tw-flex tw-items-center tw-gap-3 tw-mx-2 tw-mb-4">
+      <button
+        v-tippy
+        type="button"
+        class="iconbutton __normal __outline"
+        :aria-label="backLabel"
+        :content="backLabel"
+        @click="back"
+      >
+        <ArrowLeftIcon aria-hidden="true" />
+      </button>
+      <div class="tw-min-w-0">
+        <h3 class="tw-m-0 tw-text-base">{{ selectedRelatedTableAttributes.label }}</h3>
+        <button
+          v-if="navigationDepth > 1"
+          type="button"
+          class="text-button tw-text-sm tw-underline"
           @click="closeRelatedTableDetails"
-        />
-      </ButtonGroup>
+        >
+          Terug naar overzicht
+        </button>
+      </div>
     </div>
 
     <div v-if="!loading && !errorMessage">
       <div class="tw-px-2">
-        <p class="tw-font-bold tw-mb-2">
-          {{
-            selectedRelatedTableAttributes.relatedTableTitle
-              ? selectedRelatedTableAttributes.relatedTableTitle
-              : relatedTable?.title
-          }}
-        </p>
         <table-list>
           <table>
             <tbody>
@@ -50,24 +54,24 @@
         </table-list>
       </div>
 
-      <Accordion v-if="feature !== null && relatedTables.length > 0" :value="[0]" multiple class="tw-ml-2">
-        <RelatedTableAccordionPanel
+      <Accordion
+        v-if="feature !== null && relatedTables.length > 0"
+        :value="[0]"
+        multiple
+        class="tw-mx-2 [--table-inset:1rem]"
+      >
+        <RelatedTableList
           v-for="(table, key) in relatedTables"
           :key="key"
-          v-slot="{ setCount }"
           :value="key"
-          :title="table.related_table_title ? table.related_table_title : table.to_table.title"
-        >
-          <RelatedTableList
-            :table-feature="feature"
-            :related-table="table.to_table"
-            :field-mapping="table.field_mapping"
-            :related-table-title="table.related_table_title ? table.related_table_title : table.to_table.title"
-            :position="position"
-            @update-count="setCount"
-            @select-related-table-object="onSelectRelatedTableObject"
-          />
-        </RelatedTableAccordionPanel>
+          :table-feature="feature"
+          :inside-overlay="insideOverlay"
+          :related-table="table.to_table"
+          :field-mapping="table.field_mapping"
+          :related-table-title="table.related_table_title ? table.related_table_title : table.to_table.title"
+          :position="position"
+          @select-related-table-object="onSelectRelatedTableObject"
+        />
       </Accordion>
     </div>
     <div v-else-if="loading" class="tw-px-2 tw-mt-4 tw-flex tw-justify-center tw-items-center">
@@ -83,13 +87,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { ICqlFilterEntry, IRelatedTable, SourceType } from "@/types/related-table";
+import ArrowLeftIcon from "@/assets/icons/arrow-left-icon.svg";
+import { computed, onMounted, ref } from "vue";
+import { ICqlFilterEntry, IRelatedTable, IRelatedTableSelection, SourceType } from "@/types/related-table";
 import { renderCqlTemplate, renderTemplate } from "@/utils/template-renderer";
 import TableList from "@/components/TableList.vue";
 import { formatFriendlyFieldLabel, formatRawString, getResolvedKey } from "@/utils/string-helpers";
 import RichValue from "@/components/RichValue.vue";
-import RelatedTableAccordionPanel from "@/components/related-tables/RelatedTableAccordionPanel.vue";
 import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
 import fetchDot from "fetch-dot";
 import MarkdownTemplate from "@/components/MarkdownTemplate.vue";
@@ -97,17 +101,23 @@ import { IPosition } from "@/types/map";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import { useGlobalStore } from "@/stores";
 
-const { selectedRelatedTableAttributes, position } = defineProps<{
-  selectedRelatedTableAttributes: { relatedTableId: number; item: any; relatedTableTitle: string };
-  position: IPosition;
-}>();
+const props = withDefaults(
+  defineProps<{
+    selectedRelatedTableAttributes: IRelatedTableSelection;
+    position: IPosition;
+    insideOverlay?: boolean;
+    navigationDepth?: number;
+    backLabel?: string;
+  }>(),
+  { navigationDepth: 1, backLabel: "Terug naar overzicht" },
+);
 
 const globalStore = useGlobalStore();
 
 const emit = defineEmits<{
   (e: "back"): void;
   (e: "close-related-table-details"): void;
-  (e: "select-related-table-object", type: { relatedTable: IRelatedTable; item: any; relatedTableTitle: string }): void;
+  (e: "select-related-table-object", type: IRelatedTableSelection): void;
 }>();
 
 const relatedTableData = ref<Record<string, string>>({});
@@ -144,7 +154,7 @@ const closeRelatedTableDetails = () => {
   emit("close-related-table-details");
 };
 
-const onSelectRelatedTableObject = (attr: any) => {
+const onSelectRelatedTableObject = (attr: IRelatedTableSelection) => {
   emit("select-related-table-object", attr);
 };
 
@@ -247,52 +257,41 @@ const getRelatedTableData = async (table: IRelatedTable, item: any) => {
 
 const getRelatedTable = async (tableId: number) => {
   const response = await fetch(`/atlas/api/v1/tables/${tableId}/`);
-  const result = await response.json();
-
   if (!response.ok) {
-    errorMessage.value =
+    throw new Error(
       response.status === 401 || response.status === 403
         ? getDataAccessErrorMessage(globalStore.user)
-        : "Er is een fout opgetreden bij het ophalen van de gerelateerde tabel. Probeer het later opnieuw.";
-    return;
+        : "Er is een fout opgetreden bij het ophalen van de gerelateerde tabel. Probeer het later opnieuw.",
+    );
   }
-  relatedTable.value = result;
+  relatedTable.value = await response.json();
   relatedTables.value = relatedTable.value?.related_tables || [];
 };
 
 const handleSelectedRelatedTableAttributes = async () => {
   loading.value = true;
   errorMessage.value = null;
-  feature.value = selectedRelatedTableAttributes.item;
+  feature.value = props.selectedRelatedTableAttributes.item;
 
-  await getRelatedTable(selectedRelatedTableAttributes.relatedTableId);
+  try {
+    await getRelatedTable(props.selectedRelatedTableAttributes.relatedTableId);
+    if (!relatedTable.value) throw new Error("Geen gerelateerde tabel gevonden");
 
-  if (!relatedTable.value) {
-    errorMessage.value = "Geen gerelateerde tabel gevonden";
-    return;
+    const relatedData = await getRelatedTableData(relatedTable.value, props.selectedRelatedTableAttributes.item);
+
+    relatedTableData.value = {
+      ...relatedData,
+      x: props.position.marker ? props.position.marker[0].toFixed(3) : "",
+      y: props.position.marker ? props.position.marker[1].toFixed(3) : "",
+    };
+  } catch (error) {
+    errorMessage.value = (error as Error).message;
+  } finally {
+    loading.value = false;
   }
-
-  const relatedData = await getRelatedTableData(relatedTable.value, selectedRelatedTableAttributes.item);
-
-  relatedTableData.value = {
-    ...relatedData,
-    x: position.marker ? position.marker[0].toFixed(3) : "",
-    y: position.marker ? position.marker[1].toFixed(3) : "",
-  };
-  loading.value = false;
 };
 
-onMounted(async () => {
-  await handleSelectedRelatedTableAttributes();
-});
-
-watch(
-  () => selectedRelatedTableAttributes,
-  async () => {
-    await handleSelectedRelatedTableAttributes();
-  },
-  { deep: true },
-);
+onMounted(handleSelectedRelatedTableAttributes);
 </script>
 
 <style scoped>

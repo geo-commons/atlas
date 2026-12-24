@@ -25,3 +25,15 @@ export const pickTemplateValues = (template: string, values: Record<string, any>
 
   return out;
 };
+
+export const getRowLabel = (row: Record<string, unknown>, fields: string[], fallback: string): string => {
+  const parts: string[] = [];
+  for (const field of fields) {
+    const value = fetchDot(field, row);
+    if (typeof value === "number" || (typeof value === "string" && value.trim())) {
+      parts.push(String(value).trim());
+      if (parts.length === 2) break;
+    }
+  }
+  return parts.join(" ") || fallback;
+};
