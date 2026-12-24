@@ -4,7 +4,7 @@
     :initial-size-large="panelExpanded"
     :show-panel="showPanel"
     class="point-info-panel"
-    @expand-side-panel="setPanelExpanded"
+    @expand-side-panel="$emit('expanded-info-panel', $event)"
   >
     <template #search>
       <div class="info-panel-header">
@@ -91,7 +91,6 @@
           @on-fit="onFit"
           @select-feature="selectFeature"
           @select-related-table-object="onSelectRelatedTableObject"
-          @related-data-found="onRelatedDataFound"
         />
       </div>
     </template>
@@ -134,8 +133,7 @@ export default {
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
-      panelExpanded: false,
-      manuallyCollapsed: false,
+    panelExpanded: Boolean,
       selectedFeatureDetails: null,
       selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
@@ -164,9 +162,6 @@ export default {
     },
   },
   watch: {
-    markerLocation() {
-      this.manuallyCollapsed = false;
-    },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
@@ -181,7 +176,6 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.setPanelExpanded(false);
       this.selectedFeatureDetails = null;
       this.$emit("set-position", { ...this.position, marker: null });
     },
@@ -193,15 +187,6 @@ export default {
     },
     setPosition(value) {
       this.$emit("set-position", value);
-    },
-    setPanelExpanded(expanded) {
-      this.panelExpanded = expanded;
-      this.manuallyCollapsed = !expanded;
-      this.$emit("expanded-info-panel", expanded);
-    },
-    onRelatedDataFound() {
-      if (!this.showPanel || !this.markerLocation || this.panelExpanded || this.manuallyCollapsed) return;
-      if (window.matchMedia("(min-width: 1025px)").matches) this.setPanelExpanded(true);
     },
     onSelectRelatedTableObject(attributes) {
       if (attributes) {
@@ -267,7 +252,7 @@ h4 {
 
 .point-info-panel :deep(.header) {
   border-bottom: 1px solid var(--color-grey-60);
-  padding: var(--padding-screen);
+  padding-bottom: var(--padding-screen);
 }
 
 .search-query {

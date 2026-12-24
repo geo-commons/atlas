@@ -129,12 +129,13 @@
       v-if="!showPanoramaPanel"
       :layers="layers"
       :position="position"
-      :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
+      :show-panel="showInfoPanel"
       :user="user"
       :config="config"
       :features="features"
       :map-id="mapId"
       :selected-features="selectedFeatures"
+      :panel-expanded="infoPanelExpanded"
       @set-position="setPosition"
       @on-fit="onFit"
       @expanded-info-panel="toggleInfoPanel"
@@ -591,7 +592,7 @@ export default {
       showAbout: false,
       showList: false,
       showFilters: false,
-      infoPanelExpanded: false,
+      infoPanelExpanded: true,
       mapStore: null,
       mapPadding: [0, 0, 0, 0],
       computedStyle: {},
@@ -627,7 +628,9 @@ export default {
       return this.mapStore.measuredAreas;
     },
     showInfoPanel() {
-      return this.position.marker ? true : false;
+      return (
+        !!this.position.marker && !this.showDataPanel && !this.showPanoramaPanel && !this.editLayerStore.hideOtherPanels
+      );
     },
     panoramaViewers() {
       return this.config.viewers.filter((v) => !v.is_oblique);
@@ -691,6 +694,10 @@ export default {
     },
   },
   watch: {
+    showInfoPanel(visible) {
+      if (!visible) this.infoPanelExpanded = true;
+      this.setWindowInnerWidth();
+    },
     initialPosition: {
       handler(value) {
         this.position = value;
@@ -783,6 +790,7 @@ export default {
     window.addEventListener("resize", this.onResizeWindow);
     document.addEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
     this.$nextTick(() => {
+      this.setWindowInnerWidth();
       this.setViewportHeight();
     });
     this.showAbout = this.features.showAbout ? this.features.showAbout : false;
@@ -836,6 +844,7 @@ export default {
       );
     },
     onResizeWindow() {
+      this.setWindowInnerWidth();
       this.setViewportHeight();
     },
     onSplitterResizeEnd() {
@@ -875,8 +884,6 @@ export default {
         this.highlightedFeatures = [];
         return;
       }
-
-      this.setWindowInnerWidth();
 
       this.reverseGeocode(position);
 
@@ -1063,25 +1070,22 @@ export default {
         this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.5;
 
         if (this.showList) {
-          const listWidth = this.$refs.listPanel.$el.getBoundingClientRect().width ?? DEFAULT_PANEL_WIDTH;
+          const listWidth = this.$refs.listPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
           this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[3] + listWidth;
         }
 
         if (this.showFilters) {
-          const filterWidth = this.$refs.filterPanel.$el.getBoundingClientRect().width ?? DEFAULT_PANEL_WIDTH;
+          const filterWidth = this.$refs.filterPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
           this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[MAP_PADDING_RIGHT_INDEX] + filterWidth;
         }
 
         return;
       }
 
-      if (this.showInfoPanel) {
-        if (this.infoPanelExpanded) {
-          this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.5;
-          return;
-        }
-
-        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.25;
+      if (this.showInfoPanel && window.innerWidth >= 1025) {
+        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.infoPanelExpanded
+          ? this.$refs.mapContainer.clientWidth / 2
+          : parseFloat(getComputedStyle(this.$refs.mapContainer).getPropertyValue("--width-detail"));
         return;
       }
 
