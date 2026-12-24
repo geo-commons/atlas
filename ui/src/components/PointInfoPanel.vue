@@ -66,12 +66,20 @@
     </template>
 
     <template #default>
-      <div>
+      <div class="tw-pb-4">
+        <FeatureInfoDetails
+          v-if="selectedFeatureDetails"
+          :feature="selectedFeatureDetails"
+          @back="closeFeatureInfoDetails"
+        />
         <RelatedTableDetails
           v-if="selectedRelatedTableAttributes"
+          :key="history.length"
+          :navigation-depth="history.length"
+          :back-label="history.length > 1 ? 'Terug naar ' + history.at(-2).label : 'Terug naar overzicht'"
           :selected-related-table-attributes="selectedRelatedTableAttributes"
           :position="position"
-          @back="back"
+          @back="history.pop()"
           @select-related-table-object="onSelectRelatedTableObject"
           @close-related-table-details="closeRelatedTableDetails"
         />
@@ -90,6 +98,7 @@
           @set-position="setPosition"
           @on-fit="onFit"
           @select-feature="selectFeature"
+          @select-feature-details="selectedFeatureDetails = $event"
           @select-related-table-object="onSelectRelatedTableObject"
         />
       </div>
@@ -99,6 +108,7 @@
 
 <script>
 import SidePanel from "./SidePanel";
+import FeatureInfoDetails from "./FeatureInfoDetails.vue";
 import FeatureInfo from "./FeatureInfo";
 import CloseIcon from "@/assets/icons/close-icon.svg";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
@@ -117,6 +127,7 @@ export default {
     CloseIcon,
     SidePanel,
     FeatureInfo,
+    FeatureInfoDetails,
   },
   props: {
     position: Object,
@@ -124,6 +135,7 @@ export default {
     features: Object,
     layers: Array,
     showPanel: Boolean,
+    panelExpanded: Boolean,
     mapId: String,
     selectedFeatures: {
       type: Array,
@@ -133,9 +145,7 @@ export default {
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
   data() {
     return {
-    panelExpanded: Boolean,
       selectedFeatureDetails: null,
-      selectedRelatedTableAttributes: null,
       copyButtonText: "Kopieer coördinaten",
       mapStore: null,
       history: [],
@@ -143,8 +153,8 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore),
-    markerLocation() {
-      return this.position?.marker?.join(",");
+    selectedRelatedTableAttributes() {
+      return this.history.at(-1);
     },
     visibleLayers() {
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
@@ -191,31 +201,12 @@ export default {
     onSelectRelatedTableObject(attributes) {
       if (attributes) {
         this.history.push(attributes);
-        this.selectedRelatedTableAttributes = attributes;
       }
     },
     closeFeatureInfoDetails() {
       this.selectedFeatureDetails = null;
     },
     closeRelatedTableDetails() {
-      this.selectedRelatedTableAttributes = null;
-      this.history = [];
-    },
-    back() {
-      let lastHistoryItem = null;
-
-      while (this.history.length > 0) {
-        lastHistoryItem = this.history.pop();
-
-        // stop and move to lastHistoryItem when it is a different object than the current active selectedRelatedTableAttributes
-        if (lastHistoryItem !== this.selectedRelatedTableAttributes) {
-          this.selectedRelatedTableAttributes = lastHistoryItem;
-          return;
-        }
-      }
-
-      // if no history item was found, reset the history and selected related table attributes
-      this.selectedRelatedTableAttributes = null;
       this.history = [];
     },
     copyCoordinates() {

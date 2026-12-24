@@ -1,10 +1,18 @@
 <template>
   <div>
-    <button class="back-button" @click="back">
-      <ArrowLeftIcon class="icon __smedium" /> <span class="back-button-text">Terug naar overzicht</span>
-    </button>
-
-    <h4>{{ capitalizeFirstLetter(feature.title) }}</h4>
+    <div v-if="!insideOverlay" class="tw-flex tw-items-center tw-gap-3 tw-mx-5 tw-mb-4">
+      <button
+        v-tippy
+        type="button"
+        class="iconbutton __normal __outline"
+        aria-label="Terug naar overzicht"
+        content="Terug naar overzicht"
+        @click="back"
+      >
+        <ArrowLeftIcon aria-hidden="true" />
+      </button>
+      <h3 class="tw-m-0 tw-text-base">{{ feature.label || feature.title }}</h3>
+    </div>
 
     <table-list>
       <table>
@@ -27,17 +35,17 @@
 import RichValue from "@/components/RichValue.vue";
 import TableList from "@/components/TableList.vue";
 import ArrowLeftIcon from "@/assets/icons/arrow-left-icon.svg";
-import { capitalizeFirstLetter, formatRawString } from "@/utils/string-helpers";
+import { formatRawString } from "@/utils/string-helpers";
 
 export default {
   name: "FeatureInfoDetails",
   components: { ArrowLeftIcon, TableList, RichValue },
   props: {
     feature: Object,
+    insideOverlay: Boolean,
   },
   emits: ["back"],
   methods: {
-    capitalizeFirstLetter,
     formatRawString,
     back() {
       this.$emit("back");
@@ -47,22 +55,6 @@ export default {
 </script>
 
 <style scoped>
-h4 {
-  margin: 30px 20px 8px 20px;
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  font-size: var(--font-size-small);
-  gap: 4px;
-  margin: 0 0 24px 6px;
-}
-
-.back-button-text:hover {
-  text-decoration: underline;
-}
-
 .table-wrapper td:first-child {
   width: 40%;
   color: var(--color-text-grey);

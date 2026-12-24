@@ -1,122 +1,143 @@
 <template>
-  <RelatedDataOverlay v-slot="{ close }" :title="relatedTableTitle">
-    <RelatedTableScroll v-if="relatedTableData.length > 0" :title="relatedTableTitle" :aria-busy="loading">
-      <DataTable
-        :value="relatedTableData"
-        :loading="loading"
-        size="small"
-        class="tw-w-full !tw-text-black"
-        removable-sort
-        :pt="{
-          tableContainer: { inert: loading, style: { overflow: 'visible' } },
-          bodyRow: 'hover:!tw-bg-[var(--color-grey-40)]',
-          column: {
-            columnTitle: '!tw-font-normal !tw-text-[var(--color-text-grey)]',
-          },
-        }"
-      >
-        <Column v-if="!relatedTable.disable_detail_view" header="" style="width: 3rem">
-          <template #body="{ data }">
-            <Button
-              v-tippy
-              content="Bekijk details"
-              icon="pi pi-arrow-right"
-              text
-              rounded
-              size="small"
-              aria-label="Bekijk details"
-              @click="
-                onSelectRelatedData(data);
-                close();
-              "
-            />
-          </template>
-        </Column>
-
-        <Column
-          v-for="col in tableHeaders"
-          :key="col"
-          :field="col"
-          :header="formatFriendlyFieldLabel(col, relatedTable.friendly_fields)"
-          sortable
-        >
-          <template #body="{ data }">
-            <RichValue :data-key="col" :data-value="fetchDot(col, data)" position="left" />
-          </template>
-        </Column>
-
-        <Column
-          v-for="property in Object.keys(templateFields)"
-          :key="property"
-          :field="property"
-          :header="formatRawString(property)"
-        >
-          <template #body="{ data }">
-            <MarkdownTemplate :source="templateFields[property]" :data="data" />
-          </template>
-        </Column>
-
-        <template #empty>
-          <span class="tw-text-gray-400">Geen items</span>
-        </template>
-      </DataTable>
-    </RelatedTableScroll>
-    <div v-else-if="loading" class="related-table-body tw-flex tw-justify-center tw-items-center tw-mt-2 tw-mb-2">
-      <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
-    </div>
-    <div v-else-if="errorMessage" class="related-table-body tw-mt-2 tw-mb-2 tw-mb-0">
-      <Message severity="error">{{ errorMessage }}</Message>
-    </div>
-    <div v-else class="related-table-body tw-mt-2 tw-mb-0 tw-mb-2">
-      <Message severity="secondary">Geen resultaten gevonden</Message>
-    </div>
-    <div
-      v-if="showPaginator && totalItems > 0"
-      :aria-label="`Paginering ${relatedTableTitle}`"
-      role="group"
-      class="[container-type:inline-size] tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-px-3 tw-py-2 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-60)] tw-bg-[var(--color-white)] tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)]"
+  <RelatedTableAccordionPanel :value="value" :title="relatedTableTitle" :result-count="totalItems">
+    <RelatedDataOverlay
+      v-model:visible="overlayVisible"
+      :title="relatedTableTitle"
+      :expandable="!insideOverlay && relatedTableData.length > 0"
+      :path="history.map((entry) => entry.label)"
+      @navigate="history.splice($event)"
     >
-      <span>{{ resultRange }}</span>
-      <div
-        class="tw-flex tw-items-center tw-gap-2 tw-ml-auto [@container_(max-width:600px)]:tw-w-full [@container_(max-width:600px)]:tw-justify-end"
-      >
-        <span class="tw-whitespace-nowrap [@container_(max-width:600px)]:tw-hidden">Rijen per pagina:</span>
-        <Paginator
-          :template="{
-            default: 'RowsPerPageDropdown CurrentPageReport PrevPageLink NextPageLink',
-          }"
-          :rows="pageState.rows"
-          :total-records="totalItems"
-          current-page-report-template="Pagina {currentPage} van {totalPages}"
-          :first="pageState.first"
-          :rows-per-page-options="[10, 20, 30, 50, 100]"
+      <template #details>
+        <RelatedTableDetails
+          v-if="selectedObject"
+          inside-overlay
+          :selected-related-table-attributes="selectedObject"
+          :position="position"
+          @select-related-table-object="history.push($event)"
+        />
+      </template>
+      <RelatedTableScroll v-if="relatedTableData.length > 0" :title="relatedTableTitle" :loading="loading">
+        <DataTable
+          :value="relatedTableData"
+          size="small"
+          class="tw-w-full !tw-text-black"
+          removable-sort
           :pt="{
-            root: '!tw-p-0 !tw-justify-end [@container_(max-width:600px)]:!tw-flex-nowrap [@container_(max-width:600px)]:!tw-gap-1',
-            current: '!tw-ml-3',
+            tableContainer: { style: { overflow: 'visible' } },
+            bodyRow: 'hover:!tw-bg-[var(--color-grey-40)]',
+            column: {
+              columnTitle: '!tw-font-normal !tw-text-[var(--color-text-grey)]',
+            },
           }"
-          @page="updatePageState"
-        ></Paginator>
+        >
+          <Column v-if="!relatedTable.disable_detail_view" header="" style="width: 3rem">
+            <template #body="{ data }">
+              <Button
+                v-tippy
+                content="Bekijk details"
+                icon="pi pi-arrow-right"
+                text
+                rounded
+                size="small"
+                aria-label="Bekijk details"
+                @click="onSelectRelatedData(data)"
+              />
+            </template>
+          </Column>
+
+          <Column
+            v-for="col in tableHeaders"
+            :key="col"
+            :field="col"
+            :header="formatFriendlyFieldLabel(col, relatedTable.friendly_fields)"
+            sortable
+          >
+            <template #body="{ data }">
+              <RichValue :data-key="col" :data-value="fetchDot(col, data)" position="left" />
+            </template>
+          </Column>
+
+          <Column
+            v-for="property in Object.keys(templateFields)"
+            :key="property"
+            :field="property"
+            :header="formatRawString(property)"
+          >
+            <template #body="{ data }">
+              <MarkdownTemplate :source="templateFields[property]" :data="data" />
+            </template>
+          </Column>
+        </DataTable>
+      </RelatedTableScroll>
+      <div v-else-if="loading" class="tw-flex tw-justify-center tw-items-center tw-mt-2 tw-mb-2">
+        <ProgressSpinner stroke-width="2" style="width: 48px; height: 48px" />
       </div>
-    </div>
-  </RelatedDataOverlay>
+      <div v-else-if="errorMessage" class="tw-my-2">
+        <Message severity="error">{{ errorMessage }}</Message>
+      </div>
+      <div v-else class="tw-my-2">
+        <Message severity="secondary">Geen resultaten gevonden</Message>
+      </div>
+      <div
+        v-if="showPaginator && totalItems"
+        :aria-label="`Paginering ${relatedTableTitle}`"
+        role="group"
+        class="table-pagination [container-type:inline-size] tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-px-3 tw-py-2 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-60)] tw-bg-[var(--color-white)] tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)]"
+      >
+        <span class="tw-whitespace-nowrap">
+          {{ resultRange
+          }}<span class="[@container_(max-width:305px)]:tw-sr-only">
+            van {{ totalItems }}<span class="[@container_(max-width:600px)]:tw-sr-only"> resultaten</span></span
+          >
+        </span>
+        <div class="tw-flex tw-items-center tw-gap-2 tw-ml-auto">
+          <span class="tw-whitespace-nowrap [@container_(max-width:600px)]:tw-hidden">Rijen per pagina:</span>
+          <Paginator
+            template="RowsPerPageDropdown CurrentPageReport PrevPageLink NextPageLink"
+            :rows="pageState.rows"
+            :total-records="totalItems"
+            current-page-report-template="Pagina {currentPage} van {totalPages}"
+            :first="pageState.first"
+            :rows-per-page-options="[10, 20, 30, 50, 100]"
+            :pt="{
+              root: '!tw-p-0',
+              content: '!tw-flex-nowrap [@container_(max-width:600px)]:!tw-gap-0',
+              pcRowPerPageDropdown: {
+                root: '[@container_(max-width:600px)]:!tw-w-16',
+                label: { 'aria-label': 'Rijen per pagina', class: '[@container_(max-width:600px)]:!tw-px-1.5' },
+                dropdown: '[@container_(max-width:600px)]:!tw-w-6',
+              },
+              current: '!tw-ml-3 [@container_(max-width:600px)]:tw-sr-only',
+            }"
+            @page="updatePageState"
+          />
+        </div>
+      </div>
+    </RelatedDataOverlay>
+  </RelatedTableAccordionPanel>
 </template>
 
 <script setup lang="ts">
-import { ICqlFilterEntry, IRelatedTable, SourceType } from "@/types/related-table";
+import { ICqlFilterEntry, IRelatedTable, IRelatedTableSelection, SourceType } from "@/types/related-table";
 import { IPosition } from "@/types/map";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import type { PageState } from "openvue/paginator";
 import { renderCqlTemplate, renderJsonTemplate, renderTemplate } from "@/utils/template-renderer";
 import RichValue from "@/components/RichValue.vue";
 import fetchDot from "fetch-dot";
 import { formatFriendlyFieldLabel, formatRawString } from "@/utils/string-helpers";
-import { pickTemplateValues } from "@/components/related-tables/utils";
+import { getRowLabel, pickTemplateValues } from "@/components/related-tables/utils";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import { useGlobalStore } from "@/stores";
 import RelatedTableScroll from "./RelatedTableScroll.vue";
+import RelatedTableDetails from "./RelatedTableDetails.vue";
+import RelatedTableAccordionPanel from "./RelatedTableAccordionPanel.vue";
 import RelatedDataOverlay from "./RelatedDataOverlay.vue";
 
 const { layerFeature, tableFeature, fieldMapping, relatedTable, relatedTableTitle, position } = defineProps<{
-  layerFeature?: Record<string, string>;
+  value: number;
+  insideOverlay?: boolean;
+  layerFeature?: { properties: Record<string, string> };
   tableFeature?: Record<string, string>;
   fieldMapping: Record<string, string>;
   relatedTable: IRelatedTable;
@@ -127,40 +148,49 @@ const { layerFeature, tableFeature, fieldMapping, relatedTable, relatedTableTitl
 const globalStore = useGlobalStore();
 
 const emit = defineEmits<{
-  (e: "select-related-table-object", type: { relatedTableId: number; item: any; relatedTableTitle: string }): void;
-  (e: "update-count", count: number): void;
+  (e: "select-related-table-object", type: IRelatedTableSelection): void;
 }>();
 
-const fieldMappingValues = ref<Record<string, string>>({});
+interface ITableResult {
+  items: Record<string, string>[];
+  total: number;
+}
+
 const relatedTableData = ref<Record<string, string>[]>([]);
-// const tableHeaders = ref<string[]>([]);
 const loading = ref<boolean>(false);
 const pageState = ref({
   page: 0,
   first: 0,
   rows: 10,
 });
-const totalItems = ref<number>(0);
+const totalItems = ref<number | null>(null);
 const errorMessage = ref<string | null>(null);
 let latestRequestId = 0;
 
-const resultRange = computed(() => {
-  const first = totalItems.value ? pageState.value.first + 1 : 0;
-  const last = Math.min(pageState.value.first + relatedTableData.value.length, totalItems.value);
-  return `${first}–${last} van ${totalItems.value} resultaten`;
-});
-
-const showPaginator = computed(() => {
-  // Don't show paginator if pagination is not enabled for REST source type
-  if (
-    relatedTable.source_type === SourceType.REST &&
-    (!relatedTable.page_param || !relatedTable.items_per_page_param || !relatedTable.total_items_page_property)
-  ) {
-    return false;
+const fieldMappingValues = computed<Record<string, string>>(() => {
+  const values: Record<string, string> = {};
+  const properties = layerFeature?.properties ?? tableFeature ?? {};
+  for (const [key, value] of Object.entries(fieldMapping ?? {})) {
+    values[value] = fetchDot(key, properties) as string;
   }
-
-  return totalItems.value !== null;
+  return {
+    ...values,
+    x: position.marker?.[0].toFixed(3) ?? "",
+    y: position.marker?.[1].toFixed(3) ?? "",
+  };
 });
+
+const resultRange = computed(() => {
+  const first = pageState.value.first + 1;
+  const last = Math.min(pageState.value.first + relatedTableData.value.length, totalItems.value ?? 0);
+  return `${first}–${last}`;
+});
+
+const showPaginator = computed(
+  () =>
+    relatedTable.source_type !== SourceType.REST ||
+    !!(relatedTable.page_param && relatedTable.items_per_page_param && relatedTable.total_items_page_property),
+);
 
 const tableHeaders = computed(() => {
   if (relatedTable.list_display_properties && relatedTable.list_display_properties.length > 0) {
@@ -171,19 +201,12 @@ const tableHeaders = computed(() => {
   return firstItem ? Object.keys(firstItem) : [];
 });
 
-const templateFields = computed<Record<string, string>>(() => {
-  if (relatedTable?.list_template_fields) {
-    return {
-      ...relatedTable.list_template_fields,
-    };
-  }
+const templateFields = computed(() => relatedTable.list_template_fields ?? {});
 
-  return {};
-});
-
-const getRestData = async (table: IRelatedTable, requestId: number) => {
+const getRestData = async (table: IRelatedTable): Promise<ITableResult> => {
   const fullUrl = `${table.source.url}${table.list_endpoint}`;
-  const renderedUrl = renderTemplate(fullUrl, fieldMappingValues.value);
+  const values = fieldMappingValues.value;
+  const renderedUrl = renderTemplate(fullUrl, values);
   const url = new URL(renderedUrl);
 
   // If pagination is enabled, add pagination parameters to the request URL
@@ -192,76 +215,57 @@ const getRestData = async (table: IRelatedTable, requestId: number) => {
     url.searchParams.set(table.items_per_page_param, pageState.value.rows.toString());
   }
 
-  try {
-    const response = await fetch(url.toString(), {
-      method: table.method,
-      body: table.method === "POST" ? renderJsonTemplate(table.request_body, fieldMappingValues.value) : null,
-    });
-    if (requestId !== latestRequestId) return;
+  const response = await fetch(url.toString(), {
+    method: table.method,
+    body: table.method === "POST" ? renderJsonTemplate(table.request_body, values) : null,
+  });
 
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(getDataAccessErrorMessage(globalStore.user));
-      }
-
-      if (response.status === 404) {
-        relatedTableData.value = [];
-        totalItems.value = 0;
-        emit("update-count", 0);
-        errorMessage.value = null;
-        loading.value = false;
-        return;
-      }
-
-      let error = `Er is een onbekende fout opgetreden bij het ophalen van de gegevens. Probeer het later opnieuw. HTTP Status: ${response.status}`;
-
-      try {
-        const errorResponse = await response.json();
-
-        if (table.list_error_property) {
-          error = fetchDot(table.list_error_property, errorResponse) ?? error;
-        }
-      } catch {
-        // Response body was not JSON, ignore and use default message
-      }
-
-      throw new Error(error);
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(getDataAccessErrorMessage(globalStore.user));
     }
 
-    const data = await response.json();
-    if (requestId !== latestRequestId) return;
+    if (response.status === 404) return { items: [], total: 0 };
 
-    const result = table.list_property ? fetchDot(table.list_property, data) : data;
+    let error = `Er is een onbekende fout opgetreden bij het ophalen van de gegevens. Probeer het later opnieuw. HTTP Status: ${response.status}`;
 
-    // Ensure the result is always an array for easier handling in the template
-    const arrayResult = Array.isArray(result) ? result : result != null ? [result] : [];
+    try {
+      const errorResponse = await response.json();
 
-    const templateUsedValues = pickTemplateValues(fullUrl, fieldMappingValues.value);
-
-    relatedTableData.value = arrayResult.map((item) => ({
-      ...templateUsedValues,
-      ...item,
-    }));
-
-    // If pagination is enabled set total items
-    if (table.total_items_page_property) {
-      totalItems.value = fetchDot(table.total_items_page_property, data) as number;
+      if (table.list_error_property) {
+        const message = fetchDot(table.list_error_property, errorResponse);
+        if (typeof message === "string") error = message;
+      }
+    } catch {
+      // Response body was not JSON, ignore and use default message
     }
 
-    emit("update-count", table.total_items_page_property ? totalItems.value : relatedTableData.value.length);
-  } catch (error) {
-    if (requestId !== latestRequestId) return;
-
-    errorMessage.value = (error as Error).message;
-    relatedTableData.value = [];
-    totalItems.value = 0;
-    emit("update-count", 0);
+    throw new Error(error);
   }
 
-  loading.value = false;
+  const data = await response.json();
+
+  const result = table.list_property ? fetchDot(table.list_property, data) : data;
+
+  // Ensure the result is always an array for easier handling in the template
+  const arrayResult = Array.isArray(result) ? result : result != null ? [result] : [];
+
+  const templateUsedValues = pickTemplateValues(fullUrl, values);
+
+  const items = arrayResult.map((item) => ({
+    ...templateUsedValues,
+    ...item,
+  }));
+
+  const total = table.total_items_page_property
+    ? Number(fetchDot(table.total_items_page_property, data))
+    : items.length;
+  return { items, total: Number.isFinite(total) ? total : items.length };
 };
 
-const getOwsData = async (table: IRelatedTable, requestId: number) => {
+const getOwsData = async (table: IRelatedTable): Promise<ITableResult> => {
+  if (!table.list_cql_filters.length) return { items: [], total: 0 };
+
   const params = new URLSearchParams([
     ["service", "WFS"],
     ["version", "1.0.0"],
@@ -272,120 +276,90 @@ const getOwsData = async (table: IRelatedTable, requestId: number) => {
     ["startIndex", (pageState.value.rows * pageState.value.page).toString()],
   ]);
 
-  if (table.list_cql_filters.length > 0) {
-    let replacedFilters: string[] = [];
-    table.list_cql_filters.forEach((filterObject: ICqlFilterEntry) => {
-      if (fieldMappingValues.value[filterObject.key]) {
-        const replaceValue = renderCqlTemplate(filterObject.cql_filter, fieldMappingValues.value);
-        replacedFilters.push(replaceValue);
-      }
-    });
-
-    const joinedFilters = replacedFilters.join(" AND ");
-
-    params.set("cql_filter", joinedFilters);
-
-    try {
-      const url = new URL(table.source.url);
-      url.search = params.toString();
-
-      const result = await fetch(url.toString());
-      if (!result.ok) {
-        if (result.status === 401 || result.status === 403) {
-          throw new Error(getDataAccessErrorMessage(globalStore.user));
-        }
-
-        const error = `Er is een fout opgetreden bij het ophalen van de gegevens. Probeer het later opnieuw. HTTP Status: ${result.status}`;
-        throw new Error(error);
-      }
-
-      const data = await result.json();
-      if (requestId !== latestRequestId) return;
-
-      const properties = data.features.map((feature: any) => feature.properties);
-      totalItems.value = data.numberMatched;
-
-      relatedTableData.value = properties;
-      emit("update-count", totalItems.value ?? relatedTableData.value.length);
-    } catch (e) {
-      if (requestId !== latestRequestId) return;
-
-      errorMessage.value = (e as Error).message;
-      relatedTableData.value = [];
-      totalItems.value = 0;
-      emit("update-count", 0);
+  const replacedFilters: string[] = [];
+  table.list_cql_filters.forEach((filterObject: ICqlFilterEntry) => {
+    if (fieldMappingValues.value[filterObject.key]) {
+      const replaceValue = renderCqlTemplate(filterObject.cql_filter, fieldMappingValues.value);
+      replacedFilters.push(replaceValue);
     }
-  } else {
-    relatedTableData.value = [];
-    totalItems.value = 0;
-    emit("update-count", 0);
+  });
+
+  const joinedFilters = replacedFilters.join(" AND ");
+
+  params.set("cql_filter", joinedFilters);
+
+  const url = new URL(table.source.url);
+  url.search = params.toString();
+
+  const result = await fetch(url.toString());
+  if (!result.ok) {
+    if (result.status === 401 || result.status === 403) {
+      throw new Error(getDataAccessErrorMessage(globalStore.user));
+    }
+
+    const error = `Er is een fout opgetreden bij het ophalen van de gegevens. Probeer het later opnieuw. HTTP Status: ${result.status}`;
+    throw new Error(error);
   }
 
-  loading.value = false;
+  const data = await result.json();
+
+  const items = data.features.map((feature: { properties: Record<string, string> }) => feature.properties);
+  return { items, total: data.numberMatched ?? items.length };
 };
 
-const getRelatedTableData = (table: IRelatedTable) => {
+const handleTableUpdate = async () => {
   const requestId = ++latestRequestId;
-  if (table.source_type === SourceType.REST) {
-    getRestData(table, requestId);
-  }
-
-  if (table.source_type === SourceType.WMTS || table.source_type === SourceType.OWS) {
-    getOwsData(table, requestId);
-  }
-};
-
-const getFieldMappingValue = (fieldMapping: Record<string, string>, feature: any) => {
-  const mapping: Record<string, string> = {};
-  if (fieldMapping) {
-    for (const [key, value] of Object.entries(fieldMapping)) {
-      mapping[value] = feature.properties
-        ? (fetchDot(key, feature.properties) as string)
-        : (fetchDot(key, feature) as string);
-    }
-  }
-
-  fieldMappingValues.value = {
-    ...mapping,
-    x: position.marker ? position.marker[0].toFixed(3) : "",
-    y: position.marker ? position.marker[1].toFixed(3) : "",
-  };
-};
-
-const handleTableUpdate = () => {
   loading.value = true;
   errorMessage.value = null;
-  getFieldMappingValue(fieldMapping, layerFeature || tableFeature);
 
-  getRelatedTableData(relatedTable);
+  try {
+    const result =
+      relatedTable.source_type === SourceType.REST ? await getRestData(relatedTable) : await getOwsData(relatedTable);
+    if (requestId !== latestRequestId) return;
+
+    relatedTableData.value = result.items;
+    totalItems.value = result.total;
+  } catch (error) {
+    if (requestId !== latestRequestId) return;
+
+    errorMessage.value = (error as Error).message;
+    relatedTableData.value = [];
+    totalItems.value = null;
+  } finally {
+    if (requestId === latestRequestId) loading.value = false;
+  }
 };
 
-const updatePageState = (event: any) => {
-  pageState.value = {
-    ...pageState.value,
-    page: event.page,
-    first: event.first,
-    rows: event.rows,
+const updatePageState = (event: PageState) => {
+  pageState.value = event;
+  handleTableUpdate();
+};
+
+watch(() => relatedTable, handleTableUpdate, { immediate: true, deep: true });
+
+const overlayVisible = ref(false);
+const history = ref<IRelatedTableSelection[]>([]);
+const selectedObject = computed(() => history.value.at(-1));
+
+const onSelectRelatedData = (item: Record<string, string>) => {
+  const selection = {
+    relatedTableId: relatedTable.id,
+    item,
+    label: getRowLabel(item, tableHeaders.value, relatedTableTitle),
   };
-
-  // Re-fetch data with new pagination parameters
-  handleTableUpdate();
-};
-
-onMounted(() => {
-  handleTableUpdate();
-});
-
-watch(
-  () => relatedTable,
-  () => {
-    handleTableUpdate();
-  },
-  { deep: true },
-);
-
-const onSelectRelatedData = (item: any) => {
-  // Emit event or handle related data selection
-  emit("select-related-table-object", { relatedTableId: relatedTable.id, item, relatedTableTitle: relatedTableTitle });
+  if (overlayVisible.value) {
+    history.value.push(selection);
+    return;
+  }
+  emit("select-related-table-object", selection);
 };
 </script>
+
+<style scoped>
+@media (max-width: 1024px) {
+  .table-pagination {
+    padding-inline: 0;
+    column-gap: 0.5rem;
+  }
+}
+</style>

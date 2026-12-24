@@ -98,12 +98,12 @@
 
       <section
         v-if="hasRelatedData(feature)"
-        class="tw-mx-5 tw-mt-4 tw-pt-4 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-30)]"
+        class="related-tables tw-mx-5 tw-mt-4 tw-pt-4 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-30)]"
       >
         <h3
           class="tw-mt-0 tw-mb-1 tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)] tw-font-[var(--font-weight-bold)]"
         >
-          Gerelateerde gegevens
+          Gerelateerde tabellen
         </h3>
         <div v-for="(linkedData, key) in layer.linked_data" :key="key">
           <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData">
@@ -111,6 +111,7 @@
               :linked-data="linkedData"
               :overall-filter="{ key: linkedData.target_key, value: feature.properties[linkedData.source_key] }"
               :position="position"
+              @select-feature-details="$emit('select-feature-details', $event)"
               @set-position="setPosition"
               @on-fit="(value) => onFit(value)"
             />
@@ -118,25 +119,19 @@
         </div>
 
         <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple>
-          <RelatedTableAccordionPanel
+          <RelatedTableList
             v-for="(relatedTable, key) in layer.related_tables"
             :key="key"
-            v-slot="{ setCount }"
             :value="key"
-            :title="relatedTable.related_table_title ? relatedTable.related_table_title : relatedTable.title"
-          >
-            <RelatedTableList
-              :layer-feature="feature"
-              :position="position"
-              :related-table="relatedTable"
-              :related-table-title="
-                relatedTable.related_table_title ? relatedTable.related_table_title : relatedTable.title
-              "
-              :field-mapping="relatedTable.field_mapping"
-              @update-count="setCount"
-              @select-related-table-object="onSelectRelatedTableObject"
-            />
-          </RelatedTableAccordionPanel>
+            :layer-feature="feature"
+            :position="position"
+            :related-table="relatedTable"
+            :related-table-title="
+              relatedTable.related_table_title ? relatedTable.related_table_title : relatedTable.title
+            "
+            :field-mapping="relatedTable.field_mapping"
+            @select-related-table-object="onSelectRelatedTableObject"
+          />
         </Accordion>
       </section>
     </div>
@@ -166,7 +161,6 @@ import { ELayerTypes } from "@/types/layer";
 import { WMTS } from "ol/source";
 import { optionsFromCapabilities } from "ol/source/WMTS";
 import WMTSCapabilities from "ol/format/WMTSCapabilities";
-import RelatedTableAccordionPanel from "@/components/related-tables/RelatedTableAccordionPanel.vue";
 import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
 import { useMapStore } from "@/stores/map_store";
 import { getWmsTimeParameter } from "@/utils/wms-time";
@@ -175,7 +169,6 @@ import { getLayerFilter } from "@/utils/layer-filter-wfs";
 export default {
   name: "FeatureInfo",
   components: {
-    RelatedTableAccordionPanel,
     RelatedTableList,
     EditIcon,
     MarkerIcon,
@@ -565,6 +558,13 @@ export default {
 <style scoped>
 .template {
   padding: 0 8px 0 20px;
+  --table-inset: 28px;
+  --table-inset-end: 16px;
+}
+
+.related-tables {
+  /* Let the scroll area span the section margins and the feature's outer 8px. */
+  --table-inset: calc(1.25rem + 8px);
 }
 
 .table-wrapper + .table-wrapper {
