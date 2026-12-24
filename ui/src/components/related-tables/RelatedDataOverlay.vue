@@ -50,7 +50,7 @@
             v-else
             :ref="item.depth === 0 ? 'firstStep' : undefined"
             type="button"
-            class="breadcrumb-link tw-min-h-8 tw-px-2 tw-rounded-[var(--radius-normal)]"
+            class="tw-min-h-8 tw-px-2 tw-rounded-[var(--radius-normal)] tw-text-[var(--color-text-grey)] hover:tw-text-black hover:tw-bg-[var(--color-grey-40)] focus-visible:tw-text-black focus-visible:tw-bg-[var(--color-grey-40)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-[var(--color-primary)]"
             @click="emit('navigate', item.depth)"
           >
             {{ label }}
@@ -67,12 +67,31 @@
       class="tw-flex tw-flex-col tw-flex-1 tw-min-h-0 [--table-inset:1.25rem] tw-px-[var(--table-inset)]"
     />
   </Dialog>
-  <div :class="{ 'expandable-table': expandable }">
+  <!-- Rows 1 and 3 are reserved for the optional scrollbars. -->
+  <div
+    :class="
+      expandable && [
+        'tw-group/table tw-grid tw-grid-cols-1 [--expand-size:44px]',
+        '[&>.table-frame]:tw-row-start-2 [&>.table-frame]:tw-col-span-full [&>.table-pagination]:tw-row-start-4',
+        '[&>.table-frame_th:last-child]:!tw-pe-[calc(var(--expand-size)+0.5rem)]',
+        'max-[1025px]:has-[>.table-pagination]:tw-grid-cols-[minmax(0,1fr)_auto] max-[1025px]:tw-gap-x-2',
+        'max-[1025px]:[&>.table-pagination]:tw-row-start-1 max-[1025px]:[&>.table-pagination]:tw-col-start-1 max-[1025px]:[&>.table-pagination]:tw-border-t-0',
+        'max-[1025px]:[&:has(>.table-pagination)>.table-frame]:[--expand-size:0px]',
+        '[@media(min-width:1025px)_and_(hover:hover)_and_(pointer:fine)_and_(not_(any-pointer:coarse))]:[--expand-size:36px]',
+      ]
+    "
+  >
     <button
       v-if="expandable"
       v-tippy
       type="button"
-      class="expand-table iconbutton __round"
+      class="iconbutton __round tw-row-start-2 tw-col-start-1 tw-self-start tw-justify-self-end tw-z-[3] !tw-size-[var(--expand-size)] !tw-bg-white !tw-text-[var(--color-text-grey)] !tw-border !tw-border-solid !tw-border-[var(--color-grey-20)]"
+      :class="[
+        'max-[1025px]:group-has-[>.table-pagination]/table:tw-row-start-1 max-[1025px]:group-has-[>.table-pagination]/table:tw-col-start-2 max-[1025px]:group-has-[>.table-pagination]/table:tw-self-center',
+        '[@media(min-width:1025px)_and_(hover:hover)_and_(pointer:fine)_and_(not_(any-pointer:coarse))]:tw-opacity-0',
+        '[@media(min-width:1025px)_and_(hover:hover)_and_(pointer:fine)_and_(not_(any-pointer:coarse))]:tw-pointer-events-none',
+        'group-hover/table:tw-opacity-100 group-hover/table:tw-pointer-events-auto group-has-[:focus-visible]/table:tw-opacity-100 group-has-[:focus-visible]/table:tw-pointer-events-auto',
+      ]"
       content="Vergroot tabel"
       :aria-label="`Vergroot tabel ${title}`"
       aria-haspopup="dialog"
@@ -141,89 +160,3 @@ watch(
   },
 );
 </script>
-
-<style scoped>
-.breadcrumb-link {
-  color: var(--color-text-grey);
-}
-
-.breadcrumb-link:hover,
-.breadcrumb-link:focus-visible {
-  color: var(--color-black);
-  background: var(--color-grey-40);
-}
-
-.breadcrumb-link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
-.expandable-table {
-  --expand-size: 44px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* Reserve rows 1 and 3 for the optional scrollbars. */
-.expandable-table > :deep(.table-frame) {
-  grid-area: 2 / 1 / auto / -1;
-}
-
-.expandable-table > :deep(.table-pagination) {
-  grid-row: 4;
-}
-
-/* Keep the last sort control clear of the expand button. */
-.expandable-table > :deep(.table-frame th:last-child) {
-  padding-inline-end: calc(var(--expand-size) + 0.5rem);
-}
-
-.expand-table {
-  grid-area: 2 / 1;
-  place-self: start end;
-  z-index: 3;
-  width: var(--expand-size);
-  height: var(--expand-size);
-  background: var(--color-white);
-  color: var(--color-text-grey);
-  border: 1px solid var(--color-grey-20);
-}
-
-@media (max-width: 1024px) {
-  .expandable-table:has(> .table-pagination) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.5rem;
-  }
-
-  .expandable-table > :deep(.table-pagination) {
-    grid-area: 1 / 1;
-    border-top: 0;
-  }
-
-  .expandable-table:has(> .table-pagination) > :deep(.table-frame) {
-    --expand-size: 0px;
-  }
-
-  .expandable-table:has(> .table-pagination) .expand-table {
-    grid-area: 1 / 2;
-    align-self: center;
-  }
-}
-
-@media (min-width: 1025px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
-  .expandable-table {
-    --expand-size: 36px;
-  }
-
-  .expand-table {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .expandable-table:hover .expand-table,
-  .expandable-table:has(:focus-visible) .expand-table {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-</style>
