@@ -69,7 +69,7 @@ export interface ICesiumPick {
 /** The map and callbacks used by the 3D view. */
 export interface ICesiumMapOptions {
   /** The OpenLayers map shared by the 2D and 3D views. */
-  map: OlMap;
+  olMap: OlMap;
   /** Called after a click in 3D when the measurement tool is not taking points. */
   onPick: (pick: ICesiumPick) => void;
   /** Called when the measurement step changes. A `null` value means the tool is closed. */
@@ -95,7 +95,7 @@ interface ITilesetState {
  * This class manages 3D Tiles, object selection and the 3D tools.
  */
 export class CesiumMap {
-  private readonly map: OlMap;
+  private readonly olMap: OlMap;
   private readonly onPick: (pick: ICesiumPick) => void;
   private readonly onMeasurementChange?: ICesiumMapOptions["onMeasurementChange"];
   private readonly onMessage?: (message: string) => void;
@@ -119,7 +119,7 @@ export class CesiumMap {
    * @param options - The map, event callbacks and optional terrain URL.
    */
   constructor(options: ICesiumMapOptions) {
-    this.map = options.map;
+    this.olMap = options.olMap;
     this.onPick = options.onPick;
     this.onMeasurementChange = options.onMeasurementChange;
     this.onMessage = options.onMessage;
@@ -255,7 +255,7 @@ export class CesiumMap {
 
   /** Stops the OpenLayers animation so it cannot override a new camera move. */
   private cancelViewAnimation = (): void => {
-    const view = this.map.getView();
+    const view = this.olMap.getView();
     if (view.getAnimating()) {
       view.cancelAnimations();
     }
@@ -278,7 +278,7 @@ export class CesiumMap {
    * just before disabling 3D to avoid an unexpected pan or zoom.
    */
   private returnTo2D(ol3d: OLCesiumInstance): void {
-    const view = this.map.getView();
+    const view = this.olMap.getView();
     if (view.getAnimating()) {
       this.cancelViewAnimation();
       this.syncCameraFromView();
@@ -352,7 +352,7 @@ export class CesiumMap {
       }
 
       const ol3d = new OLCesium({
-        map: this.map,
+        map: this.olMap,
         stopOpenLayersEventsPropagation: true,
         time: () => this.sunTime ?? Cesium.JulianDate.now(),
       });
@@ -367,7 +367,7 @@ export class CesiumMap {
       ol3d.setRefresh2DAfterCameraMoveEndOnly(true);
       ol3d.enableAutoRenderLoop();
       scene.preUpdate.addEventListener(() => {
-        if (!this.map.getView().getAnimating()) {
+        if (!this.olMap.getView().getAnimating()) {
           return;
         }
 
@@ -492,7 +492,7 @@ export class CesiumMap {
 
   /** Converts a Cesium position to the OpenLayers view projection. */
   private getLocation(cartesian: Cartesian3, Cesium: CesiumModule): ICesiumLocation {
-    const projection = this.map.getView().getProjection();
+    const projection = this.olMap.getView().getProjection();
     const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
     const coordinate = transform(
       [Cesium.Math.toDegrees(cartographic.longitude), Cesium.Math.toDegrees(cartographic.latitude)],
@@ -514,7 +514,7 @@ export class CesiumMap {
       return null;
     }
 
-    const zoom = this.map.getView().getZoom();
+    const zoom = this.olMap.getView().getZoom();
     if (zoom === undefined || zoom <= olLayer.getMinZoom() || zoom > olLayer.getMaxZoom()) {
       return null;
     }

@@ -453,7 +453,7 @@ export default {
 
     this.cesium = markRaw(
       new CesiumMap({
-        map: toRaw(olMap),
+        olMap: toRaw(olMap),
         onPick: (pick) => this.$emit("3d-pick", pick),
         onMessage: (message) => this.$emit("3d-message", message),
         onMeasurementChange: (measurement) => this.$emit("3d-measurement-change", measurement),
