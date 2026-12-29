@@ -1377,9 +1377,6 @@ export default {
     },
     async showFeatureOnMap(feature, layer) {
       this.clear3DTilesSelection();
-      if (this.is3DViewActive && this.showDataPanel) {
-        this.toggleDataPanel();
-      }
       const readOptions = {
         dataProjection: feature.crs ? undefined : "EPSG:28992",
         featureProjection: "EPSG:28992",
