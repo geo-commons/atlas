@@ -213,7 +213,7 @@ export default {
     fontSize: Number,
     showCompareSlider: Boolean,
     show3d: Boolean,
-    tilesetLayers: { type: Array, default: () => [] },
+    visible3DLayers: { type: Array, default: () => [] },
   },
   emits: [
     "position-changed",
@@ -408,7 +408,7 @@ export default {
         clearMeasurementTooltips(this.$refs.map.map);
       }
     },
-    tilesetLayers: {
+    visible3DLayers: {
       handler(layers) {
         this.cesium?.setLayers(layers ?? []);
       },
@@ -459,7 +459,7 @@ export default {
         onMeasurementChange: (measurement) => this.$emit("3d-measurement-change", measurement),
       }),
     );
-    this.cesium.setLayers(this.tilesetLayers ?? []);
+    this.cesium.setLayers(this.visible3DLayers ?? []);
   },
   beforeUnmount() {
     this.cesium?.destroy();

@@ -51,7 +51,7 @@
               :font-size="fontSize"
               :show-compare-slider="compareLayers"
               :show3d="is3DViewActive"
-              :tileset-layers="visibleTilesetLayers"
+              :visible3DLayers="visible3DLayers"
               @position-changed="setPosition"
               @tool-used="toolUsed"
               @set-selected-features="setSelectedFeatures"
@@ -86,7 +86,7 @@
           :stroke-width="strokeWidth"
           :font-size="fontSize"
           :show3d="is3DViewActive"
-          :tileset-layers="visibleTilesetLayers"
+          :visible3DLayers="visible3DLayers"
           @position-changed="setPosition"
           @tool-used="toolUsed"
           @set-selected-features="setSelectedFeatures"
@@ -701,7 +701,7 @@ export default {
       return this.mapStore ? this.mapStore.layers : [];
     },
     /** Returns the visible 3D Tiles layers this user can open. */
-    visibleTilesetLayers() {
+    visible3DLayers() {
       return this.layers.filter(
         (layer) =>
           layer.source_type === ELayerTypes.TILES_3D &&
@@ -881,7 +881,7 @@ export default {
   },
   mounted() {
     // Watch after setup so the layers saved with the map do not open 3D on page load.
-    this.$watch("visibleTilesetLayers", (layers, previousLayers) => {
+    this.$watch("visible3DLayers", (layers, previousLayers) => {
       const selectedLayer = this.selectedTilesetFeature?.layer;
       if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
         this.clear3DTilesSelection();
