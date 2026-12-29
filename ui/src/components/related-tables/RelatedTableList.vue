@@ -174,7 +174,7 @@ const fieldMappingValues = computed<Record<string, string>>(() => {
 
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(fieldMapping ?? {})) {
-    values[value] = fetchDot(key, tableFeature ?? {}) as string;
+    values[value] = fetchDot(key, tableFeature?.properties ?? tableFeature ?? {}) as string;
   }
   if (position) {
     values.x = position.marker?.[0].toFixed(3) ?? "";
