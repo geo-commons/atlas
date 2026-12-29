@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickTemplateValues } from "@/components/related-tables/utils";
+import { getRowLabel, pickTemplateValues } from "@/components/related-tables/utils";
 
 describe("pickTemplateValues", () => {
   it("extracts plain and dot-notation template variables", () => {
@@ -43,5 +43,21 @@ describe("pickTemplateValues", () => {
     const template = "https://example.com/static/path";
 
     expect(pickTemplateValues(template, { foo: "bar" })).toEqual({});
+  });
+});
+
+describe("getRowLabel", () => {
+  it("uses the first two visible values in column order", () => {
+    const row = { id: 33, house: 11, address: { street: " Loirestraat " }, city: "Purmerend" };
+    expect(getRowLabel(row, ["address.street", "house", "city"], "Adressen")).toBe("Loirestraat 11");
+  });
+
+  it("skips empty and complex values but keeps zero", () => {
+    const row = { a: " ", b: {}, c: null, d: 0 };
+    expect(getRowLabel(row, ["missing", "a", "b", "c", "d"], "Panden")).toBe("0");
+  });
+
+  it("falls back to the table title when no display values are available", () => {
+    expect(getRowLabel({ id: 42 }, ["name"], "Panden")).toBe("Panden");
   });
 });

@@ -51,7 +51,7 @@
               :font-size="fontSize"
               :show-compare-slider="compareLayers"
               :show3d="is3DViewActive"
-              :visible3DLayers="visible3DLayers"
+              :visible3-d-layers="visible3DLayers"
               @position-changed="setPosition"
               @tool-used="toolUsed"
               @set-selected-features="setSelectedFeatures"
@@ -86,7 +86,7 @@
           :stroke-width="strokeWidth"
           :font-size="fontSize"
           :show3d="is3DViewActive"
-          :visible3DLayers="visible3DLayers"
+          :visible3-d-layers="visible3DLayers"
           @position-changed="setPosition"
           @tool-used="toolUsed"
           @set-selected-features="setSelectedFeatures"
@@ -135,7 +135,7 @@
       <PointInfoPanel
         v-if="!showPanoramaPanel"
         :position="position"
-        :show-panel="!showDataPanel && showInfoPanel && !editLayerStore.hideOtherPanels"
+        :show-panel="showInfoPanel"
         :tileset-feature="selectedTilesetFeature"
         :user="user"
         :config="config"
@@ -143,6 +143,7 @@
         :can-select-feature="canSelectFeature"
         :map-id="mapId"
         :selected-features="selectedFeatures"
+        :panel-expanded="infoPanelExpanded"
         @set-position="navigateToPosition"
         @on-fit="onFit"
         @expanded-info-panel="toggleInfoPanel"
@@ -664,7 +665,7 @@ export default {
       showAbout: false,
       showList: false,
       showFilters: false,
-      infoPanelExpanded: false,
+      infoPanelExpanded: true,
       mapStore: null,
       mapPadding: [0, 0, 0, 0],
       computedStyle: {},
@@ -719,8 +720,13 @@ export default {
       return this.mapStore.measuredAreas;
     },
     showInfoPanel() {
-      return Boolean(
-        this.position.marker || this.selectedTilesetFeature || (this.is3DViewActive && this.selectedFeatures.length),
+      return (
+        !this.showDataPanel &&
+        !this.showPanoramaPanel &&
+        !this.editLayerStore.hideOtherPanels &&
+        Boolean(
+          this.position.marker || this.selectedTilesetFeature || (this.is3DViewActive && this.selectedFeatures.length),
+        )
       );
     },
     canSelectFeature() {
@@ -788,6 +794,10 @@ export default {
     },
   },
   watch: {
+    showInfoPanel(visible) {
+      if (!visible) this.infoPanelExpanded = true;
+      this.setWindowInnerWidth();
+    },
     initialPosition: {
       handler(value) {
         this.position = value;
@@ -898,6 +908,7 @@ export default {
     window.addEventListener("resize", this.onResizeWindow);
     document.addEventListener("keydown", this.finalizeMultipartFeatureOnEnter);
     this.$nextTick(() => {
+      this.setWindowInnerWidth();
       this.setViewportHeight();
     });
     this.showAbout = this.features.showAbout ? this.features.showAbout : false;
@@ -1035,6 +1046,7 @@ export default {
       );
     },
     onResizeWindow() {
+      this.setWindowInnerWidth();
       this.setViewportHeight();
     },
     onSplitterResizeEnd() {
@@ -1074,8 +1086,6 @@ export default {
         this.highlightedFeatures = [];
         return;
       }
-
-      this.setWindowInnerWidth();
 
       // Skip `getFeatureInfo` when the position change came from the map itself (`ol-view`)
       // or from `showFeatureOnMap` (`show-feature`). Those flows update the view or display
@@ -1259,25 +1269,22 @@ export default {
         this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.5;
 
         if (this.showList) {
-          const listWidth = this.$refs.listPanel.$el.getBoundingClientRect().width ?? DEFAULT_PANEL_WIDTH;
+          const listWidth = this.$refs.listPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
           this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[3] + listWidth;
         }
 
         if (this.showFilters) {
-          const filterWidth = this.$refs.filterPanel.$el.getBoundingClientRect().width ?? DEFAULT_PANEL_WIDTH;
+          const filterWidth = this.$refs.filterPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
           this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[MAP_PADDING_RIGHT_INDEX] + filterWidth;
         }
 
         return;
       }
 
-      if (this.showInfoPanel) {
-        if (this.infoPanelExpanded) {
-          this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.5;
-          return;
-        }
-
-        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.25;
+      if (this.showInfoPanel && window.innerWidth >= 1025) {
+        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.infoPanelExpanded
+          ? this.$refs.mapContainer.clientWidth / 2
+          : parseFloat(getComputedStyle(this.$refs.mapContainer).getPropertyValue("--width-detail"));
         return;
       }
 

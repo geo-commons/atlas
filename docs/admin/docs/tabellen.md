@@ -92,7 +92,7 @@ Het is mogelijk om een tabel via het Atlas Portaal te raadplegen. Hiervoor hoeft
 
 De zoekingangen van een tabel op Portaal, waarmee data kan worden opgehaald, worden automatisch bepaald door slimme logica in Atlas. Deze logica analyseert de parameters die worden gebruikt tussen de blokhaken ({{ ... }}) op het Lijst endpoint veld, binnen het Lijst CQL filters object, of in het Request body (voor POST) veld. Op basis daarvan worden de beschikbare zoekingangen gegenereerd. De labels van deze zoekingangen kan je via het veld **Vriendelijke zoekingangen** overschrijven.
 
-Net als op de kaart worden eventuele gerelateerde tabellen ook in het Portaal weergegeven.
+Net als op de kaart kun je in het Portaal [gekoppelde tabellen bekijken](kaartlagen.md#relaties-tussen-kaartlaag-en-tabellen). Met **Vergroot tabel** open je de zoekresultaten of een gekoppelde tabel in een groter venster. Klik op **Bekijk details** om de gegevens van een resultaat in hetzelfde venster te bekijken. Via de tabelnaam bovenaan ga je terug naar de resultaten.
 
 | Veld                          | Uitleg                                                                   | Validatie                      | Voorbeeld (KVK)                            |
 | ----------------------------- | ------------------------------------------------------------------------ | ------------------------------ | ------------------------------------------ |

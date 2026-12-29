@@ -1,10 +1,10 @@
 <template>
   <SidePanel
     initial-size-medium
-    :initial-size-large="resetSidePanel"
+    :initial-size-large="panelExpanded"
     :show-panel="showPanel"
     class="point-info-panel"
-    @expand-side-panel="toggleSidePanelSize"
+    @expand-side-panel="$emit('expanded-info-panel', $event)"
   >
     <template #search>
       <div class="info-panel-header">
@@ -66,18 +66,23 @@
     </template>
 
     <template #default>
-      <div>
+      <div class="tw-pb-4">
+        <FeatureInfoDetails v-if="selectedFeatureDetails" :feature="selectedFeatureDetails" @back="returnToOverview" />
         <RelatedTableDetails
-          v-if="selectedRelatedTableAttributes"
-          :selected-related-table-attributes="selectedRelatedTableAttributes"
+          v-for="(step, index) in history"
+          v-show="index === history.length - 1"
+          :key="index"
+          :navigation-depth="index + 1"
+          :back-label="index ? 'Terug naar ' + history[index - 1].selection.label : 'Terug naar overzicht'"
+          :selected-related-table-attributes="step.selection"
           :position="position"
-          @back="back"
+          @back="returnToDepth(index)"
           @select-related-table-object="onSelectRelatedTableObject"
-          @close-related-table-details="closeRelatedTableDetails"
+          @close-related-table-details="returnToDepth(0)"
         />
         <FeatureInfo
           v-for="visibleLayer in visibleLayers"
-          v-show="!selectedFeatureDetails && !selectedRelatedTableAttributes"
+          v-show="!selectedFeatureDetails && !history.length"
           :key="visibleLayer.id"
           :is-open="true"
           :layer="visibleLayer"
@@ -92,6 +97,7 @@
           @set-position="setPosition"
           @on-fit="onFit"
           @select-feature="selectFeature"
+          @select-feature-details="onSelectFeatureDetails"
           @select-related-table-object="onSelectRelatedTableObject"
         />
       </div>
@@ -100,7 +106,9 @@
 </template>
 
 <script>
+import { focusAfterUpdate, useRelatedTableHistory } from "@/composables/useRelatedTableHistory";
 import SidePanel from "./SidePanel";
+import FeatureInfoDetails from "./FeatureInfoDetails.vue";
 import FeatureInfo from "./FeatureInfo";
 import CloseIcon from "@/assets/icons/close-icon.svg";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
@@ -119,6 +127,7 @@ export default {
     CloseIcon,
     SidePanel,
     FeatureInfo,
+    FeatureInfoDetails,
   },
   props: {
     position: Object,
@@ -127,6 +136,7 @@ export default {
     canSelectFeature: Boolean,
     showPanel: Boolean,
     tilesetFeature: Object,
+    panelExpanded: Boolean,
     mapId: String,
     selectedFeatures: {
       type: Array,
@@ -134,14 +144,13 @@ export default {
     },
   },
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
+  setup: useRelatedTableHistory,
   data() {
     return {
-      resetSidePanel: null,
       selectedFeatureDetails: null,
-      selectedRelatedTableAttributes: null,
+      overviewButton: null,
       copyButtonText: "Kopieer coördinaten",
       mapStore: null,
-      history: [],
     };
   },
   computed: {
@@ -168,14 +177,12 @@ export default {
   },
   watch: {
     tilesetFeature() {
-      this.selectedFeatureDetails = null;
-      this.closeRelatedTableDetails();
+      this.resetDetails();
     },
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
-        this.selectedFeatureDetails = null;
-        this.closeRelatedTableDetails();
+        this.resetDetails();
       }
     },
   },
@@ -185,8 +192,7 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.resetSidePanel = false;
-      this.selectedFeatureDetails = null;
+      this.resetDetails();
       this.$emit("set-position", { ...this.position, marker: null });
     },
     showFeatureOnMap(feature, layer) {
@@ -198,39 +204,22 @@ export default {
     setPosition(value) {
       this.$emit("set-position", value);
     },
-    toggleSidePanelSize(value) {
-      this.resetSidePanel = value;
-      this.$emit("expanded-info-panel", value);
+    onSelectFeatureDetails(feature, button) {
+      this.overviewButton = button;
+      this.selectedFeatureDetails = feature;
     },
-    onSelectRelatedTableObject(attributes) {
-      if (attributes) {
-        this.history.push(attributes);
-        this.selectedRelatedTableAttributes = attributes;
-      }
+    onSelectRelatedTableObject(attributes, button) {
+      if (attributes) this.openDetails(attributes, button);
     },
-    closeFeatureInfoDetails() {
+    resetDetails() {
+      this.overviewButton = null;
       this.selectedFeatureDetails = null;
-    },
-    closeRelatedTableDetails() {
-      this.selectedRelatedTableAttributes = null;
       this.history = [];
     },
-    back() {
-      let lastHistoryItem = null;
-
-      while (this.history.length > 0) {
-        lastHistoryItem = this.history.pop();
-
-        // stop and move to lastHistoryItem when it is a different object than the current active selectedRelatedTableAttributes
-        if (lastHistoryItem !== this.selectedRelatedTableAttributes) {
-          this.selectedRelatedTableAttributes = lastHistoryItem;
-          return;
-        }
-      }
-
-      // if no history item was found, reset the history and selected related table attributes
-      this.selectedRelatedTableAttributes = null;
-      this.history = [];
+    returnToOverview() {
+      const button = this.overviewButton;
+      this.resetDetails();
+      return focusAfterUpdate(button);
     },
     copyCoordinates() {
       navigator.clipboard
@@ -266,7 +255,7 @@ h4 {
 
 .point-info-panel :deep(.header) {
   border-bottom: 1px solid var(--color-grey-60);
-  padding: var(--padding-screen);
+  padding-bottom: var(--padding-screen);
 }
 
 .search-query {
@@ -297,12 +286,9 @@ h4 {
   }
 }
 
-.show-on-hover {
-  display: none;
-}
-
-.search-query:hover .show-on-hover {
-  display: flex;
+.search-query:not(:hover):not(:focus-within) .show-on-hover {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .container {
