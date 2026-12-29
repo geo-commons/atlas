@@ -1,7 +1,8 @@
 <template>
   <div class="tw-p-2">
-    <div v-if="!insideOverlay" class="tw-flex tw-items-center tw-gap-3 tw-mx-2 tw-mb-4">
+    <div v-if="navigationDepth" class="tw-flex tw-items-center tw-gap-3 tw-mx-2 tw-mb-4">
       <button
+        ref="backButton"
         v-tippy
         type="button"
         class="iconbutton __normal __outline"
@@ -12,7 +13,7 @@
         <ArrowLeftIcon aria-hidden="true" />
       </button>
       <div class="tw-min-w-0">
-        <h3 class="tw-m-0 tw-text-base">{{ selectedRelatedTableAttributes.label }}</h3>
+        <h3 class="tw-m-0 tw-text-base [overflow-wrap:anywhere]">{{ selectedRelatedTableAttributes.title }}</h3>
         <button
           v-if="navigationDepth > 1"
           type="button"
@@ -24,7 +25,7 @@
       </div>
     </div>
 
-    <div v-if="!loading && !errorMessage">
+    <div v-if="!loading && !errorMessage && relatedTableData">
       <div class="tw-px-2">
         <table-list>
           <table>
@@ -37,7 +38,7 @@
                   <RichValue
                     :data-key="getResolvedKey(value)"
                     :data-value="fetchDot(value, relatedTableData)"
-                    position="left"
+                    :position="position ? 'left' : 'right'"
                   />
                 </td>
               </tr>
@@ -54,17 +55,12 @@
         </table-list>
       </div>
 
-      <Accordion
-        v-if="feature !== null && relatedTables.length > 0"
-        :value="[0]"
-        multiple
-        class="tw-mx-2 [--table-inset:1rem]"
-      >
+      <Accordion v-if="relatedTable?.related_tables?.length" :value="[0]" multiple class="tw-mx-2 [--table-inset:1rem]">
         <RelatedTableList
-          v-for="(table, key) in relatedTables"
+          v-for="(table, key) in relatedTable.related_tables"
           :key="key"
           :value="key"
-          :table-feature="feature"
+          :table-feature="tableFeature"
           :inside-overlay="insideOverlay"
           :related-table="table.to_table"
           :field-mapping="table.field_mapping"
@@ -88,7 +84,7 @@
 
 <script setup lang="ts">
 import ArrowLeftIcon from "@/assets/icons/arrow-left-icon.svg";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { ICqlFilterEntry, IRelatedTable, IRelatedTableSelection, SourceType } from "@/types/related-table";
 import { renderCqlTemplate, renderTemplate } from "@/utils/template-renderer";
 import TableList from "@/components/TableList.vue";
@@ -101,29 +97,30 @@ import { IPosition } from "@/types/map";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import { useGlobalStore } from "@/stores";
 
-const props = withDefaults(
-  defineProps<{
-    selectedRelatedTableAttributes: IRelatedTableSelection;
-    position: IPosition;
-    insideOverlay?: boolean;
-    navigationDepth?: number;
-    backLabel?: string;
-  }>(),
-  { navigationDepth: 1, backLabel: "Terug naar overzicht" },
-);
+const props = defineProps<{
+  selectedRelatedTableAttributes: IRelatedTableSelection;
+  position?: IPosition;
+  insideOverlay?: boolean;
+  navigationDepth?: number;
+  backLabel?: string;
+}>();
 
 const globalStore = useGlobalStore();
 
 const emit = defineEmits<{
   (e: "back"): void;
   (e: "close-related-table-details"): void;
-  (e: "select-related-table-object", type: IRelatedTableSelection): void;
+  (e: "select-related-table-object", type: IRelatedTableSelection, button: HTMLElement): void;
 }>();
 
-const relatedTableData = ref<Record<string, string>>({});
+const relatedTableData = ref<Record<string, unknown> & { properties?: Record<string, unknown> }>();
 const relatedTable = ref<IRelatedTable>();
-const relatedTables = ref<IRelatedTable[]>([]);
-const feature = ref<Record<string, string> | null>(null);
+const tableFeature = computed(() => {
+  // Map relations use the selected row. Portal relations use the fetched details.
+  if (props.position) return props.selectedRelatedTableAttributes.item;
+  const details = relatedTableData.value;
+  return details?.properties ?? details;
+});
 const loading = ref<boolean>(false);
 const errorMessage = ref<string | null>(null);
 
@@ -154,8 +151,8 @@ const closeRelatedTableDetails = () => {
   emit("close-related-table-details");
 };
 
-const onSelectRelatedTableObject = (attr: IRelatedTableSelection) => {
-  emit("select-related-table-object", attr);
+const onSelectRelatedTableObject = (attr: IRelatedTableSelection, button: HTMLElement) => {
+  emit("select-related-table-object", attr, button);
 };
 
 const getRestData = async (table: IRelatedTable, item: any) => {
@@ -265,25 +262,24 @@ const getRelatedTable = async (tableId: number) => {
     );
   }
   relatedTable.value = await response.json();
-  relatedTables.value = relatedTable.value?.related_tables || [];
 };
 
 const handleSelectedRelatedTableAttributes = async () => {
   loading.value = true;
   errorMessage.value = null;
-  feature.value = props.selectedRelatedTableAttributes.item;
 
   try {
     await getRelatedTable(props.selectedRelatedTableAttributes.relatedTableId);
     if (!relatedTable.value) throw new Error("Geen gerelateerde tabel gevonden");
 
-    const relatedData = await getRelatedTableData(relatedTable.value, props.selectedRelatedTableAttributes.item);
-
-    relatedTableData.value = {
-      ...relatedData,
-      x: props.position.marker ? props.position.marker[0].toFixed(3) : "",
-      y: props.position.marker ? props.position.marker[1].toFixed(3) : "",
-    };
+    const data = await getRelatedTableData(relatedTable.value, props.selectedRelatedTableAttributes.item);
+    if (data == null || (relatedTable.value.source_type === SourceType.REST && !Object.keys(data).length)) return;
+    const details = { ...data };
+    if (props.position) {
+      details.x = props.position.marker?.[0].toFixed(3) ?? "";
+      details.y = props.position.marker?.[1].toFixed(3) ?? "";
+    }
+    relatedTableData.value = details;
   } catch (error) {
     errorMessage.value = (error as Error).message;
   } finally {
@@ -291,7 +287,11 @@ const handleSelectedRelatedTableAttributes = async () => {
   }
 };
 
-onMounted(handleSelectedRelatedTableAttributes);
+const backButton = useTemplateRef("backButton");
+onMounted(() => {
+  backButton.value?.focus();
+  return handleSelectedRelatedTableAttributes();
+});
 </script>
 
 <style scoped>

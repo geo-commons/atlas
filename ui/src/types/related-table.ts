@@ -17,6 +17,7 @@ export interface ICqlFilterEntry {
 }
 
 export interface IRelatedTableSelection {
+  title: string;
   label: string;
   relatedTableId: number;
   item: Record<string, string>;

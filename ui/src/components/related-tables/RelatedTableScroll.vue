@@ -85,6 +85,8 @@ const showScrollbars = computed(() => desktop.value && scrollRange.value > 0);
 const canScrollLeft = ref(false);
 const canScrollRight = ref(false);
 
+defineExpose({ scrollTo: (options: { top: number; left?: number }) => viewport.value?.scrollTo(options) });
+
 const scrollFromBar = (event: Event) => {
   const bar = event.currentTarget as HTMLElement;
   const table = viewport.value;

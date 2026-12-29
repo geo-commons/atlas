@@ -123,7 +123,7 @@
             v-for="(relatedTable, key) in layer.related_tables"
             :key="key"
             :value="key"
-            :layer-feature="feature"
+            :table-feature="feature.properties"
             :position="position"
             :related-table="relatedTable"
             :related-table-title="

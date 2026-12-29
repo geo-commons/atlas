@@ -4,19 +4,21 @@
       v-model:visible="overlayVisible"
       :title="relatedTableTitle"
       :expandable="!insideOverlay && relatedTableData.length > 0"
-      :path="history.map((entry) => entry.label)"
-      @navigate="history.splice($event)"
+      :path="history.map((entry, index) => (index === 0 ? entry.selection.label : entry.selection.title))"
+      @navigate="overlayVisible ? returnToDepth($event) : history.splice(0)"
     >
       <template #details>
         <RelatedTableDetails
-          v-if="selectedObject"
+          v-for="(step, index) in history"
+          v-show="index === history.length - 1"
+          :key="index"
           inside-overlay
-          :selected-related-table-attributes="selectedObject"
+          :selected-related-table-attributes="step.selection"
           :position="position"
-          @select-related-table-object="history.push($event)"
+          @select-related-table-object="openDetails"
         />
       </template>
-      <RelatedTableScroll v-if="relatedTableData.length > 0" :title="relatedTableTitle" :loading="loading">
+      <RelatedTableScroll v-if="relatedTableData.length" ref="scroll" :title="relatedTableTitle" :loading="loading">
         <DataTable
           :value="relatedTableData"
           size="small"
@@ -40,7 +42,7 @@
                 rounded
                 size="small"
                 aria-label="Bekijk details"
-                @click="onSelectRelatedData(data)"
+                @click="onSelectRelatedData(data, $event)"
               />
             </template>
           </Column>
@@ -53,7 +55,7 @@
             sortable
           >
             <template #body="{ data }">
-              <RichValue :data-key="col" :data-value="fetchDot(col, data)" position="left" />
+              <RichValue :data-key="col" :data-value="fetchDot(col, data)" :position="position ? 'left' : 'right'" />
             </template>
           </Column>
 
@@ -82,13 +84,11 @@
         v-if="showPaginator && totalItems"
         :aria-label="`Paginering ${relatedTableTitle}`"
         role="group"
-        class="table-pagination [container-type:inline-size] tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-px-3 tw-py-2 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-60)] tw-bg-[var(--color-white)] tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)]"
+        class="table-pagination [container-type:inline-size] tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 min-[1025px]:tw-gap-x-4 min-[1025px]:tw-px-3 tw-py-2 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-60)] tw-bg-[var(--color-white)] tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)]"
       >
         <span class="tw-whitespace-nowrap">
-          {{ resultRange
-          }}<span class="[@container_(max-width:305px)]:tw-sr-only">
-            van {{ totalItems }}<span class="[@container_(max-width:600px)]:tw-sr-only"> resultaten</span></span
-          >
+          {{ resultRange }} van {{ totalItems
+          }}<span class="[@container_(max-width:600px)]:tw-sr-only"> resultaten</span>
         </span>
         <div class="tw-flex tw-items-center tw-gap-2 tw-ml-auto">
           <span class="tw-whitespace-nowrap [@container_(max-width:600px)]:tw-hidden">Rijen per pagina:</span>
@@ -109,7 +109,7 @@
               },
               current: '!tw-ml-3 [@container_(max-width:600px)]:tw-sr-only',
             }"
-            @page="updatePageState"
+            @page="handleTableUpdate"
           />
         </div>
       </div>
@@ -118,9 +118,10 @@
 </template>
 
 <script setup lang="ts">
+import { useRelatedTableHistory } from "@/composables/useRelatedTableHistory";
 import { ICqlFilterEntry, IRelatedTable, IRelatedTableSelection, SourceType } from "@/types/related-table";
 import { IPosition } from "@/types/map";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import type { PageState } from "openvue/paginator";
 import { renderCqlTemplate, renderJsonTemplate, renderTemplate } from "@/utils/template-renderer";
 import RichValue from "@/components/RichValue.vue";
@@ -134,21 +135,21 @@ import RelatedTableDetails from "./RelatedTableDetails.vue";
 import RelatedTableAccordionPanel from "./RelatedTableAccordionPanel.vue";
 import RelatedDataOverlay from "./RelatedDataOverlay.vue";
 
-const { layerFeature, tableFeature, fieldMapping, relatedTable, relatedTableTitle, position } = defineProps<{
-  value: number;
+const { tableFeature, fieldMapping, searchValues, relatedTable, relatedTableTitle, position } = defineProps<{
+  value?: number;
   insideOverlay?: boolean;
-  layerFeature?: { properties: Record<string, string> };
-  tableFeature?: Record<string, string>;
-  fieldMapping: Record<string, string>;
+  tableFeature?: Record<string, unknown>;
+  fieldMapping?: Record<string, string>;
+  searchValues?: Record<string, string>;
   relatedTable: IRelatedTable;
   relatedTableTitle: string;
-  position: IPosition;
+  position?: IPosition;
 }>();
 
 const globalStore = useGlobalStore();
 
 const emit = defineEmits<{
-  (e: "select-related-table-object", type: IRelatedTableSelection): void;
+  (e: "select-related-table-object", type: IRelatedTableSelection, button: HTMLElement): void;
 }>();
 
 interface ITableResult {
@@ -156,6 +157,7 @@ interface ITableResult {
   total: number;
 }
 
+const tableScroll = useTemplateRef("scroll");
 const relatedTableData = ref<Record<string, string>[]>([]);
 const loading = ref<boolean>(false);
 const pageState = ref({
@@ -168,16 +170,17 @@ const errorMessage = ref<string | null>(null);
 let latestRequestId = 0;
 
 const fieldMappingValues = computed<Record<string, string>>(() => {
+  if (searchValues) return searchValues;
+
   const values: Record<string, string> = {};
-  const properties = layerFeature?.properties ?? tableFeature ?? {};
   for (const [key, value] of Object.entries(fieldMapping ?? {})) {
-    values[value] = fetchDot(key, properties) as string;
+    values[value] = fetchDot(key, tableFeature ?? {}) as string;
   }
-  return {
-    ...values,
-    x: position.marker?.[0].toFixed(3) ?? "",
-    y: position.marker?.[1].toFixed(3) ?? "",
-  };
+  if (position) {
+    values.x = position.marker?.[0].toFixed(3) ?? "";
+    values.y = position.marker?.[1].toFixed(3) ?? "";
+  }
+  return values;
 });
 
 const resultRange = computed(() => {
@@ -307,7 +310,8 @@ const getOwsData = async (table: IRelatedTable): Promise<ITableResult> => {
   return { items, total: data.numberMatched ?? items.length };
 };
 
-const handleTableUpdate = async () => {
+const handleTableUpdate = async (page?: PageState) => {
+  pageState.value = page ?? { page: 0, first: 0, rows: pageState.value.rows };
   const requestId = ++latestRequestId;
   loading.value = true;
   errorMessage.value = null;
@@ -319,6 +323,7 @@ const handleTableUpdate = async () => {
 
     relatedTableData.value = result.items;
     totalItems.value = result.total;
+    tableScroll.value?.scrollTo(page ? { top: 0 } : { top: 0, left: 0 });
   } catch (error) {
     if (requestId !== latestRequestId) return;
 
@@ -330,36 +335,19 @@ const handleTableUpdate = async () => {
   }
 };
 
-const updatePageState = (event: PageState) => {
-  pageState.value = event;
-  handleTableUpdate();
-};
-
-watch(() => relatedTable, handleTableUpdate, { immediate: true, deep: true });
+watch([() => relatedTable, () => searchValues], () => handleTableUpdate(), { immediate: true, deep: true });
 
 const overlayVisible = ref(false);
-const history = ref<IRelatedTableSelection[]>([]);
-const selectedObject = computed(() => history.value.at(-1));
+const { history, openDetails, returnToDepth } = useRelatedTableHistory();
 
-const onSelectRelatedData = (item: Record<string, string>) => {
-  const selection = {
-    relatedTableId: relatedTable.id,
-    item,
-    label: getRowLabel(item, tableHeaders.value, relatedTableTitle),
-  };
-  if (overlayVisible.value) {
-    history.value.push(selection);
-    return;
-  }
-  emit("select-related-table-object", selection);
+const onSelectRelatedData = (item: Record<string, string>, event: MouseEvent) => {
+  const labelFields = tableHeaders.value.filter((field) => !searchValues?.[field]);
+  const label = getRowLabel(item, labelFields.length ? labelFields : tableHeaders.value, relatedTableTitle);
+  const title = label === relatedTableTitle ? label : `${relatedTableTitle} – ${label}`;
+  const selection = { relatedTableId: relatedTable.id, item, label, title };
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
+  if (overlayVisible.value) openDetails(selection, button);
+  else emit("select-related-table-object", selection, button);
 };
 </script>
-
-<style scoped>
-@media (max-width: 1024px) {
-  .table-pagination {
-    padding-inline: 0;
-    column-gap: 0.5rem;
-  }
-}
-</style>
