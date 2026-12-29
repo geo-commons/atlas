@@ -98,13 +98,9 @@
 
       <section
         v-if="hasRelatedData(feature)"
-        class="related-tables tw-mx-5 tw-mt-4 tw-pt-4 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-30)]"
+        aria-label="Gerelateerde tabellen"
+        class="related-tables tw-mx-5 tw-mt-4 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-30)]"
       >
-        <h3
-          class="tw-mt-0 tw-mb-1 tw-text-[var(--color-text-grey)] tw-text-[length:var(--font-size-small)] tw-font-[var(--font-weight-bold)]"
-        >
-          Gerelateerde tabellen
-        </h3>
         <div v-for="(linkedData, key) in layer.linked_data" :key="key">
           <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData">
             <LinkedDataTable
