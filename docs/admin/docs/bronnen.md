@@ -26,6 +26,6 @@ Klik op Nieuwe bron om een bron toe te voegen. Vul de Titel in, deze verschijnt 
   Wanneer deze optie is aangevinkt kan de kaartlaag die deze bron gebruikt, alleen bekeken worden door ingelogde gebruikers.  
   Gebruik dit ook voor ['per layer security'](layer_security.md){target="\_blank"}.
 - **Verstuur authenticatie-informatie naar bron**
-  Schakel dit alleen in voor vertrouwde bronnen die een inlogtoken nodig hebben. Deze instelling staat standaard uit en wordt niet gebruikt voor verzoeken voor 3D Tiles. Zie [beveiliging](layer_security.md) voor de toegangsinstellingen van Atlas.
+  Schakel dit alleen in voor vertrouwde bronnen die een inlogtoken nodig hebben. Deze instelling staat standaard uit en wordt genegeerd bij verzoeken voor 3D Tiles. Zie [beveiliging](layer_security.md) voor de toegangsinstellingen van Atlas.
 - **Groepen**
   Wanneer er [gebruikersgroepen](groepen.md){target="\_blank"} zijn aangemaakt, kunnen hier deze gebruikersgroepen geselecteerd worden. De kaartlagen die deze bron gebruiken, kunnen dan alleen bekeken worden door de geselecteerde gebruikergroepen. Zie ook het onderdeel [beveiliging](layer_security.md){target="\_blank"}.
