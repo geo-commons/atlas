@@ -33,7 +33,7 @@
         </div>
         <p class="tw-mb-2">Sleep om de kaart te verplaatsen en scroll om te zoomen.</p>
         <p>
-          Houd de middelste muisknop ingedrukt of gebruik <strong>Shift + linkermuisknop</strong>. Sleep zijwaarts om te
+          Houd de middelste muisknop of <strong>Shift + linkermuisknop</strong> ingedrukt en sleep zijwaarts om te
           draaien en omhoog of omlaag om te kantelen.
         </p>
       </section>
