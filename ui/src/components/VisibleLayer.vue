@@ -94,21 +94,23 @@
 
       <template #default>
         <div class="content">
+          <GeoStylerLegend
+            v-if="isWfsLayer && !layer.legend_url && wfsClientStyle"
+            v-model="selectedLegendFilters"
+            :client-style="wfsClientStyle"
+            :filterable="layer.is_filterable_in_legend"
+          />
+          <WfsDefaultLegend v-else-if="isWfsLayer && !layer.legend_url" :layer="layer" :user="user" />
           <img
-            v-if="layerHasLegend && !legendJson"
+            v-else-if="layerHasLegend && (isWfsLayer || !legendJson)"
             :src="layer.legend_url ? layer.legend_url : legendImage"
             class="legend"
             :alt="`Legenda voor laag ${layer.title}`"
           />
-          <div v-if="layerHasLegend && legendJson" class="tw-flex tw-flex-col tw-gap-2">
+          <div v-else-if="layerHasLegend && legendJson" class="tw-flex tw-flex-col tw-gap-2">
             <div v-for="legendField in legendJson" :key="legendField.name">
               <div v-if="legendField.filter" class="tw-flex tw-flex-row tw-items-start tw-gap-2">
-                <Checkbox
-                  v-model="selectedLegendFilters"
-                  :input-id="legendField.name"
-                  :value="legendField.filter"
-                  @update:model-value="updateLegendFilters"
-                />
+                <Checkbox v-model="selectedLegendFilters" :input-id="legendField.name" :value="legendField.filter" />
                 <label :for="legendField.name" class="tw-flex tw-flex-row tw-items-start tw-gap-2">
                   <img :src="getLegendFieldImage(legendField.name)" />{{
                     legendField.title ? legendField.title : legendField.name
@@ -124,8 +126,8 @@
               </div>
             </div>
           </div>
-          <span v-if="!layerHasLegend && !legendJson">Geen legenda beschikbaar</span>
-          <span v-if="errorLoadingLegend">Kan de legenda niet laden</span>
+          <span v-else>Geen legenda beschikbaar</span>
+          <span v-if="!isWfsLayer && errorLoadingLegend">Kan de legenda niet laden</span>
         </div>
       </template>
     </ExpandButton>
@@ -134,7 +136,9 @@
 
 <script>
 import ExpandButton from "./ExpandButton";
+import GeoStylerLegend from "./GeoStylerLegend.vue";
 import LayerInfo from "./LayerInfo";
+import WfsDefaultLegend from "./WfsDefaultLegend.vue";
 import ArrowUpIcon from "../assets/icons/arrow-up-icon.svg";
 import ArrowDownIcon from "../assets/icons/arrow-down-icon.svg";
 import CloseCircleIcon from "../assets/icons/close-circle-icon.svg";
@@ -144,6 +148,7 @@ import SelectableDisabledIcon from "../assets/icons/selectable-disabled-icon.svg
 import { useMapStore } from "@/stores/map_store";
 import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
+import { getWfsClientStyle } from "@/utils/wfs-style";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
 
@@ -151,7 +156,9 @@ export default {
   name: "VisibleLayer",
   components: {
     ExpandButton,
+    GeoStylerLegend,
     LayerInfo,
+    WfsDefaultLegend,
     ArrowUpIcon,
     ArrowDownIcon,
     CloseCircleIcon,
@@ -192,10 +199,24 @@ export default {
       legendJson: null,
       isSelectable: null,
       initialIsSelectable: null,
-      selectedLegendFilters: [],
     };
   },
   computed: {
+    selectedLegendFilters: {
+      get() {
+        const layerFilter = this.store?.layerFilters[this.layer.id];
+        return layerFilter?.source === ELayerFilterSource.Legend ? (layerFilter.legendFilters ?? []) : [];
+      },
+      set(filters) {
+        this.store.updateLegendFiltersForLayer(this.layer.id, filters);
+      },
+    },
+    isWfsLayer() {
+      return this.layer.source_type === ELayerTypes.WFS;
+    },
+    wfsClientStyle() {
+      return this.isWfsLayer ? getWfsClientStyle(this.layer.client_style) : null;
+    },
     layerHasLegend() {
       return (
         this.layer.source_type === ELayerTypes.WMS ||
@@ -234,21 +255,6 @@ export default {
   },
   created() {
     this.store = useMapStore(this.mapId);
-
-    this.store.$subscribe((_, state) => {
-      // Legend checkboxes only represent legend filters.
-      // When panel/search filters take over, clear the local checkbox state immediately.
-      const layerFilter = state.layerFilters[this.layer.id];
-
-      if (layerFilter?.source === ELayerFilterSource.Legend) {
-        this.selectedLegendFilters = layerFilter.legendFilters || [];
-        return;
-      }
-
-      if (!layerFilter || layerFilter.source === ELayerFilterSource.Panel) {
-        this.selectedLegendFilters = [];
-      }
-    });
   },
   methods: {
     fetchLegendImage,
@@ -314,12 +320,13 @@ export default {
       return url;
     },
     async setLegend() {
+      if (this.isWfsLayer) return;
+
       if (this.layer.is_filterable_in_legend) {
         const result = await this.fetchLegendAsJson();
 
         if (result) {
           this.legendJson = result;
-          this.selectedLegendFilters = this.store.layerFilters[this.layer.id]?.legendFilters || [];
           return;
         }
       }
@@ -334,9 +341,6 @@ export default {
       } catch (e) {
         console.error(e);
       }
-    },
-    updateLegendFilters() {
-      this.store.updateLegendFiltersForLayer(this.layer.id, this.selectedLegendFilters);
     },
     changeLayerOrder(direction) {
       this.store.changeLayerOrder({ selectedLayerId: this.layer.id, direction: direction });

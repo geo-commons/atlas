@@ -13035,12 +13035,73 @@
       "title": "Verdwenen molens",
       "description": null,
       "layer_name": "topp:his_1813_verdwenen_molens",
-      "layer_source": 1,
+      "layer_source": 5,
       "format": "image/png",
       "opacity": "0.9",
       "visible": false,
       "server_style": null,
-      "client_style": {},
+      "client_style": {
+        "name": "his_1813_verdwenen_molens",
+        "rules": [
+          {
+            "name": "Grondzeilers",
+            "filter": ["==", "type", "grondzeiler"],
+            "symbolizers": [
+              {
+                "kind": "Icon",
+                "image": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='20'%20height='20'%20viewBox='0%200%2020%2020'%3E%3Ccircle%20cx='10'%20cy='10'%20r='9.5'%20fill='%2314645b'/%3E%3Cpath%20d='M7%2016h6l-1.6-7H8.6z'%20fill='white'/%3E%3Cpath%20d='m6%204%208%208m0-8-8%208'%20fill='none'%20stroke='white'%20stroke-width='1.7'%20stroke-linecap='round'/%3E%3C/svg%3E"
+              }
+            ]
+          },
+          {
+            "name": "Stellingmolens",
+            "filter": ["==", "type", "stellingmolen"],
+            "symbolizers": [
+              {
+                "kind": "Icon",
+                "image": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='20'%20height='20'%20viewBox='0%200%2020%2020'%3E%3Ccircle%20cx='10'%20cy='10'%20r='9.5'%20fill='%239a460b'/%3E%3Cpath%20d='M8%2016h4l-.6-8H8.6z'%20fill='white'/%3E%3Cpath%20d='m6%203.5%208%208m0-8-8%208M5%2013h10'%20fill='none'%20stroke='white'%20stroke-width='1.5'%20stroke-linecap='round'/%3E%3C/svg%3E"
+              }
+            ]
+          },
+          {
+            "name": "Weidemolens",
+            "filter": ["==", "type", "weidemolen"],
+            "symbolizers": [
+              {
+                "kind": "Icon",
+                "image": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='20'%20height='20'%20viewBox='0%200%2020%2020'%3E%3Ccircle%20cx='10'%20cy='10'%20r='9.5'%20fill='%23474b93'/%3E%3Cpath%20d='m6%2012%204-2.5%204%202.5v4H6z'%20fill='white'/%3E%3Cpath%20d='M10%204v7M6.5%207.5h7'%20fill='none'%20stroke='white'%20stroke-width='1.7'%20stroke-linecap='round'/%3E%3C/svg%3E"
+              }
+            ]
+          },
+          {
+            "name": "Overige molens",
+            "filter": [
+              "||",
+              ["==", "type", null],
+              [
+                "!",
+                [
+                  "||",
+                  ["==", "type", "grondzeiler"],
+                  ["==", "type", "stellingmolen"],
+                  ["==", "type", "weidemolen"]
+                ]
+              ]
+            ],
+            "symbolizers": [
+              {
+                "kind": "Mark",
+                "wellKnownName": "square",
+                "rotate": 45,
+                "radius": 8,
+                "color": "#535c63",
+                "strokeColor": "#ffffff",
+                "strokeWidth": 1
+              }
+            ]
+          }
+        ]
+      },
       "friendly_fields": {},
       "templated_properties": {},
       "layer_type": 16,
@@ -13053,12 +13114,13 @@
       "login_required": false,
       "authenticated_can_mutate": false,
       "is_exportable": true,
-      "source_type": "WMS_WFS",
+      "source_type": "WFS",
+      "is_clustered": true,
       "legend_url": null,
       "is_selectable": true,
       "use_html_info_format": false,
       "show_in_detail_panel": true,
-      "is_filterable_in_legend": false,
+      "is_filterable_in_legend": true,
       "not_in_atlas": false,
       "created_at": "2020-06-25T07:48:04.199Z",
       "updated_at": "2025-10-13T14:23:28.479Z",

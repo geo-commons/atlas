@@ -23,6 +23,10 @@ export interface IPanelFilterValue {
   type?: string;
 }
 
+export type GeoStylerLegendFilter = readonly [operator: string, ...operands: unknown[]];
+/** GeoServer supplies CQL text, while a GeoStyler legend supplies a structured rule filter. */
+export type LegendFilter = string | GeoStylerLegendFilter;
+
 /**
  * Filter state for a single layer.
  *
@@ -38,7 +42,7 @@ export interface ILayerFilter {
   };
   searchProperties?: string[];
   searchValue?: string;
-  legendFilters: string[];
+  legendFilters: LegendFilter[];
   source: ELayerFilterSource;
 }
 

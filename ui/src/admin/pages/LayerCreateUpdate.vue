@@ -655,7 +655,7 @@ export default {
               type: "checkbox",
               required: false,
               infoText:
-                "Hiermee kunnen gebruikers filteren op de verschillende waarden die in de legenda worden weergegeven. Let op: Deze functie werkt enkel met WMS-, WMS-WFS- en WFS-bronnen die een JSON-response ondersteunen.",
+                "Gebruikers kunnen filteren via de legenda. Voor WMS en WMS/WFS gebruikt Atlas de JSON-legenda van de server. Voor WFS gebruikt Atlas de GeoStyler-regels als er geen legenda-URL is ingevuld.",
             },
             {
               label: "Toon deze velden",

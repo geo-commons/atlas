@@ -123,6 +123,7 @@ import Spinner from "@/components/Spinner.vue";
 import { useMapStore } from "@/stores/map_store";
 import { isNull, not, within } from "ol/format/filter";
 import { useToast } from "openvue";
+import { fetchWfsFeatureSchema } from "@/services/layer";
 import { getWfsTimeFilter } from "@/utils/wms-time";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { parseWfsDescribeFeatureType } from "@/utils/wfs-describe-feature-type";
@@ -392,20 +393,9 @@ export default {
      * @returns Whether the schema was loaded successfully.
      */
     async fetchFilterProperties() {
-      const params = new URLSearchParams([
-        ["service", "WFS"],
-        ["version", "2.0.0"],
-        ["request", "DescribeFeatureType"],
-        ["typeNames", this.layer.name],
-      ]);
-
       try {
-        const url = new URL(this.layer.url);
-        url.search = params.toString();
-        const result = await fetch(url.toString(), getFetchParameters(this.layer, this.user));
-        if (!result.ok) throw new Error(`DescribeFeatureType request failed with status ${result.status}`);
-
-        const properties = parseWfsDescribeFeatureType(this.layer.name, await result.text());
+        const schema = await fetchWfsFeatureSchema(this.layer, this.user);
+        const properties = parseWfsDescribeFeatureType(this.layer.name, schema);
         if (properties.length === 0)
           throw new Error("DescribeFeatureType response does not contain feature properties");
 

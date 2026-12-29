@@ -6,6 +6,29 @@ import Feature from "ol/Feature";
 import { WFS } from "ol/format";
 import { parseGeoServerWfsTResponse } from "@/utils/parse-geoserver-responses";
 
+/**
+ * Fetches the XML schema for a layer using the same WFS version as its feature requests.
+ * @param layer - The feature type name, service URL and authentication settings.
+ * @param user - The current user, if any.
+ * @returns The DescribeFeatureType response body.
+ */
+export const fetchWfsFeatureSchema = async (
+  layer: Pick<ILayer, "name" | "source" | "url">,
+  user?: IUser | null,
+): Promise<string> => {
+  const url = new URL(layer.url);
+  url.search = new URLSearchParams({
+    service: "WFS",
+    version: "2.0.0",
+    request: "DescribeFeatureType",
+    typeNames: layer.name,
+  }).toString();
+
+  const response = await fetch(url, getFetchParameters(layer, user));
+  if (!response.ok) throw new Error(`DescribeFeatureType request failed with status ${response.status}`);
+  return response.text();
+};
+
 const getWfsOrWFSWMSLayerFeatureInformation = async (
   layer: ILayer,
   user: IUser,

@@ -1,7 +1,9 @@
 import { DOMImplementation, XMLSerializer } from "@xmldom/xmldom";
+import { createPinia, setActivePinia } from "pinia";
 import { beforeAll, describe, expect, it } from "vitest";
 import { during, isNull, not, within } from "ol/format/filter";
 import Point from "ol/geom/Point";
+import { useMapStore } from "@/stores/map_store";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { ELayerFilterSource, EPanelFilterOperator } from "@/types/mapStore";
 import type { ILayerFilters } from "@/types/mapStore";
@@ -144,6 +146,40 @@ describe("getLayerFilter", () => {
     expect(getLayerFilter(layerFilters, "layer-a")).toBe(
       '<Filter xmlns="http://www.opengis.net/fes/2.0"><Or><Or><PropertyIsEqualTo><ValueReference>status</ValueReference><Literal>Protected</Literal></PropertyIsEqualTo><PropertyIsEqualTo><ValueReference>status</ValueReference><Literal>Monument</Literal></PropertyIsEqualTo></Or><PropertyIsGreaterThanOrEqualTo><ValueReference>height</ValueReference><Literal>10</Literal></PropertyIsGreaterThanOrEqualTo></Or></Filter>',
     );
+  });
+
+  it("uses the selected GeoStyler rules in WFS requests until the selection is cleared", () => {
+    setActivePinia(createPinia());
+    const store = useMapStore("legend-test");
+    const layerId = "mills";
+    const extent = [1, 2, 3, 4];
+    const category = ["==", "categorie", "Verdwenen molens"] as const;
+    const name = ["&&", ["==", "naam", "'t Rad"], [">", "hoogte", 5]] as const;
+
+    store.updateLegendFiltersForLayer(layerId, [category]);
+    const categoryXml =
+      "<PropertyIsEqualTo><ValueReference>categorie</ValueReference><Literal>Verdwenen molens</Literal></PropertyIsEqualTo>";
+    expect(getLayerFilter(store.layerFilters, layerId)).toContain(`>${categoryXml}</Filter>`);
+
+    store.updateLegendFiltersForLayer(layerId, [category, name]);
+    const combinedFilter = getLayerFilter(store.layerFilters, layerId, extent);
+    expect(combinedFilter).toContain(`<Or>${categoryXml}<And>`);
+    expect(combinedFilter).toContain("<ValueReference>naam</ValueReference><Literal>'t Rad</Literal>");
+    expect(combinedFilter).toContain(
+      "<PropertyIsGreaterThan><ValueReference>hoogte</ValueReference><Literal>5</Literal>",
+    );
+    expect(combinedFilter).toContain("<BBOX>");
+
+    store.updateLegendFiltersForLayer(layerId, []);
+    expect(getLayerFilter(store.layerFilters, layerId, extent)).toEqual(getLayerFilter({}, layerId, extent));
+  });
+
+  it("matches a GeoStyler substring literally inside a field value", () => {
+    const layerFilters: ILayerFilters = {
+      "layer-a": { filters: {}, legendFilters: [["*=", "naam", "A.1_%*"]], source: ELayerFilterSource.Legend },
+    };
+
+    expect(getLayerFilter(layerFilters, "layer-a")).toContain("<Literal>*A!.1_%!**</Literal>");
   });
 
   it("converts ordered comparison operators in legend CQL", () => {
