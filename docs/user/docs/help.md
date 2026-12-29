@@ -16,7 +16,7 @@ Selecteer een kaartlaag door er op te klikken. Achter de categorie staat nu het 
 
 ## Kaart bekijken in 3D
 
-Zet een 3D-laag aan in de lagenlijst. De kaart schakelt dan over naar 3D. Staat er al een 3D-laag aan bij het openen van de kaart? Klik dan rechtsonder op **3D**. Met **2D** keer je terug naar de platte kaart. Zet je de laatste actieve 3D-laag uit, dan keert Atlas automatisch terug naar 2D. In een embedded kaart is 3D niet beschikbaar.
+Zet een 3D-laag aan in de lagenlijst. De kaart schakelt dan over naar 3D. Staat er al een 3D-laag aan bij het openen van de kaart? Klik dan rechtsonder op **3D**. Met **2D** keer je terug naar de platte kaart. Zet je de laatste actieve 3D-laag uit, dan keert Atlas automatisch terug naar 2D.
 
 - **Navigeren:** Sleep om de kaart te verplaatsen en scroll om te zoomen. Houd de middelste muisknop ingedrukt of gebruik `Shift + linkermuisknop`. Sleep zijwaarts om te draaien en omhoog of omlaag om te kantelen. Met **Richt naar noorden** draai je de kaart terug naar het noorden.
 - **Toetsenbord:** Ga met `Tab` naar de kaart. Gebruik de pijltjestoetsen om de kaart te verplaatsen en `+` en `-` om in en uit te zoomen.
