@@ -155,7 +155,7 @@ Het panorama scherm kan vergroot worden en gesloten worden met de getoonde knopp
 
 Met de meetknop kunnen afstanden en oppervlaktes in de kaart gemeten worden. Kies de gewenste optie en teken een lijn of vlak in de kaart. Het resultaat van de meting verschijnt in een popup scherm.
 
-In de [3D-weergave](#kaart-bekijken-in-3d) meet je de afstand en het hoogteverschil tussen twee punten.
+In de [3D-weergave](#kaart-bekijken-in-3d) meet je de 3D-afstand en het hoogteverschil tussen twee punten.
 
 ![meten](images/meten.png)
 
