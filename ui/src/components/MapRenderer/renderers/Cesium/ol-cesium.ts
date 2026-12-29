@@ -271,8 +271,11 @@ export class CesiumMap {
    * Returns to the flat map and resets the 3D tools.
    *
    * @remarks
-   * Keep the exact OpenLayers centre and scale if the camera has not moved.
-   * New terrain under the camera can otherwise move that point.
+   * When disabling 3D, OL-Cesium derives the 2D center and resolution from the
+   * point where the camera's line of sight meets the terrain. Terrain that loads
+   * in the background can change that point without moving the camera. If the
+   * camera has not moved, restore the OpenLayers center and resolution saved
+   * just before disabling 3D to avoid an unexpected pan or zoom.
    */
   private returnTo2D(ol3d: OLCesiumInstance): void {
     const view = this.map.getView();
