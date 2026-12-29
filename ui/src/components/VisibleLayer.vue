@@ -5,7 +5,6 @@
         <Tag
           v-if="is3DTilesLayer"
           value="3D"
-          severity="secondary"
           class="tw-mx-1.5 tw-shrink-0 tw-self-center !tw-px-1.5 !tw-py-0 !tw-text-xs"
         />
       </template>
