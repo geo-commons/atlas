@@ -190,6 +190,7 @@ export default {
   },
   props: {
     layer: Object,
+    // Metadata of the selected 3D Tiles object, keyed by property name. Null when this layer has no 3D selection.
     tilesetProperties: Object,
     mapId: String,
     position: Object,
