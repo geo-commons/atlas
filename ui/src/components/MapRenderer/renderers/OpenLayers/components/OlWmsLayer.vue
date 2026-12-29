@@ -5,9 +5,9 @@
 <script setup>
 import { inject, onMounted, onUnmounted, ref, watch } from "vue";
 import Projection from "ol/proj/Projection";
+import { get as getProjection } from "ol/proj";
 import TileLayer from "ol/layer/Tile";
 import TileWMSSource from "ol/source/TileWMS";
-import { storeToRefs } from "pinia";
 import { useGlobalStore } from "@/stores";
 import { useMapStore } from "@/stores/map_store";
 import { useCompareLayers } from "@/composables/useCompareLayers";
@@ -34,7 +34,6 @@ const props = defineProps({
 const map = inject("map");
 const globalStore = useGlobalStore();
 const mapStore = useMapStore(props.mapId);
-const { user } = storeToRefs(globalStore);
 
 const setupSwipeEffect = ref(null);
 const handlePrerender = ref(null);
@@ -112,8 +111,13 @@ onMounted(() => {
       tilesOrigin: 117000 + "," + 498000.00000000023,
     },
     projection: rdProjection,
-    tileLoadFunction: props.sendTokenWithRequest ? authenticatedTileLoader(user.value.token) : null,
+    tileLoadFunction: props.sendTokenWithRequest ? authenticatedTileLoader(globalStore.user.token) : null,
   });
+
+  // Cesium needs a projection it understands, so request the WMS in Web Mercator in 3D.
+  source.set("olcs_projection", getProjection("EPSG:3857"));
+  // OL-Cesium's imagery loader does not use the authenticated OL tile loader.
+  source.set("olcs_skip", props.sendTokenWithRequest);
 
   tileLayer = new TileLayer({
     id: props.id,
