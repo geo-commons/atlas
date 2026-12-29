@@ -49,6 +49,10 @@ class TestLayerModel(TestCase):
         layer = Layer(layer_source=source, source_type=Layer.SOURCE_3D_TILES, layer_name='lod22/tileset.json')
         self.assertEqual(layer.url, 'https://example.com/tiles/lod22/tileset.json')
 
+    def test_3d_tiles_url_without_layer_source(self):
+        layer = Layer(source_type=Layer.SOURCE_3D_TILES, layer_name='lod22/tileset.json')
+        self.assertEqual(layer.url, '')
+
     def test_wms_url_keeps_source_url(self):
         source = Source(url='https://example.com/geoserver/wms?version=1.3.0')
         layer = Layer(layer_source=source, source_type=Layer.SOURCE_WMS, layer_name='atlas:buildings')

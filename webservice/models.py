@@ -799,6 +799,10 @@ source: new ol.source.TileWMS({{
         source_url = self.layer_source.url
         if self.source_type != self.SOURCE_3D_TILES:
             return source_url
+
+        return self.resolve_3d_tiles_url(source_url)
+
+    def resolve_3d_tiles_url(self, source_url: str) -> str:
         if not self.layer_name:
             return ''
 
