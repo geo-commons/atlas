@@ -3,6 +3,44 @@ import { expect, test } from "playwright/test";
 const MAP_URL = "/atlas/@126910.00,505834.00,13z/layers=/base=topografische-kaart-grijs";
 
 test.describe("Atlas map smoke", () => {
+  test("reaches and operates the map with the keyboard", async ({ page }) => {
+    await page.goto(MAP_URL);
+    const map = page.getByRole("application", { name: /Interactieve kaart/ });
+    await expect(map).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    if (await page.getByTestId("app").locator(":scope > .header").isVisible()) {
+      const skipLink = page.getByRole("link", { name: "Ga direct naar de kaart" });
+      await expect(skipLink).toBeFocused();
+      await expect(skipLink).toBeInViewport();
+      await page.keyboard.press("Enter");
+    }
+
+    await expect(map).toBeFocused();
+    await expect.poll(() => map.evaluate((el) => getComputedStyle(el, "::before").borderStyle)).toBe("solid");
+    await page.keyboard.press("=");
+    await expect(page).toHaveURL(/,14z\//);
+    await page.keyboard.press("-");
+    await expect(page).toHaveURL(/,13z\//);
+    await page.keyboard.press("+");
+    await expect(page).toHaveURL(/,14z\//);
+    await page.keyboard.press("ArrowRight");
+    await expect(page).not.toHaveURL(/@126910\.00,/);
+
+    await page.keyboard.press("Tab");
+    await expect(map).not.toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(map).toBeFocused();
+  });
+
+  test("focuses an embedded map directly on the first Tab", async ({ page }) => {
+    await page.goto(`${MAP_URL}/is_embed=true`);
+    const map = page.getByRole("application", { name: /Interactieve kaart/ });
+    await expect(map).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(map).toBeFocused();
+  });
+
   test("renders the main map viewer", async ({ page }) => {
     await page.goto(MAP_URL);
 
