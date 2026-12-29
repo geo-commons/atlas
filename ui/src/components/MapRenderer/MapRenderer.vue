@@ -58,7 +58,7 @@
               @on-fit="(position) => onFit(position)"
               @loading-print-to-pdf="setLoadingPrint"
               @3d-pick="handle3DPick"
-              @3d-message="showMessage"
+              @3d-message="show3DMessage"
               @3d-measurement-change="measurement3D = $event"
             />
           </SplitterPanel>
@@ -93,7 +93,7 @@
           @on-fit="(position) => onFit(position)"
           @loading-print-to-pdf="setLoadingPrint"
           @3d-pick="handle3DPick"
-          @3d-message="showMessage"
+          @3d-message="show3DMessage"
           @3d-measurement-change="measurement3D = $event"
         />
       </div>
@@ -293,7 +293,7 @@
                 @click="reset3DNorth"
               />
             </div>
-            <SunAndShadowPanel @change="setSunAndShadows" />
+            <SunAndShadowPanel @change="set3DSunAndShadows" />
             <Measure3DPanel
               v-if="features.measure"
               :measurement="measurement3D"
@@ -466,7 +466,7 @@
           class="iconbutton view-switch"
           :disabled="switchingMapView"
           :aria-label="is3DViewActive ? 'Terug naar 2D' : 'Bekijk kaart in 3D'"
-          @click="toggleMapView()"
+          @click="toggle3DView()"
         >
           {{ is3DViewActive ? "2D" : "3D" }}
         </button>
@@ -884,7 +884,7 @@ export default {
     this.$watch("visibleTilesetLayers", (layers, previousLayers) => {
       const selectedLayer = this.selectedTilesetFeature?.layer;
       if (selectedLayer && !layers.some((layer) => layer.id === selectedLayer.id)) {
-        this.clearTilesetFeature();
+        this.clear3DTilesSelection();
       }
 
       const shouldEnter3D =
@@ -893,7 +893,7 @@ export default {
         layers.some((layer) => !previousLayers.some((previousLayer) => previousLayer.id === layer.id));
       const shouldReturnTo2D = this.is3DViewActive && layers.length === 0;
       if (shouldEnter3D || shouldReturnTo2D) {
-        void this.toggleMapView({ focusButton: false });
+        void this.toggle3DView({ focusButton: false });
       }
     });
     window.addEventListener("resize", this.onResizeWindow);
@@ -909,7 +909,7 @@ export default {
   },
   methods: {
     navigateToPosition(position) {
-      this.clearTilesetFeature();
+      this.clear3DTilesSelection();
       if (this.is3DViewActive) {
         this.setSelectedFeatures([]);
       }
@@ -941,15 +941,15 @@ export default {
       );
     },
     /** Removes the selected 3D object and its highlight. */
-    clearTilesetFeature() {
+    clear3DTilesSelection() {
       this.selectedTilesetFeature = null;
       this.$refs.map?.clear3DSelection?.();
     },
-    showMessage(message) {
+    show3DMessage(message) {
       this.$toast?.add({ severity: "warn", summary: "3D-kaart", detail: message, life: 5000 });
     },
-    setSunAndShadows(enabled, date) {
-      this.$refs.map?.setSunAndShadows(enabled, date);
+    set3DSunAndShadows(enabled, date) {
+      this.$refs.map?.set3DSunAndShadows(enabled, date);
     },
     reset3DNorth() {
       this.$refs.map?.reset3DNorth();
@@ -957,7 +957,7 @@ export default {
     set3DMeasurementEnabled(enabled) {
       this.$refs.map?.set3DMeasurementEnabled(enabled);
     },
-    async toggleMapView(options = {}) {
+    async toggle3DView(options = {}) {
       const { focusButton = true } = options;
       if (this.switchingMapView || (!this.is3DViewActive && !this.canUse3DView)) {
         return;
@@ -980,7 +980,7 @@ export default {
         }
         if (!this.is3DViewActive) {
           this.showNavigation3DHelp = false;
-          this.clearTilesetFeature();
+          this.clear3DTilesSelection();
         }
       } finally {
         this.switchingMapView = false;
@@ -1376,7 +1376,7 @@ export default {
       this.$refs.map.fit(position, { maxZoom: 19, duration: 1000 });
     },
     async showFeatureOnMap(feature, layer) {
-      this.clearTilesetFeature();
+      this.clear3DTilesSelection();
       if (this.is3DViewActive && this.showDataPanel) {
         this.toggleDataPanel();
       }

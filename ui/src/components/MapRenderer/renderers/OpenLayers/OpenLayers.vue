@@ -514,7 +514,7 @@ export default {
     set3DEnabled(enabled) {
       return this.cesium?.setEnabled(enabled);
     },
-    setSunAndShadows(enabled, date) {
+    set3DSunAndShadows(enabled, date) {
       this.cesium?.setSunAndShadows(enabled, date);
     },
     reset3DNorth() {
