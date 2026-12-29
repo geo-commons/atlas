@@ -169,7 +169,7 @@ export default {
   },
   props: {
     layer: Object,
-    is3d: Boolean,
+    is3DViewActive: Boolean,
     layerIsClosable: Boolean,
     layerOpacityIsChangable: Boolean,
     position: Object,
@@ -217,7 +217,7 @@ export default {
       return this.store ? this.store.visibleLayers : [];
     },
     is3DLayerIn2DView() {
-      return !this.is3d && this.layer.source_type === ELayerTypes.TILES_3D;
+      return !this.is3DViewActive && this.layer.source_type === ELayerTypes.TILES_3D;
     },
     showTransparencyControl() {
       return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;
@@ -227,7 +227,7 @@ export default {
       return (
         !this.is3DLayerIn2DView &&
         this.showNotSelectableInLegend &&
-        (!this.is3d || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
+        (!this.is3DViewActive || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
       );
     },
     showInformationControl() {

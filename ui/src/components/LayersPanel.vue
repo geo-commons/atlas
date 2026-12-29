@@ -119,7 +119,7 @@
                   :position="position"
                   :user="user"
                   :map-id="mapId"
-                  :is-3d="is3d"
+                  :is3-d-view-active="is3DViewActive"
                   @set-position="onSetPosition"
                   @on-fit="onFit"
                 />
@@ -166,7 +166,7 @@
                           :position="position"
                           :user="user"
                           :map-id="mapId"
-                          :is-3d="is3d"
+                          :is3-d-view-active="is3DViewActive"
                           @set-position="onSetPosition"
                           @on-fit="onFit"
                         />
@@ -189,7 +189,7 @@
                 :position="position"
                 :user="user"
                 :map-id="mapId"
-                :is-3d="is3d"
+                :is3-d-view-active="is3DViewActive"
                 @set-position="onSetPosition"
                 @on-fit="onFit"
               />
@@ -201,7 +201,7 @@
                   :position="position"
                   :user="user"
                   :map-id="mapId"
-                  :is-3d="is3d"
+                  :is3-d-view-active="is3DViewActive"
                   @set-position="onSetPosition"
                   @on-fit="onFit"
                 />
@@ -256,7 +256,7 @@
           :map-id="mapId"
           :position="position"
           :layer="layer"
-          :is-3d="is3d"
+          :is3-d-view-active="is3DViewActive"
           :layer-is-closable="!isEmbed"
           :layer-opacity-is-changable="!isEmbed"
           :is-open="layersOpen[layer.id] !== undefined ? layersOpen[layer.id] : i === 0"
@@ -304,7 +304,7 @@ export default {
     position: Object,
     user: Object,
     mapId: String,
-    is3d: Boolean,
+    is3DViewActive: Boolean,
     showSearchBar: Boolean,
     showSimpleLayerList: Boolean,
     showToggleAllLayersInCategory: {
@@ -401,7 +401,7 @@ export default {
   },
   watch: {
     visibleLayers(layers) {
-      if (this.is3d && !this.isEmbed && this.panel === "activeLayers" && layers.length === 0) {
+      if (this.is3DViewActive && !this.isEmbed && this.panel === "activeLayers" && layers.length === 0) {
         this.panel = "layers";
       }
     },

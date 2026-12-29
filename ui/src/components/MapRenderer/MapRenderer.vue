@@ -316,7 +316,7 @@
           <LayersPanel
             v-if="features.layerlist || features.legend"
             :layers="regularLayers"
-            :is-3d="is3DViewActive"
+            :is3-d-view-active="is3DViewActive"
             :layer-tree="layerTree"
             :position="position"
             :user="user"
