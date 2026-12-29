@@ -126,7 +126,6 @@ export default {
         return;
       }
 
-      // OL-Cesium pauses the map's interactions in 3D. Apply only the keyboard controls and sync the result.
       const mapEvent = new MapBrowserEvent("keydown", toRaw(this.map), event);
       if (!this.keyboardPan3D.handleEvent(mapEvent) || !this.keyboardZoom3D.handleEvent(mapEvent)) {
         this.$emit("view-navigated");
