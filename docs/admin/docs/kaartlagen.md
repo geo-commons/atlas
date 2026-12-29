@@ -191,13 +191,13 @@ Let op: het bewerken van objecten is alleen mogelijk als op de kaart waarop de l
 
 Een kracht van tabellen is dat je ze kan verbinden aan kaartlagen, waardoor je in de detailweergave van een object op een kaartlaag de lijstweergaves van andere tabellen kan tonen. Dit noemen wij ook wel een relatie tussen kaartlaag en tabellen.
 
-Op brede schermen neemt het informatiepaneel bij het openen de helft van de kaart in. Je kunt het paneel zelf verkleinen en vergroten.
+Op brede schermen neemt het informatiepaneel de helft van de kaart in. Met **Verklein paneel** maak je meer ruimte voor de kaart. Klik op **Vergroot paneel** om het paneel weer breder te maken.
 
-Als er kolommen buiten beeld staan, zie je aan die kant van de tabel een witte overgang. Op een computer kun je boven en onder de tabel horizontaal scrollen. Op een aanraakscherm veeg je over de tabel.
+Als de tabel te breed is, kun je naar links en rechts scrollen. Op de computer kun je hiervoor de schuifbalk boven of onder de tabel gebruiken.
 
-Beweeg de muis over de tabel of gebruik de Tab-toets om de knop "Vergroot tabel" rechtsboven op de tabel te tonen. Op kleine schermen en aanraakschermen is deze knop altijd zichtbaar. Dit werkt ook bij tabellen die via een template worden getoond.
+Om de tabel in een groter venster te openen, beweeg je de muis over de tabel en klik je rechtsboven op **Vergroot tabel**. Op je telefoon of tablet is de knop altijd zichtbaar.
 
-Open je een object in de vergrote tabel, dan verschijnen de details in hetzelfde venster. Bovenaan zie je het gevolgde pad. Kies de tabelnaam om terug te gaan naar de tabel of kies een eerder object om de details daarvan te bekijken. Op kleine schermen kun je met "…" het volledige pad tonen.
+Klik in de vergrote tabel bijvoorbeeld bij een adres op **Bekijk details**. Je ziet de adresgegevens dan in hetzelfde venster. Klik bovenaan op de naam van de tabel of van een eerder bekeken object om terug te gaan. Op kleine schermen vind je de overige links onder **…**.
 
 ### Het configureren van een relatie
 
