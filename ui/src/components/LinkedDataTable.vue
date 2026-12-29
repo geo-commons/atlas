@@ -76,7 +76,7 @@ import GeoJSON from "ol/format/GeoJSON";
 
 import RelatedTableAccordionPanel from "./related-tables/RelatedTableAccordionPanel.vue";
 import StackSortableTableHeaderItem from "./StackSortableTableHeaderItem.vue";
-import { getFeatureCenterCoordinates } from "@/utils/geometry-helpers";
+import { getGeometryCenterCoordinates } from "@/utils/geometry-helpers";
 import MarkerIcon from "@/assets/icons/marker-icon.svg";
 import InformationCircleIcon from "@/assets/icons/information-circle-icon.svg";
 import { formatRawString } from "@/utils/string-helpers";
@@ -228,7 +228,7 @@ export default {
     },
     showFeature(feature) {
       const geometry = new GeoJSON().readFeature(feature).getGeometry();
-      const center = getFeatureCenterCoordinates(feature);
+      const center = getGeometryCenterCoordinates(geometry);
 
       this.$emit("set-position", {
         ...this.position,

@@ -22,9 +22,11 @@
             <a href="/">Portaal</a>
           </li>
 
-          <li><button data-testid="more-menu-embed" @click="() => toggleModal('embed')">Embed</button></li>
+          <li v-if="!is3d">
+            <button data-testid="more-menu-embed" @click="() => toggleModal('embed')">Embed</button>
+          </li>
           <li v-if="map?.features?.showAbout"><button @click="toggleAbout">Informatie</button></li>
-          <li v-if="config.features.print">
+          <li v-if="!is3d && config.features.print">
             <button @click="() => toggleModal('print')">Print</button>
           </li>
           <li>
@@ -64,6 +66,7 @@ export default {
   props: {
     user: Object,
     showDisclaimer: Boolean,
+    is3d: Boolean,
   },
   emits: ["toggle-modal", "toggle-about"],
   data() {
