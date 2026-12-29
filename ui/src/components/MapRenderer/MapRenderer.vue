@@ -693,9 +693,9 @@ export default {
   },
   computed: {
     ...mapStores(useGlobalStore, useEditLayerStore, useMapStore),
-    /** The standard viewer can use 3D while at least one 3D Tiles layer is visible. */
+    /** The standard viewer can switch between 2D and 3D. */
     canUse3DView() {
-      return !this.isEmbed && !this.adminMap && this.visibleTilesetLayers.length > 0;
+      return !this.isEmbed && !this.adminMap;
     },
     layers() {
       return this.mapStore ? this.mapStore.layers : [];
@@ -891,8 +891,7 @@ export default {
         !this.is3DViewActive &&
         this.canUse3DView &&
         layers.some((layer) => !previousLayers.some((previousLayer) => previousLayer.id === layer.id));
-      const shouldReturnTo2D = this.is3DViewActive && layers.length === 0;
-      if (shouldEnter3D || shouldReturnTo2D) {
+      if (shouldEnter3D) {
         void this.toggle3DView({ focusButton: false });
       }
     });

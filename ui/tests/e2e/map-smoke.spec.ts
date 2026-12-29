@@ -10,6 +10,7 @@ test.describe("Atlas map smoke", () => {
     await expect(page.getByTestId("zoom-in-button")).toBeVisible();
     await expect(page.getByTestId("zoom-out-button")).toBeVisible();
     await expect(page.getByTestId("more-options-button")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bekijk kaart in 3D" })).toBeVisible();
   });
 
   test("opens the more-options menu", async ({ page }) => {
