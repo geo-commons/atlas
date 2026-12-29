@@ -1,6 +1,6 @@
 import type { PrimeVueLocaleOptions } from "openvue/config";
 
-export const DUTCH_DATE_PICKER_LOCALE = {
+export const DUTCH_OPENVUE_LOCALE = {
   dayNames: ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"],
   dayNamesShort: ["zo", "ma", "di", "wo", "do", "vr", "za"],
   dayNamesMin: ["zo", "ma", "di", "wo", "do", "vr", "za"],
