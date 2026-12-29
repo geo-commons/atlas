@@ -6,7 +6,7 @@
         :title="computedTitle"
         :expandable="!loading && !error && features.length > 0 && displayProperties.length > 0"
         :path="selectedFeature ? [selectedFeature.label] : []"
-        @navigate="selectedFeature = null"
+        @navigate="returnToTable"
       >
         <template #details>
           <FeatureInfoDetails v-if="selectedFeature" :feature="selectedFeature" inside-overlay />
@@ -53,7 +53,7 @@
                     class="iconbutton __small __round"
                     content="Toon meer informatie"
                     aria-label="Toon meer informatie"
-                    @click="selectRow(feature)"
+                    @click="selectRow(feature, $event.currentTarget)"
                   >
                     <InformationCircleIcon class="icon __small" />
                   </button>
@@ -83,6 +83,7 @@ import { formatRawString } from "@/utils/string-helpers";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 import RichValue from "@/components/RichValue.vue";
 import RelatedTableScroll from "@/components/related-tables/RelatedTableScroll.vue";
+import { focusAfterUpdate } from "@/composables/useRelatedTableHistory";
 import { getRowLabel } from "@/components/related-tables/utils";
 import RelatedDataOverlay from "@/components/related-tables/RelatedDataOverlay.vue";
 
@@ -246,7 +247,12 @@ export default {
 
       return {};
     },
-    selectRow(feature) {
+    returnToTable() {
+      const button = this.selectedFeature?.button;
+      this.selectedFeature = null;
+      if (this.overlayVisible) return focusAfterUpdate(button);
+    },
+    selectRow(feature, button) {
       const details = {
         title: this.linkedData.title,
         properties: feature.properties,
@@ -255,11 +261,12 @@ export default {
       if (this.overlayVisible) {
         this.selectedFeature = {
           ...details,
+          button,
           label: getRowLabel(feature.properties, this.displayProperties, this.linkedData.title),
         };
         return;
       }
-      this.$emit("select-feature-details", details);
+      this.$emit("select-feature-details", details, button);
     },
     getDetailViewFields(feature) {
       if (this.linkedData.detail_view_fields?.length > 0) {

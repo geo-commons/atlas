@@ -67,25 +67,22 @@
 
     <template #default>
       <div class="tw-pb-4">
-        <FeatureInfoDetails
-          v-if="selectedFeatureDetails"
-          :feature="selectedFeatureDetails"
-          @back="closeFeatureInfoDetails"
-        />
+        <FeatureInfoDetails v-if="selectedFeatureDetails" :feature="selectedFeatureDetails" @back="returnToOverview" />
         <RelatedTableDetails
-          v-if="selectedRelatedTableAttributes"
-          :key="history.length"
-          :navigation-depth="history.length"
-          :back-label="history.length > 1 ? 'Terug naar ' + history.at(-2).label : 'Terug naar overzicht'"
-          :selected-related-table-attributes="selectedRelatedTableAttributes"
+          v-for="(step, index) in history"
+          v-show="index === history.length - 1"
+          :key="index"
+          :navigation-depth="index + 1"
+          :back-label="index ? 'Terug naar ' + history[index - 1].selection.label : 'Terug naar overzicht'"
+          :selected-related-table-attributes="step.selection"
           :position="position"
-          @back="history.pop()"
+          @back="returnToDepth(index)"
           @select-related-table-object="onSelectRelatedTableObject"
-          @close-related-table-details="closeRelatedTableDetails"
+          @close-related-table-details="returnToDepth(0)"
         />
         <FeatureInfo
           v-for="visibleLayer in visibleLayers"
-          v-show="!selectedFeatureDetails && !selectedRelatedTableAttributes"
+          v-show="!selectedFeatureDetails && !history.length"
           :key="visibleLayer.id"
           :is-open="true"
           :layer="visibleLayer"
@@ -98,7 +95,7 @@
           @set-position="setPosition"
           @on-fit="onFit"
           @select-feature="selectFeature"
-          @select-feature-details="selectedFeatureDetails = $event"
+          @select-feature-details="onSelectFeatureDetails"
           @select-related-table-object="onSelectRelatedTableObject"
         />
       </div>
@@ -107,6 +104,7 @@
 </template>
 
 <script>
+import { focusAfterUpdate, useRelatedTableHistory } from "@/composables/useRelatedTableHistory";
 import SidePanel from "./SidePanel";
 import FeatureInfoDetails from "./FeatureInfoDetails.vue";
 import FeatureInfo from "./FeatureInfo";
@@ -143,19 +141,17 @@ export default {
     },
   },
   emits: ["expanded-info-panel", "set-position", "on-fit", "show-feature-on-map", "select-feature"],
+  setup: useRelatedTableHistory,
   data() {
     return {
       selectedFeatureDetails: null,
+      overviewButton: null,
       copyButtonText: "Kopieer coördinaten",
       mapStore: null,
-      history: [],
     };
   },
   computed: {
     ...mapStores(useGlobalStore),
-    selectedRelatedTableAttributes() {
-      return this.history.at(-1);
-    },
     visibleLayers() {
       return this.mapStore ? this.mapStore.visibleLayersForDetailPanel : [];
     },
@@ -175,8 +171,7 @@ export default {
     searchQuery(newValue, oldValue) {
       // When user selects a different point on the map we need to reset the selected feature details and the related table details.
       if (newValue.coordinates !== oldValue.coordinates) {
-        this.selectedFeatureDetails = null;
-        this.closeRelatedTableDetails();
+        this.resetDetails();
       }
     },
   },
@@ -186,7 +181,7 @@ export default {
   methods: {
     closeInfoPanel() {
       this.searchQuery = "";
-      this.selectedFeatureDetails = null;
+      this.resetDetails();
       this.$emit("set-position", { ...this.position, marker: null });
     },
     showFeatureOnMap(feature, layer) {
@@ -198,16 +193,22 @@ export default {
     setPosition(value) {
       this.$emit("set-position", value);
     },
-    onSelectRelatedTableObject(attributes) {
-      if (attributes) {
-        this.history.push(attributes);
-      }
+    onSelectFeatureDetails(feature, button) {
+      this.overviewButton = button;
+      this.selectedFeatureDetails = feature;
     },
-    closeFeatureInfoDetails() {
+    onSelectRelatedTableObject(attributes, button) {
+      if (attributes) this.openDetails(attributes, button);
+    },
+    resetDetails() {
+      this.overviewButton = null;
       this.selectedFeatureDetails = null;
-    },
-    closeRelatedTableDetails() {
       this.history = [];
+    },
+    returnToOverview() {
+      const button = this.overviewButton;
+      this.resetDetails();
+      return focusAfterUpdate(button);
     },
     copyCoordinates() {
       navigator.clipboard
@@ -274,12 +275,9 @@ h4 {
   }
 }
 
-.show-on-hover {
-  display: none;
-}
-
-.search-query:hover .show-on-hover {
-  display: flex;
+.search-query:not(:hover):not(:focus-within) .show-on-hover {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .container {

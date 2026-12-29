@@ -107,7 +107,7 @@
               :linked-data="linkedData"
               :overall-filter="{ key: linkedData.target_key, value: feature.properties[linkedData.source_key] }"
               :position="position"
-              @select-feature-details="$emit('select-feature-details', $event)"
+              @select-feature-details="(details, button) => $emit('select-feature-details', details, button)"
               @set-position="setPosition"
               @on-fit="(value) => onFit(value)"
             />
@@ -463,8 +463,8 @@ export default {
     onSelectRelatedLinkedData(linkedDataIdAttributes) {
       this.$emit("select-related-linked-data", linkedDataIdAttributes);
     },
-    onSelectRelatedTableObject(attr) {
-      this.$emit("select-related-table-object", attr);
+    onSelectRelatedTableObject(attr, button) {
+      this.$emit("select-related-table-object", attr, button);
     },
     formatProperty(property) {
       if (this.layer.friendly_fields && this.layer.friendly_fields[property]) {

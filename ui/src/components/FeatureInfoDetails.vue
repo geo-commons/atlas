@@ -2,6 +2,7 @@
   <div>
     <div v-if="!insideOverlay" class="tw-flex tw-items-center tw-gap-3 tw-mx-5 tw-mb-4">
       <button
+        ref="backButton"
         v-tippy
         type="button"
         class="iconbutton __normal __outline"
@@ -45,6 +46,9 @@ export default {
     insideOverlay: Boolean,
   },
   emits: ["back"],
+  mounted() {
+    this.$refs.backButton?.focus();
+  },
   methods: {
     formatRawString,
     back() {

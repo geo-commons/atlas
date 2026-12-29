@@ -18,7 +18,7 @@
           : undefined
       "
       :class="{ 'table-viewport': !plain }"
-      class="tw-relative tw-overflow-auto tw-min-h-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-current focus-visible:-tw-outline-offset-2"
+      class="tw-relative tw-overflow-auto tw-min-h-0"
       tabindex="0"
       role="region"
       :aria-label="title"

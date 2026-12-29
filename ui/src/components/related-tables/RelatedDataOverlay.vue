@@ -36,21 +36,14 @@
           >
             …
           </button>
-          <span
-            v-else-if="item.depth === path.length"
-            :id="titleId"
-            ref="currentTitle"
-            tabindex="-1"
-            aria-current="page"
-            class="p-dialog-title"
-          >
+          <span v-else-if="item.depth === path.length" :id="titleId" aria-current="page" class="p-dialog-title">
             {{ label }}
           </span>
           <button
             v-else
-            :ref="item.depth === 0 ? 'firstStep' : undefined"
+            :ref="item.focusRef"
             type="button"
-            class="tw-min-h-8 tw-px-2 tw-rounded-[var(--radius-normal)] tw-text-[var(--color-text-grey)] hover:tw-text-black hover:tw-bg-[var(--color-grey-40)] focus-visible:tw-text-black focus-visible:tw-bg-[var(--color-grey-40)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-[var(--color-primary)]"
+            class="tw-min-h-8 tw-px-2 tw-rounded-[var(--radius-normal)] tw-text-[var(--color-text-grey)] hover:tw-text-black hover:tw-bg-[var(--color-grey-40)] focus-visible:tw-text-black focus-visible:tw-bg-[var(--color-grey-40)]"
             @click="emit('navigate', item.depth)"
           >
             {{ label }}
@@ -58,7 +51,7 @@
         </template>
       </Breadcrumb>
     </template>
-    <div v-if="path.length" :key="path.length" class="tw-overflow-auto">
+    <div v-if="path.length" class="tw-overflow-auto">
       <slot name="details" />
     </div>
     <div
@@ -122,14 +115,18 @@ const props = withDefaults(
 const emit = defineEmits<{ navigate: [depth: number] }>();
 const visible = defineModel<boolean>("visible", { default: false });
 const titleId = useId();
-const firstStep = useTemplateRef<HTMLButtonElement>("firstStep");
-const currentTitle = useTemplateRef("currentTitle");
+const focusStep = useTemplateRef<HTMLButtonElement>("focusStep");
 const overlayContent = useTemplateRef("overlayContent");
 
 const compact = useMediaQuery("(width < 640px)");
 const expanded = ref(false);
 const breadcrumbs = computed(() => {
-  const steps = [props.title, ...props.path].map((label, depth) => ({ label, depth }));
+  const focusDepth = expanded.value ? 0 : props.path.length - 1;
+  const steps = [props.title, ...props.path].map((label, depth) => ({
+    label,
+    depth,
+    focusRef: depth === focusDepth ? "focusStep" : undefined,
+  }));
   if (compact.value && !expanded.value && steps.length > 2) {
     return [{ label: "…", more: true }, ...steps.slice(-2)];
   }
@@ -139,23 +136,16 @@ const breadcrumbs = computed(() => {
 const showFullPath = async () => {
   expanded.value = true;
   await nextTick();
-  firstStep.value?.focus();
+  focusStep.value?.focus();
 };
 
-let selectedButton: HTMLElement | null = null;
 watch(
   () => props.path.length,
   async (depth, previousDepth) => {
     expanded.value = false;
-    if (!previousDepth && document.activeElement instanceof HTMLElement) {
-      selectedButton = document.activeElement;
-    }
-    await nextTick();
-    if (depth) {
-      currentTitle.value?.focus();
-    } else {
-      if (visible.value) selectedButton?.focus({ preventScroll: true });
-      selectedButton = null;
+    if (depth > previousDepth) {
+      await nextTick();
+      focusStep.value?.focus();
     }
   },
 );
