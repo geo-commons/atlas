@@ -1,13 +1,22 @@
 import { Circle, Fill, Stroke, Style } from "ol/style";
+import { EWfsGeometryType } from "@/utils/wfs-describe-feature-type";
 
-export const DEFAULT_WFS_STYLE = [
-  new Style({
-    stroke: new Stroke({ color: "blue", width: 3 }),
-    fill: new Fill({ color: "rgba(0, 0, 255, 0.1)" }),
-  }),
-  new Style({
+const defaultStroke = new Stroke({ color: "blue", width: 3 });
+
+export const DEFAULT_WFS_STYLES_BY_GEOMETRY = {
+  [EWfsGeometryType.Point]: new Style({
     image: new Circle({ radius: 10, fill: new Fill({ color: "blue" }) }),
   }),
+  [EWfsGeometryType.Line]: new Style({ stroke: defaultStroke }),
+  [EWfsGeometryType.Polygon]: new Style({
+    stroke: defaultStroke,
+    fill: new Fill({ color: "rgba(0, 0, 255, 0.1)" }),
+  }),
+};
+
+export const DEFAULT_WFS_STYLE = [
+  DEFAULT_WFS_STYLES_BY_GEOMETRY[EWfsGeometryType.Polygon],
+  DEFAULT_WFS_STYLES_BY_GEOMETRY[EWfsGeometryType.Point],
 ];
 
 /**

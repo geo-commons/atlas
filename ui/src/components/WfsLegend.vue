@@ -61,7 +61,7 @@ const entries = computedAsync<IWfsLegendEntry[]>(
       console.warn("Unable to determine the WFS legend geometry for", name, error);
     }
 
-    return [{ ...defaultEntry, symbols: getDefaultWfsLegendSymbols(geometryTypes) }];
+    return [{ ...defaultEntry, symbols: await getDefaultWfsLegendSymbols(geometryTypes) }];
   },
   [],
   { evaluating: isLoading, flush: "pre" },

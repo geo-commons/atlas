@@ -1,30 +1,37 @@
-import { toContext } from "ol/render";
-import type { Geometry } from "ol/geom";
-import { afterEach, expect, it, vi } from "vitest";
-import { getDefaultWfsLegendSymbols, getGeoStylerLegendRules } from "@/utils/wfs-legend";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getDefaultWfsLegendSymbols, getGeoStylerLegend } from "@/utils/wfs-legend";
 import { EWfsGeometryType } from "@/utils/wfs-describe-feature-type";
-import { DEFAULT_WFS_STYLE, getWfsClientStyle } from "@/utils/wfs-style";
+import { getWfsClientStyle } from "@/utils/wfs-style";
 
-vi.mock("ol/render", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("ol/render")>()),
-  toContext: vi.fn(),
+const previewUrl = "data:image/png;base64,test";
+const { getRuleIcon } = vi.hoisted(() => ({ getRuleIcon: vi.fn() }));
+
+vi.mock("geostyler-legend", () => ({
+  LegendRenderer: class {
+    getRuleIcon = getRuleIcon;
+  },
 }));
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+beforeEach(() => {
+  getRuleIcon.mockReset().mockResolvedValue(previewUrl);
 });
 
-it("returns no legend for missing styles or rules with no visible symbolizers", () => {
-  expect(getGeoStylerLegendRules(null)).toEqual([]);
-  expect(getGeoStylerLegendRules({ rules: "invalid" })).toEqual([]);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it("returns no legend for missing styles or rules with no visible symbolizers", async () => {
+  expect(await getGeoStylerLegend(null)).toEqual([]);
+  expect(await getGeoStylerLegend({ rules: "invalid" })).toEqual([]);
   const style = {
     name: "Hidden features",
     rules: [{ name: "Hidden", symbolizers: [{ kind: "Mark", wellKnownName: "circle", visibility: false }] }],
   };
-  expect(getGeoStylerLegendRules(style)).toEqual([]);
+  expect(await getGeoStylerLegend(style)).toEqual([]);
+  expect(getRuleIcon).not.toHaveBeenCalled();
 });
 
-it("only makes rules with a fully supported standalone filter clickable", () => {
+it("only makes rules with a fully supported standalone filter clickable", async () => {
   const symbolizers = [{ kind: "Mark", wellKnownName: "hexagon", color: "#d66209" }];
   const filter = ["==", "categorie", "Verdwenen molens"];
   const style = getWfsClientStyle({
@@ -38,34 +45,47 @@ it("only makes rules with a fully supported standalone filter clickable", () => 
     },
   });
 
-  expect(getGeoStylerLegendRules(style).map(({ label, filter }) => ({ label, filter }))).toEqual([
+  const entries = await getGeoStylerLegend(style);
+
+  expect(entries.map(({ label, filter }) => ({ label, filter }))).toEqual([
     { label: "Verdwenen molens", filter },
     { label: "Zonder filter", filter: null },
     { label: "Overige molens", filter: null },
     { label: "Onbekende expressie", filter: null },
   ]);
+  expect(getRuleIcon).toHaveBeenNthCalledWith(1, { name: "Verdwenen molens", symbolizers });
+  expect(entries[0].symbols).toEqual([{ url: previewUrl, alt: "" }]);
 });
 
-it.each([
-  { types: [EWfsGeometryType.Point], expected: ["Point"] },
-  { types: [EWfsGeometryType.Line], expected: ["LineString"] },
-  { types: [EWfsGeometryType.Polygon], expected: ["Polygon"] },
-  { types: [], expected: ["Point", "LineString", "Polygon"] },
-])("draws the shared WFS style for the legend geometries $expected", ({ types, expected }) => {
-  const setStyle = vi.fn();
-  const drawGeometry = vi.fn<(geometry: Geometry) => void>();
-  const mockedRenderer = { setStyle, drawGeometry } as unknown as ReturnType<typeof toContext>;
-  vi.mocked(toContext).mockReturnValue(mockedRenderer);
-  const url = "data:image/png;base64,test";
-  vi.stubGlobal("document", {
-    createElement: () => ({ getContext: () => ({}), toDataURL: () => url }),
+it("keeps the label and filter if the symbol cannot be drawn", async () => {
+  getRuleIcon.mockRejectedValue(new Error("Broken symbol"));
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const filter = ["==", "type", "weidemolen"];
+
+  const entries = await getGeoStylerLegend({
+    rules: [{ name: "Weidemolens", filter, symbolizers: [{ kind: "Icon", image: "invalid" }] }],
   });
 
-  const symbols = getDefaultWfsLegendSymbols(types);
+  expect(entries).toEqual([{ label: "Weidemolens", filter, symbols: [] }]);
+});
 
-  expect(symbols.map((symbol) => symbol.url)).toEqual(expected.map(() => url));
-  expect(setStyle.mock.calls.flat()).toEqual(expected.flatMap(() => DEFAULT_WFS_STYLE));
-  expect(drawGeometry.mock.calls.map(([geometry]) => geometry.getType())).toEqual(
-    expected.flatMap((type) => [type, type]),
+const point = { name: "Punt", symbolizer: { kind: "Mark", wellKnownName: "circle", color: "#0000ff", radius: 10 } };
+const line = { name: "Lijn", symbolizer: { kind: "Line", color: "#0000ff", width: 3 } };
+const polygon = {
+  name: "Vlak",
+  symbolizer: { kind: "Fill", color: "#0000ff", fillOpacity: 0.1, outlineColor: "#0000ff", outlineWidth: 3 },
+};
+
+it.each([
+  { types: [EWfsGeometryType.Point], expected: [point] },
+  { types: [EWfsGeometryType.Line], expected: [line] },
+  { types: [EWfsGeometryType.Polygon], expected: [polygon] },
+  { types: [], expected: [point, line, polygon] },
+])("renders the shared WFS default styles for $types", async ({ types, expected }) => {
+  const symbols = await getDefaultWfsLegendSymbols(types);
+
+  expect(symbols).toEqual(expected.map(({ name }) => ({ url: previewUrl, alt: name })));
+  expect(getRuleIcon.mock.calls.flat()).toEqual(
+    expected.map(({ name, symbolizer }) => ({ name, symbolizers: [symbolizer] })),
   );
 });
