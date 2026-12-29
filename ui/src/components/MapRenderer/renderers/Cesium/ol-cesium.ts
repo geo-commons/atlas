@@ -15,7 +15,7 @@ import type OlMap from "ol/Map";
 import { transform } from "ol/proj";
 import type { ILayer } from "@/types/layer";
 import type { IGlobeFeature } from "@/types/map";
-import { CesiumMeasurement, type TCesiumMeasurement } from "./measurement";
+import { CesiumMeasurement, type TMeasurementState } from "./measurement";
 
 type CesiumModule = typeof import("cesium");
 type OLCesiumInstance = import("olcs").default;
@@ -73,7 +73,7 @@ export interface ICesiumMapOptions {
   /** Called after a click in 3D when the measurement tool is not taking points. */
   onPick: (pick: ICesiumPick) => void;
   /** Called when the measurement step changes. A `null` value means the tool is closed. */
-  onMeasurementChange?: (measurement: TCesiumMeasurement | null) => void;
+  onMeasurementChange?: (state: TMeasurementState | null) => void;
   /** Shows a message when the 3D view or one of its layers fails to load. */
   onMessage?: (message: string) => void;
   /** The terrain service URL. The PDOK terrain is used if no URL is given. */

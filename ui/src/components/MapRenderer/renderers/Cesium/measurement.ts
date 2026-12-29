@@ -13,12 +13,12 @@ interface IMeasurementResult {
 }
 
 /**
- * The current step of the measurement tool.
+ * The current state of the measurement tool.
  *
  * @remarks
  * `first` and `second` tell the user which point to click. `complete` includes the result.
  */
-export type TCesiumMeasurement = { step: "first" | "second" } | IMeasurementResult;
+export type TMeasurementState = { step: "first" | "second" } | IMeasurementResult;
 
 /** Manages the points, line and label of a measurement in one Cesium scene. */
 export class CesiumMeasurement {
@@ -35,7 +35,7 @@ export class CesiumMeasurement {
     private readonly cesium: CesiumModule,
     private readonly entities: EntityCollection,
     private readonly highlightColor: string,
-    private readonly onChange?: (measurement: TCesiumMeasurement | null) => void,
+    private readonly onChange?: (state: TMeasurementState | null) => void,
   ) {
     scene.canvas.addEventListener("pointerleave", this.hidePreview);
     this.removePostRenderListener = scene.postRender.addEventListener(() => {
