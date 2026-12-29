@@ -86,18 +86,6 @@
         </Button>
       </div>
 
-      <div v-for="(linkedData, key) in layer.linked_data" :key="key">
-        <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData" class="linked-data">
-          <LinkedDataTable
-            :linked-data="linkedData"
-            :overall-filter="{ key: linkedData.target_key, value: feature.properties[linkedData.source_key] }"
-            :position="position"
-            @set-position="setPosition"
-            @on-fit="(value) => onFit(value)"
-          />
-        </div>
-      </div>
-
       <div v-for="(template, key) in layer.templates" :key="key">
         <FeatureInfoTemplate
           v-if="showTemplatesAndLinkedData"
@@ -108,27 +96,40 @@
         />
       </div>
 
-      <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple class="tw-ml-2">
-        <RelatedTableAccordionPanel
-          v-for="(relatedTable, key) in layer.related_tables"
-          :key="key"
-          v-slot="{ setCount }"
-          :value="key"
-          :title="relatedTable.related_table_title ? relatedTable.related_table_title : relatedTable.title"
-        >
+      <section
+        v-if="hasRelatedData(feature)"
+        aria-label="Gerelateerde tabellen"
+        class="related-tables tw-mx-5 tw-mt-4 tw-border-0 tw-border-t tw-border-solid tw-border-[var(--color-grey-30)]"
+      >
+        <div v-for="(linkedData, key) in layer.linked_data" :key="key">
+          <div v-if="feature.properties[linkedData.source_key] && showTemplatesAndLinkedData">
+            <LinkedDataTable
+              :linked-data="linkedData"
+              :overall-filter="{ key: linkedData.target_key, value: feature.properties[linkedData.source_key] }"
+              :position="position"
+              @select-feature-details="(details, button) => $emit('select-feature-details', details, button)"
+              @set-position="setPosition"
+              @on-fit="(value) => onFit(value)"
+            />
+          </div>
+        </div>
+
+        <Accordion v-if="layer.related_tables.length > 0 && showNewTables" :value="[0]" multiple>
           <RelatedTableList
-            :layer-feature="feature"
+            v-for="(relatedTable, key) in layer.related_tables"
+            :key="key"
+            :value="key"
+            :table-feature="feature.properties"
             :position="position"
             :related-table="relatedTable"
             :related-table-title="
               relatedTable.related_table_title ? relatedTable.related_table_title : relatedTable.title
             "
             :field-mapping="relatedTable.field_mapping"
-            @update-count="setCount"
             @select-related-table-object="onSelectRelatedTableObject"
           />
-        </RelatedTableAccordionPanel>
-      </Accordion>
+        </Accordion>
+      </section>
     </div>
   </ExpandButton>
 </template>
@@ -156,7 +157,6 @@ import { ELayerTypes } from "@/types/layer";
 import { WMTS } from "ol/source";
 import { optionsFromCapabilities } from "ol/source/WMTS";
 import WMTSCapabilities from "ol/format/WMTSCapabilities";
-import RelatedTableAccordionPanel from "@/components/related-tables/RelatedTableAccordionPanel.vue";
 import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
 import { useMapStore } from "@/stores/map_store";
 import { getWmsTimeParameter } from "@/utils/wms-time";
@@ -165,7 +165,6 @@ import { getLayerFilter } from "@/utils/layer-filter-wfs";
 export default {
   name: "FeatureInfo",
   components: {
-    RelatedTableAccordionPanel,
     RelatedTableList,
     EditIcon,
     MarkerIcon,
@@ -281,6 +280,13 @@ export default {
       if (this.layer.source_type === ELayerTypes.WMTS) {
         return this.fetchFeaturesFromWMTS();
       }
+    },
+    hasRelatedData(feature) {
+      return (
+        (this.showTemplatesAndLinkedData &&
+          this.layer.linked_data.some((item) => feature.properties[item.source_key])) ||
+        (this.showNewTables && this.layer.related_tables.length > 0)
+      );
     },
     async fetchFeaturesFromWMS() {
       const timeParameter = getWmsTimeParameter(this.mapStore, this.layer.id, this.layer.is_time_enabled === true);
@@ -458,8 +464,8 @@ export default {
     onSelectRelatedLinkedData(linkedDataIdAttributes) {
       this.$emit("select-related-linked-data", linkedDataIdAttributes);
     },
-    onSelectRelatedTableObject(attr) {
-      this.$emit("select-related-table-object", attr);
+    onSelectRelatedTableObject(attr, button) {
+      this.$emit("select-related-table-object", attr, button);
     },
     formatProperty(property) {
       if (this.layer.friendly_fields && this.layer.friendly_fields[property]) {
@@ -541,12 +547,15 @@ export default {
 </script>
 
 <style scoped>
-.linked-data {
-  padding: 0 8px 0 20px;
-}
-
 .template {
   padding: 0 8px 0 20px;
+  --table-inset: 28px;
+  --table-inset-end: 16px;
+}
+
+.related-tables {
+  /* Let the scroll area span the section margins and the feature's outer 8px. */
+  --table-inset: calc(1.25rem + 8px);
 }
 
 .table-wrapper + .table-wrapper {

@@ -26,7 +26,7 @@
     <main
       v-else
       id="main-content"
-      class="tw-max-w-7xl tw-mx-auto tw-px-6 tw-pt-8 tw-grid lg:tw-grid-cols-4 tw-gap-6 tw-items-start"
+      class="portal-table tw-max-w-7xl tw-mx-auto tw-px-6 tw-pt-8 tw-grid tw-grid-cols-1 lg:tw-grid-cols-4 tw-gap-6 tw-items-start"
     >
       <section
         v-if="isSearchEnabled"
@@ -59,13 +59,14 @@
       </section>
 
       <section
-        :class="`tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6 tw-overflow-hidden ${isSearchEnabled ? 'lg:tw-col-span-3' : 'lg:tw-col-span-4'}`"
+        :class="`tw-bg-white tw-rounded-2xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-6 [--table-inset:1.5rem] tw-overflow-hidden ${isSearchEnabled ? 'lg:tw-col-span-3' : 'lg:tw-col-span-4'}`"
       >
-        <ListTable
-          v-if="relatedTable"
-          :related-table="relatedTable"
-          :field-mapping="fieldMapping"
-          @select-related-table-object="onSelectRelatedTableObject"
+        <RelatedTableList
+          v-if="table && searchValues"
+          :related-table="table"
+          :related-table-title="table.title"
+          :search-values="searchValues"
+          @select-related-table-object="openDetails"
         />
         <Message v-else-if="isSearchEnabled" severity="info">
           Voer een zoekopdracht uit om de gegevens te bekijken.
@@ -75,24 +76,49 @@
     </main>
   </div>
 
-  <DetailTableDrawer
-    v-model:visible="visible"
-    :selected-related-table-attributes="selectedRelatedTableAttributes"
-    :selected-related-table-id="selectedRelatedTableId"
-    :selected-related-table-title="selectedRelatedTableTitle"
-    @select-related-table-object="onSelectRelatedTableObject"
-    @back="back"
-    @close-related-table-details="closeRelatedTableDetails"
-  />
+  <Drawer
+    :visible="!!selectedObject"
+    position="right"
+    class="portal-table !tw-w-full md:!tw-w-1/2"
+    :aria-label="selectedObject?.title"
+    :close-on-escape="false"
+    @keydown.esc="returnToDepth(0)"
+    @update:visible="returnToDepth(0)"
+  >
+    <template #header>
+      <div class="tw-flex tw-min-w-0 tw-items-center tw-gap-3">
+        <Button
+          ref="backButton"
+          variant="outlined"
+          size="small"
+          autofocus
+          label="Terug"
+          icon="pi pi-arrow-left"
+          @click="returnToDepth(history.length - 1)"
+        />
+        <h3 class="tw-m-0 tw-min-w-0 [overflow-wrap:anywhere]">
+          {{ selectedObject?.title }}
+        </h3>
+      </div>
+    </template>
+    <RelatedTableDetails
+      v-for="(step, index) in history"
+      v-show="index === history.length - 1"
+      :key="index"
+      :selected-related-table-attributes="step.selection"
+      @select-related-table-object="openNestedDetails"
+    />
+  </Drawer>
 </template>
 
 <script setup lang="ts">
-import { IRelatedTable } from "@/types/related-table";
-import { onMounted, ref, computed } from "vue";
+import { focusAfterUpdate, useRelatedTableHistory } from "@/composables/useRelatedTableHistory";
+import type { IRelatedTable, IRelatedTableSelection } from "@/types/related-table";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { Form, Field } from "vee-validate";
-import ListTable from "@/portal/components/tables/ListTable.vue";
-import DetailTableDrawer from "../components/tables/DetailTableDrawer.vue";
+import RelatedTableList from "@/components/related-tables/RelatedTableList.vue";
+import RelatedTableDetails from "@/components/related-tables/RelatedTableDetails.vue";
 
 const route = useRoute();
 
@@ -101,60 +127,21 @@ const error = ref<string | null>(null);
 
 const table = ref<IRelatedTable | null>(null);
 
-const relatedTable = ref<IRelatedTable | null>(null);
-const fieldMapping = ref<Record<string, string>>({});
+const searchValues = ref<Record<string, string> | null>(null);
+const { history, openDetails, returnToDepth } = useRelatedTableHistory();
+const selectedObject = computed(() => history.value.at(-1)?.selection);
+const backButton = useTemplateRef("backButton");
 
-const selectedRelatedTableAttributes = ref<Record<string, string> | null>(null);
-const selectedRelatedTableId = ref<number | null>(null);
-const selectedRelatedTableTitle = ref<string | null>(null);
-const history = ref<{ relatedTableId: number; item: any; relatedTableTitle: string }[]>([]);
-const visible = ref<boolean>(false);
-
-const onSelectRelatedTableObject = (data: { relatedTableId: number; item: any; relatedTableTitle: string }) => {
-  selectedRelatedTableAttributes.value = data.item;
-  selectedRelatedTableId.value = data.relatedTableId;
-  selectedRelatedTableTitle.value = data.relatedTableTitle;
-  visible.value = true;
-  history.value.push(data);
-};
-
-const back = () => {
-  if (history.value.length > 0) {
-    history.value.pop();
-
-    if (history.value.length) {
-      const lastHistoryItem = history.value[history.value.length - 1];
-      selectedRelatedTableAttributes.value = lastHistoryItem.item;
-      selectedRelatedTableId.value = lastHistoryItem.relatedTableId;
-      selectedRelatedTableTitle.value = lastHistoryItem.relatedTableTitle;
-      return;
-    }
-  }
-
-  // if no history item was found, reset the history and selected related table attributes
-  selectedRelatedTableAttributes.value = null;
-  history.value = [];
-  visible.value = false;
-};
-
-const closeRelatedTableDetails = () => {
-  selectedRelatedTableAttributes.value = null;
-  selectedRelatedTableId.value = null;
-  selectedRelatedTableTitle.value = null;
-  history.value = [];
-  visible.value = false;
+const openNestedDetails = (selection: IRelatedTableSelection, button: HTMLElement) => {
+  openDetails(selection, button);
+  return focusAfterUpdate(backButton.value?.$el);
 };
 
 // Build initial values so vee-validate knows all fields
 const initialValues = computed(() => Object.fromEntries(searchFields.value.map((f) => [f, ""])));
 
 const onSubmit = (values: Record<string, string>) => {
-  search(values);
-};
-
-const search = (values: Record<string, string>) => {
-  relatedTable.value = table.value;
-  fieldMapping.value = values;
+  searchValues.value = values;
 };
 
 const getTable = async () => {
@@ -242,7 +229,7 @@ onMounted(async () => {
   await getTable();
 
   if (!isSearchEnabled.value) {
-    search({});
+    searchValues.value = {};
   }
 });
 </script>

@@ -16,6 +16,13 @@ export interface ICqlFilterEntry {
   cql_filter: string;
 }
 
+export interface IRelatedTableSelection {
+  title: string;
+  label: string;
+  relatedTableId: number;
+  item: Record<string, string>;
+}
+
 export interface IRelatedTable {
   id: number;
   title: string;
