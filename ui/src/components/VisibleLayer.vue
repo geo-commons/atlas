@@ -1,6 +1,14 @@
 <template>
   <li class="layer-wrapper">
     <ExpandButton :title="layer.title" :is-open="isOpen" @show-content="onToggleOpen">
+      <template #button>
+        <Tag
+          v-if="is3DTilesLayer"
+          value="3D"
+          severity="secondary"
+          class="tw-mx-1.5 tw-shrink-0 tw-self-center !tw-px-1.5 !tw-py-0 !tw-text-xs"
+        />
+      </template>
       <template #header>
         <div v-if="!sortLayers" class="tw-flex tw-items-center">
           <div v-if="showTransparencyControl" class="opacity-wrapper">
@@ -133,6 +141,7 @@
 </template>
 
 <script>
+import Tag from "openvue/tag";
 import ExpandButton from "./ExpandButton";
 import LayerInfo from "./LayerInfo";
 import ArrowUpIcon from "../assets/icons/arrow-up-icon.svg";
@@ -160,6 +169,7 @@ export default {
   components: {
     ExpandButton,
     LayerInfo,
+    Tag,
     ArrowUpIcon,
     ArrowDownIcon,
     CloseCircleIcon,
@@ -216,8 +226,11 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
+    is3DTilesLayer() {
+      return this.layer.source_type === ELayerTypes.TILES_3D;
+    },
     is3DLayerIn2DView() {
-      return !this.is3DViewActive && this.layer.source_type === ELayerTypes.TILES_3D;
+      return !this.is3DViewActive && this.is3DTilesLayer;
     },
     showTransparencyControl() {
       return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;

@@ -10,6 +10,11 @@
     />
     <label :for="layer.id">
       {{ layer.title }}
+      <Tag
+        v-if="layer.source_type === ELayerTypes.TILES_3D"
+        value="3D"
+        class="tw-ml-1.5 tw-shrink-0 tw-self-center !tw-px-1.5 !tw-py-0 !tw-text-xs"
+      />
     </label>
     <LayerAuthentication v-if="layer.login_required && (!user || !user.token)" />
     <LayerFit v-if="!is3DViewActive && layer.extent" :layer="layer" @click="onFit" />
@@ -39,6 +44,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import Tag from "openvue/tag";
 import { intersects } from "ol/extent";
 import LayerAuthentication from "@/components/LayerAuthentication.vue";
 import LayerFit from "@/components/LayerFit.vue";
@@ -46,7 +52,7 @@ import LayerInfo from "@/components/LayerInfo.vue";
 import ZoomInIcon from "@/assets/icons/zoom-in-icon.svg";
 import ZoomOutIcon from "@/assets/icons/zoom-out-icon.svg";
 import { IPosition } from "@/types/map";
-import { ILayer } from "@/types/layer";
+import { ELayerTypes, type ILayer } from "@/types/layer";
 import { IUser } from "@/types/user";
 import { useMapStore } from "@/stores/map_store";
 import { canEnableLayer } from "@/utils/auth";
