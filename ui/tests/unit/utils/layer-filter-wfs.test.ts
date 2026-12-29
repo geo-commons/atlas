@@ -182,6 +182,18 @@ describe("getLayerFilter", () => {
     expect(getLayerFilter(layerFilters, "layer-a")).toContain("<Literal>*A!.1_%!**</Literal>");
   });
 
+  it("does not apply part of an unsupported GeoStyler rule", () => {
+    const layerFilters: ILayerFilters = {
+      "layer-a": {
+        filters: {},
+        legendFilters: [["||", ["==", "type", "weidemolen"], ["==", "hoogte", { name: "unsupported" }]]],
+        source: ELayerFilterSource.Legend,
+      },
+    };
+
+    expect(getLayerFilter(layerFilters, "layer-a")).toBeNull();
+  });
+
   it("converts ordered comparison operators in legend CQL", () => {
     const layerFilters: ILayerFilters = {
       "layer-a": {

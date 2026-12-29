@@ -94,13 +94,12 @@
 
       <template #default>
         <div class="content">
-          <GeoStylerLegend
-            v-if="isWfsLayer && !layer.legend_url && wfsClientStyle"
+          <WfsLegend
+            v-if="isWfsLayer && !layer.legend_url"
             v-model="selectedLegendFilters"
-            :client-style="wfsClientStyle"
-            :filterable="layer.is_filterable_in_legend"
+            :layer="layer"
+            :user="user"
           />
-          <WfsDefaultLegend v-else-if="isWfsLayer && !layer.legend_url" :layer="layer" :user="user" />
           <img
             v-else-if="layerHasLegend && (isWfsLayer || !legendJson)"
             :src="layer.legend_url ? layer.legend_url : legendImage"
@@ -136,9 +135,8 @@
 
 <script>
 import ExpandButton from "./ExpandButton";
-import GeoStylerLegend from "./GeoStylerLegend.vue";
 import LayerInfo from "./LayerInfo";
-import WfsDefaultLegend from "./WfsDefaultLegend.vue";
+import WfsLegend from "./WfsLegend.vue";
 import ArrowUpIcon from "../assets/icons/arrow-up-icon.svg";
 import ArrowDownIcon from "../assets/icons/arrow-down-icon.svg";
 import CloseCircleIcon from "../assets/icons/close-circle-icon.svg";
@@ -148,7 +146,6 @@ import SelectableDisabledIcon from "../assets/icons/selectable-disabled-icon.svg
 import { useMapStore } from "@/stores/map_store";
 import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
-import { getWfsClientStyle } from "@/utils/wfs-style";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
 
@@ -156,9 +153,8 @@ export default {
   name: "VisibleLayer",
   components: {
     ExpandButton,
-    GeoStylerLegend,
     LayerInfo,
-    WfsDefaultLegend,
+    WfsLegend,
     ArrowUpIcon,
     ArrowDownIcon,
     CloseCircleIcon,
@@ -213,9 +209,6 @@ export default {
     },
     isWfsLayer() {
       return this.layer.source_type === ELayerTypes.WFS;
-    },
-    wfsClientStyle() {
-      return this.isWfsLayer ? getWfsClientStyle(this.layer.client_style) : null;
     },
     layerHasLegend() {
       return (

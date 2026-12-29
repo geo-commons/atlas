@@ -1,9 +1,9 @@
 import { toContext } from "ol/render";
 import type { Geometry } from "ol/geom";
 import { afterEach, expect, it, vi } from "vitest";
-import { getDefaultWfsLegendSymbols, getGeoStylerLegendRules } from "@/utils/geostyler-legend";
+import { getDefaultWfsLegendSymbols, getGeoStylerLegendRules } from "@/utils/wfs-legend";
 import { EWfsGeometryType } from "@/utils/wfs-describe-feature-type";
-import { DEFAULT_WFS_STYLE } from "@/utils/wfs-style";
+import { DEFAULT_WFS_STYLE, getWfsClientStyle } from "@/utils/wfs-style";
 
 vi.mock("ol/render", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ol/render")>()),
@@ -18,10 +18,8 @@ it("returns no legend for missing styles or rules with no visible symbolizers", 
   expect(getGeoStylerLegendRules(null)).toEqual([]);
   expect(getGeoStylerLegendRules({ rules: "invalid" })).toEqual([]);
   const style = {
-    default: {
-      name: "Hidden features",
-      rules: [{ name: "Hidden", symbolizers: [{ kind: "Mark", wellKnownName: "circle", visibility: false }] }],
-    },
+    name: "Hidden features",
+    rules: [{ name: "Hidden", symbolizers: [{ kind: "Mark", wellKnownName: "circle", visibility: false }] }],
   };
   expect(getGeoStylerLegendRules(style)).toEqual([]);
 });
@@ -29,7 +27,7 @@ it("returns no legend for missing styles or rules with no visible symbolizers", 
 it("only makes rules with a fully supported standalone filter clickable", () => {
   const symbolizers = [{ kind: "Mark", wellKnownName: "hexagon", color: "#d66209" }];
   const filter = ["==", "categorie", "Verdwenen molens"];
-  const rules = getGeoStylerLegendRules({
+  const style = getWfsClientStyle({
     default: {
       rules: [
         { name: "Verdwenen molens", filter, symbolizers },
@@ -40,7 +38,7 @@ it("only makes rules with a fully supported standalone filter clickable", () => 
     },
   });
 
-  expect(rules.map(({ label, filter }) => ({ label, filter }))).toEqual([
+  expect(getGeoStylerLegendRules(style).map(({ label, filter }) => ({ label, filter }))).toEqual([
     { label: "Verdwenen molens", filter },
     { label: "Zonder filter", filter: null },
     { label: "Overige molens", filter: null },
