@@ -13,6 +13,7 @@ import VectorSource from "ol/source/Vector";
 import { Circle, Fill, Stroke, Style, Text } from "ol/style";
 import { toFunction } from "ol/style/Style";
 import OpenLayersParser from "geostyler-openlayers-parser";
+import GeoJSONForClustering from "@/components/MapRenderer/utils/geojson-for-clustering";
 import { useMapStore } from "@/stores/map_store";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { SELECTION_STYLE } from "../selection-style";
@@ -185,8 +186,9 @@ const setLayerStyle = (style) => {
 };
 
 onMounted(async () => {
+  const clusterFormat = props.isClustered ? new GeoJSONForClustering() : undefined;
   featureSource = new VectorSource({
-    format: new GeoJSON(),
+    format: clusterFormat ?? new GeoJSON(),
     strategy: bboxStrategy,
     url: (extent) => {
       const params = new URLSearchParams([
@@ -209,14 +211,16 @@ onMounted(async () => {
   });
 
   featureSource.on("addfeature", ({ feature }) => {
-    feature.set("layer_id", props.id, true);
-    const options = feature.get("cesiumOptions");
+    const originalFeature = clusterFormat?.getOriginalFeature(feature) ?? feature;
+    originalFeature.set("layer_id", props.id, true);
+    const options = originalFeature.get("cesiumOptions");
     // OL-Cesium's default eye offset can push ground symbols into the terrain when zooming.
     feature.set("cesiumOptions", { eyeOffset: { x: 0, y: 0, z: 0 }, ...options }, true);
   });
 
-  // If features on layer should be clustered we change the source to a Cluster source
-  source = props.isClustered ? new Cluster({ distance: 40, source: featureSource }) : featureSource;
+  source = clusterFormat
+    ? new Cluster({ distance: 40, source: featureSource, createCluster: clusterFormat.createCluster })
+    : featureSource;
 
   tileLayer = new VectorLayer({
     id: props.id,
