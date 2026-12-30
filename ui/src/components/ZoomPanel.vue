@@ -6,7 +6,7 @@
       content="Zoom in"
       aria-label="Zoom in"
       data-testid="zoom-in-button"
-      @click="zoomIn"
+      @click="$emit('zoom', 1)"
     >
       <svg
         width="10px"
@@ -27,7 +27,7 @@
       content="Zoom uit"
       aria-label="Zoom uit"
       data-testid="zoom-out-button"
-      @click="zoomOut"
+      @click="$emit('zoom', -1)"
     >
       <svg
         width="10px"
@@ -45,36 +45,8 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "ZoomPanel",
-  props: {
-    position: Object,
-  },
-  emits: ["set-position"],
-  methods: {
-    zoomIn() {
-      this.$emit(
-        "set-position",
-        {
-          ...this.position,
-          zoom: this.position.zoom + 1,
-        },
-        true,
-      );
-    },
-    zoomOut() {
-      this.$emit(
-        "set-position",
-        {
-          ...this.position,
-          zoom: this.position.zoom - 1,
-        },
-        true,
-      );
-    },
-  },
-};
+<script setup lang="ts">
+defineEmits<{ zoom: [levels: number] }>();
 </script>
 
 <style scoped>

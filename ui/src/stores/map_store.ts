@@ -504,7 +504,12 @@ export function useMapStore(mapName: string) {
       },
       visibleLayersForDetailPanel: (state) => {
         return state.layers.filter(
-          (layer: ILayer) => layer.is_visible && layer.show_in_detail_panel && !layer.is_base && layer.is_selectable,
+          (layer: ILayer) =>
+            layer.is_visible &&
+            layer.show_in_detail_panel &&
+            !layer.is_base &&
+            layer.is_selectable &&
+            layer.source_type !== ELayerTypes.TILES_3D,
         );
       },
       visibleLayersForTimeSliderPanel: (state) => {

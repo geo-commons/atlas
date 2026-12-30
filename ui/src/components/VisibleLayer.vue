@@ -1,6 +1,13 @@
 <template>
   <li class="layer-wrapper">
     <ExpandButton :title="layer.title" :is-open="isOpen" @show-content="onToggleOpen">
+      <template #button>
+        <Tag
+          v-if="is3DTilesLayer"
+          value="3D"
+          class="tw-mx-1.5 tw-shrink-0 tw-self-center !tw-px-1.5 !tw-py-0 !tw-text-xs"
+        />
+      </template>
       <template #header>
         <div v-if="!sortLayers" class="tw-flex tw-items-center">
           <div v-if="showTransparencyControl" class="opacity-wrapper">
@@ -134,6 +141,7 @@
 </template>
 
 <script>
+import Tag from "openvue/tag";
 import ExpandButton from "./ExpandButton";
 import LayerInfo from "./LayerInfo";
 import WfsLegend from "./WfsLegend.vue";
@@ -149,12 +157,21 @@ import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
 import { ELayerTypes } from "@/types/layer";
 import { ELayerFilterSource } from "@/types/mapStore";
 
+const SELECTABLE_3D_LAYER_TYPES = [
+  ELayerTypes.TILES_3D,
+  ELayerTypes.WFS,
+  ELayerTypes.WMS,
+  ELayerTypes.WMS_WFS,
+  ELayerTypes.WMTS,
+];
+
 export default {
   name: "VisibleLayer",
   components: {
     ExpandButton,
     LayerInfo,
     WfsLegend,
+    Tag,
     ArrowUpIcon,
     ArrowDownIcon,
     CloseCircleIcon,
@@ -164,6 +181,7 @@ export default {
   },
   props: {
     layer: Object,
+    is3DViewActive: Boolean,
     layerIsClosable: Boolean,
     layerOpacityIsChangable: Boolean,
     position: Object,
@@ -221,11 +239,22 @@ export default {
     visibleLayers() {
       return this.store ? this.store.visibleLayers : [];
     },
-    showTransparencyControl() {
-      return this.layerOpacityIsChangable && this.showTransparencyInLegend;
+    is3DTilesLayer() {
+      return this.layer.source_type === ELayerTypes.TILES_3D;
     },
+    is3DLayerIn2DView() {
+      return !this.is3DViewActive && this.is3DTilesLayer;
+    },
+    showTransparencyControl() {
+      return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;
+    },
+    /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
-      return this.showNotSelectableInLegend;
+      return (
+        !this.is3DLayerIn2DView &&
+        this.showNotSelectableInLegend &&
+        (!this.is3DViewActive || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
+      );
     },
     showInformationControl() {
       return this.showInformationInLegend;

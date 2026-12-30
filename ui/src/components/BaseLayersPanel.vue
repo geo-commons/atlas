@@ -1,5 +1,5 @@
 <template>
-  <div id="baseLayers" class="wrapper">
+  <div id="baseLayers">
     <ul>
       <li v-for="layer in baseLayers" :key="layer.id" class="layer">
         <input
@@ -72,17 +72,6 @@ export default {
 </script>
 
 <style scoped>
-.wrapper {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  padding: 8px 12px;
-  background: white;
-  border-radius: var(--radius-small);
-  border-bottom-right-radius: 0;
-  box-shadow: var(--shadow-normal);
-}
-
 .layer {
   position: relative;
   display: flex;
