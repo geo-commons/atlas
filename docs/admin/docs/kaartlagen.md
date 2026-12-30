@@ -41,9 +41,9 @@ Onder weergave vallen alle standaard weergaveopties voor de kaartlaag te configu
 - **Is selecteerbaar:** Met het aanzetten van de "is selecteerbaar" optie, zorg je ervoor dat de betreffende kaartlaag selecteerbaar is en je features op deze kaartlaag kan selecteren. _Standaard_: aan.
 - **Objecten clusteren:** Groepeert objecten die dicht bij elkaar staan tot één symbool met het aantal objecten. Bij inzoomen worden clusters automatisch opgesplitst. Deze optie is alleen beschikbaar voor een laag met brontype **WFS**. _Standaard_: uit.
 
-!!! note "Clustering ondersteunt Point en MultiPoint"
+!!! note "Objecten met meerdere punten"
 
-    Een MultiPoint telt als één object. Atlas gebruikt het gemiddelde van de puntcoördinaten als positie voor clustering en voor de weergave van een los object.
+    Clustering werkt voor objecten met één punt (`Point`) en voor objecten met meerdere punten (`MultiPoint`). Een object met meerdere punten telt één keer mee. Atlas gebruikt het middelpunt van die punten om te bepalen of het object bij een cluster hoort. Staat het object los op de kaart, dan verschijnt het symbool op datzelfde middelpunt.
 
 
 - **Geselecteerde objecten niet highlighten:** Met het aanzetten van deze optie worden features van deze kaartlaag nog steeds opgehaald en getoond in de detail- en dataweergave, maar niet met de blauwe highlightstijl op de kaart weergegeven. Dit geldt ook wanneer een gebruiker vanuit de lijst-, detail- of dataweergave op **Bekijk** klikt. _Standaard_: uit.

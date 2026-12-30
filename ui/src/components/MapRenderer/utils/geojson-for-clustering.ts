@@ -59,6 +59,13 @@ export default class GeoJSONForClustering extends GeoJSON {
    */
   getOriginalFeature = (feature: Feature): Feature => this.originalsByCentroid.get(feature) ?? feature;
 
+  /**
+   * Builds a cluster with the original WFS features available for styling and selection.
+   *
+   * @param geometry - The cluster position calculated by OpenLayers.
+   * @param points - The point features OpenLayers grouped into the cluster, including any MultiPoint centroids.
+   * @returns The cluster feature at the given position with the original features as members.
+   */
   createCluster = (geometry: Point, points: Feature[]): Feature =>
     new Feature({ geometry, features: points.map(this.getOriginalFeature) });
 }
