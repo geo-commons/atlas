@@ -18,7 +18,7 @@
           <tbody>
             <tr v-for="(record, key) in fetchedData" :key="key">
               <td v-for="(field, fieldKey) in template.fields" :key="fieldKey" class="template-table-cell">
-                <RichValue :data-key="field" :data-value="renderString(field, record)" />
+                <RichValue :data-key="field" :data-value="renderString(field, record)" html-escaped />
               </td>
             </tr>
           </tbody>
@@ -30,6 +30,7 @@
       v-if="!error && template.headers.length === 0"
       :inline="false"
       :source="renderString(template.template, fetchedData)"
+      html-escaped
     />
   </ExpandButton>
 </template>

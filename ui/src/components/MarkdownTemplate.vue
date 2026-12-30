@@ -1,5 +1,5 @@
 <template>
-  <Markdown :source="parsedSource" />
+  <Markdown :source="parsedSource" html-escaped />
 </template>
 
 <script>

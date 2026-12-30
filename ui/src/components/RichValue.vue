@@ -3,14 +3,18 @@
     <span v-if="valueType === 'NUMBER'">{{ dataValue }}</span>
     <span v-if="valueType === 'UNKNOWN'">{{ dataValue }}</span>
     <span v-if="valueType === 'DATE'">{{ friendlyDate(dataValue) }}</span>
-    <markdown v-if="valueType === 'STRING'" :source="dataValue" />
-    <a v-if="valueType === 'URL'" :href="normalizeUrlValue(dataValue)" target="_blank" rel="noopener">{{
+    <markdown v-if="valueType === 'STRING'" :source="dataValue" :html-escaped="htmlEscaped" />
+    <a v-if="valueType === 'URL'" :href="normalizeUrlValue(dataValue, htmlEscaped)" target="_blank" rel="noopener">{{
       dataValue.length >= 75
         ? `${dataValue.substring(0, 36)}...${dataValue.substring(dataValue.length - 36)}`
         : dataValue
     }}</a>
-    <a v-if="valueType === 'IMAGE'" :href="normalizeUrlValue(dataValue)" target="_blank" rel="noopener">
-      <img :src="normalizeUrlValue(dataValue)" :alt="`Afbeelding ${dataKey}`" :style="{ maxWidth: '100%' }" />
+    <a v-if="valueType === 'IMAGE'" :href="normalizeUrlValue(dataValue, htmlEscaped)" target="_blank" rel="noopener">
+      <img
+        :src="normalizeUrlValue(dataValue, htmlEscaped)"
+        :alt="`Afbeelding ${dataKey}`"
+        :style="{ maxWidth: '100%' }"
+      />
     </a>
     <span v-if="valueType === 'ARRAY' || valueType === 'OBJECT'">
       <Button
@@ -57,6 +61,7 @@ export default {
   props: {
     dataKey: String,
     dataValue: [String, Number, Object, Array, Boolean, null],
+    htmlEscaped: Boolean,
     position: {
       type: String,
       default: "right",
