@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, ref, watchEffect } from "vue";
+import { computed, onWatcherCleanup, ref, shallowRef, watch } from "vue";
 import { within } from "ol/format/filter";
 import type Geometry from "ol/geom/Geometry";
 import type { ILayer } from "@/types/layer";
@@ -204,7 +204,22 @@ const onSearchKeyDown = (event: KeyboardEvent) => {
   listbox.value?.$el.querySelector<HTMLElement>(".p-listbox-list")?.focus();
 };
 
-watchEffect(async (onCleanup) => {
+const layerFilter = computed(() => {
+  const layer = props.layer;
+  if (!layer) return null;
+
+  const additionalFilters = [];
+  if (props.selectedArea) {
+    additionalFilters.push(within("geom", props.selectedArea, "EPSG:28992"));
+  }
+
+  const timeFilter = getWfsTimeFilter(store, layer);
+  if (timeFilter) additionalFilters.push(timeFilter);
+
+  return getLayerFilter(store.layerFilters, layer.id, undefined, additionalFilters);
+});
+
+const fetchFeatures = async () => {
   const layer = props.layer;
   features.value = [];
   selectedOption.value = null;
@@ -215,43 +230,28 @@ watchEffect(async (onCleanup) => {
     return;
   }
 
-  loading.value = true;
-
-  const params = new URLSearchParams([
-    ["service", "WFS"],
-    ["version", "2.0.0"],
-    ["request", "GetFeature"],
-    ["typeNames", layer.name],
-    ["outputFormat", "application/json"],
-    ["count", "5000"],
-  ]);
-
-  const additionalFilters = [];
-
-  if (props.selectedArea) {
-    additionalFilters.push(within("geom", props.selectedArea, "EPSG:28992"));
-  }
-
-  const timeFilter = getWfsTimeFilter(store, layer);
-
-  if (timeFilter) {
-    additionalFilters.push(timeFilter);
-  }
-
-  const layerFilter = getLayerFilter(store.layerFilters, layer.id, undefined, additionalFilters);
-  if (layerFilter) {
-    if (encodeURIComponent(layerFilter).length > 32000) {
-      error.value = "Het geselecteerde gebied is te complex om als filter te gebruiken.";
-      loading.value = false;
-
-      return;
-    }
-    params.set("FILTER", layerFilter);
-  }
-
   const controller = new AbortController();
-  onCleanup(() => controller.abort());
+  onWatcherCleanup(() => controller.abort());
+
+  loading.value = true;
   try {
+    const params = new URLSearchParams([
+      ["service", "WFS"],
+      ["version", "2.0.0"],
+      ["request", "GetFeature"],
+      ["typeNames", layer.name],
+      ["outputFormat", "application/json"],
+      ["count", "5000"],
+    ]);
+
+    if (layerFilter.value) {
+      if (encodeURIComponent(layerFilter.value).length > 32000) {
+        error.value = "Het geselecteerde gebied is te complex om als filter te gebruiken.";
+        return;
+      }
+      params.set("FILTER", layerFilter.value);
+    }
+
     const url = new URL(layer.url);
     url.search = params.toString();
     const response = await fetch(url, { ...getFetchParameters(layer, props.user), signal: controller.signal });
@@ -265,5 +265,9 @@ watchEffect(async (onCleanup) => {
   } finally {
     if (!controller.signal.aborted) loading.value = false;
   }
+};
+
+watch([() => props.layer?.id, () => props.layer?.url, () => props.layer?.name, layerFilter], fetchFeatures, {
+  immediate: true,
 });
 </script>

@@ -1,6 +1,7 @@
 <template>
   <PanelDisplay title="Verfijn resultaten" :loading="loading" :badge="count" @hide-panel="emit('hidePanel')">
     <p v-if="!layer || !facets?.length" class="tw-mx-5 tw-my-[30px]">Er zijn nog geen filters geconfigureerd.</p>
+    <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
     <div v-else>
       <ExpandButton
         v-for="(facet, index) in facets"
@@ -38,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, onWatcherCleanup, ref, shallowRef, watch } from "vue";
 import { useMapStore } from "@/stores/map_store";
 import type { ILayer } from "@/types/layer";
 import type { IUser } from "@/types/user";
@@ -54,6 +55,7 @@ const emit = defineEmits<{ hidePanel: [] }>();
 const store = useMapStore(props.mapId);
 const facetValues = shallowRef<Record<string, string[]>>({});
 const loading = ref(false);
+const error = ref("");
 const count = computed(() =>
   props.layer && props.facets ? store.getActiveSelectedItemCountPerFilterForLayer(props.layer.id, props.facets) : 0,
 );
@@ -69,38 +71,46 @@ const updateFilter = (facet: string, values: string[]) => {
 };
 
 const fetchFacetValues = async () => {
-  if (!props.layer || !props.facets?.length) return;
-
-  loading.value = true;
-
-  const params = new URLSearchParams([
-    ["service", "WFS"],
-    ["version", "1.0.0"],
-    ["request", "GetFeature"],
-    ["typename", props.layer.name],
-    ["outputFormat", "application/json"],
-  ]);
-
-  const newFacetValues: Record<string, string[]> = {};
-
-  try {
-    const url = new URL(props.layer.url);
-    url.search = params.toString();
-
-    const result = await fetch(url.toString(), getFetchParameters(props.layer, props.user));
-    if (!result.ok) throw new Error(result.statusText);
-    const data = await result.json();
-
-    props.facets.forEach((facet) => {
-      newFacetValues[facet] = getFacetOptions(data.features, facet);
-    });
-  } catch (e) {
-    console.error(e);
+  const { layer, facets } = props;
+  facetValues.value = {};
+  error.value = "";
+  if (!layer || !facets?.length) {
+    loading.value = false;
+    return;
   }
 
-  facetValues.value = newFacetValues;
-  loading.value = false;
+  const controller = new AbortController();
+  onWatcherCleanup(() => controller.abort());
+
+  loading.value = true;
+  try {
+    const params = new URLSearchParams([
+      ["service", "WFS"],
+      ["version", "1.0.0"],
+      ["request", "GetFeature"],
+      ["typename", layer.name],
+      ["outputFormat", "application/json"],
+    ]);
+
+    const url = new URL(layer.url);
+    url.search = params.toString();
+    const response = await fetch(url, { ...getFetchParameters(layer, props.user), signal: controller.signal });
+    if (!response.ok) throw new Error(response.statusText);
+    const data = await response.json();
+    if (controller.signal.aborted) return;
+
+    facetValues.value = Object.fromEntries(facets.map((facet) => [facet, getFacetOptions(data.features, facet)]));
+  } catch (reason) {
+    if (controller.signal.aborted) return;
+    console.error(reason);
+    error.value = "De filters konden niet worden geladen.";
+  } finally {
+    if (!controller.signal.aborted) loading.value = false;
+  }
 };
 
-watch(() => props.facets, fetchFacetValues, { deep: true, immediate: true });
+watch([() => props.layer?.id, () => props.layer?.url, () => props.layer?.name, () => props.facets], fetchFacetValues, {
+  immediate: true,
+  deep: true,
+});
 </script>
