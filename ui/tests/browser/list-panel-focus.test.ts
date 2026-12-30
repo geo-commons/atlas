@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { createApp } from "vue";
 import PrimeVue from "openvue/config";
 import ListPanel from "@/components/ListPanel.vue";
@@ -59,6 +59,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("keeps focus in the panel without taking it back when a slow reload finishes", async () => {
+  const reload = Promise.withResolvers<Response>();
+  await mountFilteredEmptyList(() => reload.promise);
+
+  const clearFilters = page.getByRole("button", { name: "Verwijder filters" });
+  await expect.element(clearFilters).toBeVisible();
+  clearFilters.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("button", { name: "Scholen sluiten" })).toHaveFocus();
+
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  const expand = page.getByRole("button", { name: "Paneel vergroten" });
+  await expect.element(expand).toHaveFocus();
+  reload.resolve(jsonResponse([{ id: "1", properties: { naam: "School", plaats: "Amsterdam" } }]));
+  await expect.element(page.getByRole("searchbox")).toBeVisible();
+  await expect.element(expand).toHaveFocus();
+});
+
 it("matches a search across a formatted title and its description", async () => {
   await mountFilteredEmptyList(async () =>
     jsonResponse([
@@ -70,4 +88,15 @@ it("matches a search across a formatted title and its description", async () => 
   await page.getByRole("searchbox").fill("School Amsterdam");
   await expect.element(page.getByRole("option", { name: "School Amsterdam" })).toBeVisible();
   await expect.element(page.getByRole("option", { name: "School Utrecht" })).not.toBeInTheDocument();
+});
+
+it("moves focus to the close button when reloading the list fails", async () => {
+  await mountFilteredEmptyList(async () => ({ ok: false, statusText: "Server Error" }) as Response);
+
+  const clearFilters = page.getByRole("button", { name: "Verwijder filters" });
+  await expect.element(clearFilters).toBeVisible();
+  await clearFilters.click();
+
+  await expect.element(page.getByRole("alert")).toHaveTextContent("De lijst kon niet worden geladen.");
+  await expect.element(page.getByRole("button", { name: "Scholen sluiten" })).toHaveFocus();
 });

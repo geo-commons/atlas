@@ -48,7 +48,9 @@ defineProps<{ title: string; loading: boolean; badge?: number }>();
 const emit = defineEmits<{ hidePanel: [] }>();
 const expand = ref(false);
 const closeButton = ref<InstanceType<typeof PrimaryButton> | null>(null);
-onMounted(() => closeButton.value?.$el.focus());
+const focusCloseButton = () => closeButton.value?.$el.focus();
+onMounted(focusCloseButton);
+defineExpose({ focusCloseButton });
 </script>
 
 <style scoped>

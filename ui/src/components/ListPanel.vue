@@ -1,5 +1,6 @@
 <template>
   <PanelDisplay
+    ref="panelDisplay"
     class="min-[1025px]:tw-w-[var(--width-detail)]"
     :title="layer?.title || 'Lijstweergave'"
     :loading="loading"
@@ -135,6 +136,7 @@ const emit = defineEmits<{
   "show-feature-on-map": [feature: IListFeature, layer: ILayer];
 }>();
 const store = useMapStore(props.mapId);
+const panelDisplay = ref<{ focusCloseButton: () => void } | null>(null);
 const listbox = ref<IListboxInstance | null>(null);
 const searchField = ref<{ $el: HTMLInputElement } | null>(null);
 const features = shallowRef<IListFeature[]>([]);
@@ -186,6 +188,7 @@ const clearSearch = () => {
 
 const clearFilters = () => {
   if (!props.layer) return;
+  panelDisplay.value?.focusCloseButton();
   store.resetFiltersForLayer(props.layer.id);
 };
 
