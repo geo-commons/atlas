@@ -41,6 +41,7 @@ export default {
         { id: "OWS", label: "OWS" },
         { id: "WMTS", label: "WMTS" },
         { id: "REST", label: "REST" },
+        { id: "3D_TILES", label: "3D Tiles" },
       ],
     };
   },

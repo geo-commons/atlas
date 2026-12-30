@@ -1,24 +1,30 @@
 <template>
   <ExpandButton :title="template.title" class="template">
     <p v-if="error">{{ error }}</p>
-    <div v-if="!error && template.headers.length > 0" class="table-wrapper">
-      <table class="template-table">
-        <thead>
-          <tr>
-            <th v-for="(heading, key) in template.headers" :key="key" class="template-table-header">
-              {{ heading }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(record, key) in fetchedData" :key="key">
-            <td v-for="(field, fieldKey) in template.fields" :key="fieldKey" class="template-table-cell">
-              <RichValue :data-key="field" :data-value="renderString(field, record)" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <RelatedDataOverlay
+      v-if="!error && template.headers.length > 0"
+      :title="template.title"
+      :expandable="fetchedData.length > 0"
+    >
+      <RelatedTableScroll :title="template.title" plain>
+        <table class="template-table">
+          <thead>
+            <tr>
+              <th v-for="(heading, key) in template.headers" :key="key" class="template-table-header">
+                {{ heading }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(record, key) in fetchedData" :key="key">
+              <td v-for="(field, fieldKey) in template.fields" :key="fieldKey" class="template-table-cell">
+                <RichValue :data-key="field" :data-value="renderString(field, record)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </RelatedTableScroll>
+    </RelatedDataOverlay>
 
     <markdown
       v-if="!error && template.headers.length === 0"
@@ -36,12 +42,16 @@ import ExpandButton from "./ExpandButton";
 import Markdown from "./Markdown";
 import { useGlobalStore } from "@/stores";
 import { mapState } from "pinia";
+import RelatedDataOverlay from "./related-tables/RelatedDataOverlay.vue";
+import RelatedTableScroll from "./related-tables/RelatedTableScroll.vue";
 import RichValue from "@/components/RichValue.vue";
 import { getDataAccessErrorMessage } from "@/utils/auth";
 
 export default {
   name: "FeatureInfoTemplate",
   components: {
+    RelatedDataOverlay,
+    RelatedTableScroll,
     RichValue,
     ExpandButton,
     Markdown,
@@ -125,15 +135,9 @@ export default {
 </script>
 
 <style scoped>
-.table-wrapper {
-  word-wrap: break-word;
-  overflow: auto;
-  flex: 1 1 auto;
-}
-
 .template-table {
   font-size: var(--font-size-small);
-  overflow-x: auto;
+  overflow-wrap: break-word;
   border-collapse: collapse;
   width: 100%;
 }

@@ -38,8 +38,14 @@ export default class GeoJSONForClustering extends GeoJSON {
         sumY += y;
       }
 
-      const centroid = new Feature(new Point([sumX / coordinates.length, sumY / coordinates.length]));
+      // OL-Cesium renders the underlying source. Expose the original as the
+      // sole member so the existing style and selection code can resolve it.
+      const centroid = new Feature({
+        geometry: new Point([sumX / coordinates.length, sumY / coordinates.length]),
+        features: [feature],
+      });
       centroid.setId(feature.getId());
+      feature.on("change", () => centroid.changed());
       this.originalsByCentroid.set(centroid, feature);
       return [centroid];
     });
@@ -52,4 +58,7 @@ export default class GeoJSONForClustering extends GeoJSON {
    * @returns The original MultiPoint for a generated centroid, or the input feature for an ordinary point.
    */
   getOriginalFeature = (feature: Feature): Feature => this.originalsByCentroid.get(feature) ?? feature;
+
+  createCluster = (geometry: Point, points: Feature[]): Feature =>
+    new Feature({ geometry, features: points.map(this.getOriginalFeature) });
 }
