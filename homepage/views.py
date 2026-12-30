@@ -39,17 +39,24 @@ LAYER_PREFETCH_FIELDS = (
 def v3(request, slug=None):
     user = _get_user(request)
     authorized_maps = _maps_with_prefetch(request)
-    
+
     if slug:
         visible_map = get_object_or_404(
             authorized_maps, slug=slug)
     else:
         visible_map = get_object_or_404(authorized_maps, is_main=True)
 
-    map_layers = MapLayer.authorized.for_request(request).filter(map=visible_map)
-    hidden_layer_ids = visible_map.map_layers.exclude(pk__in=map_layers).values('layer_id')
-    layers = list(_layers_with_prefetch(request).exclude(pk__in=hidden_layer_ids))
-    map_layers = map_layers.filter(layer_id__in=[layer.pk for layer in layers])
+    available_layers = _layers_with_prefetch(request)
+    if request.user.is_anonymous:
+        login_required_base_layers = visible_map.map_layers.filter(MapLayer.LOGIN_REQUIRED_BASE_LAYER)
+        available_layers = available_layers.exclude(pk__in=login_required_base_layers.values('layer_id'))
+
+    layers = list(available_layers)
+    available_layer_ids = {layer.pk for layer in layers}
+    map_layers = [
+        map_layer for map_layer in visible_map.map_layers.all()
+        if map_layer.layer_id in available_layer_ids
+    ]
 
     context = {
         'data': {

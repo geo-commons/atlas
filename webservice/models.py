@@ -1035,14 +1035,16 @@ class Template(models.Model):
 
 class MapLayerManager(models.Manager):
     def for_request(self, request: HttpRequest) -> models.QuerySet["MapLayer"]:
-        layers = self.filter(layer__in=Layer.authorized.for_request(request))
+        map_layers = self.filter(layer__in=Layer.authorized.for_request(request))
         if request.user.is_anonymous:
-            return layers.exclude(is_base=True, layer__login_required=True)
-        return layers
+            return map_layers.exclude(MapLayer.LOGIN_REQUIRED_BASE_LAYER)
+        return map_layers
 
 
 class MapLayer(models.Model):
     AUDITED = True
+    LOGIN_REQUIRED_BASE_LAYER = Q(is_base=True, layer__login_required=True)
+
     history = HistoricalRecords()
     objects = models.Manager()
     authorized = MapLayerManager()

@@ -102,26 +102,42 @@ class HomepageViewsTest(TestCase):
             closed_dataset=False,
             login_required=False,
         )
+        overlay = Layer.objects.create(
+            title='Login-required overlay',
+            layer_source=self.source,
+            closed_dataset=False,
+            login_required=True,
+        )
         MapLayer.objects.create(map=self.main_map, layer=private_layer, is_base=True, is_visible=True, settings={})
         MapLayer.objects.create(map=self.main_map, layer=public_layer, is_base=True, settings={})
+        MapLayer.objects.create(map=self.main_map, layer=overlay, settings={})
+        other_map = Map.objects.create(title='Other map', published=True)
+        MapLayer.objects.create(map=other_map, layer=overlay, is_base=True, settings={})
         url = '/atlas/@126910.00,505834.00,13z/base=private-base-layer'
 
-        for show_only_accessible in (True, False):
+        for show_only_accessible, expected_layers in (
+            (True, [public_layer]),
+            (False, [public_layer, overlay]),
+        ):
             with self.subTest(show_only_accessible=show_only_accessible):
                 with self.settings(SHOW_LAYERS_ONLY_WHEN_ACCESSIBLE=show_only_accessible):
                     response = self.client.get(url)
 
                 self.assertEqual(response.status_code, 200)
                 data = response.context['data']
-                self.assertEqual([layer['id'] for layer in data['layers']], [public_layer.slug])
-                self.assertEqual([layer['layer'] for layer in data['map']['layers']], [public_layer.pk])
+                self.assertCountEqual([layer['id'] for layer in data['layers']], [layer.slug for layer in expected_layers])
+                self.assertCountEqual(
+                    [layer['layer'] for layer in data['map']['layers']], [layer.pk for layer in expected_layers],
+                )
 
         self.client.force_login(get_user_model().objects.create_user(username='map-viewer'))
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         data = response.context['data']
-        self.assertCountEqual([layer['id'] for layer in data['layers']], [public_layer.slug, private_layer.slug])
-        self.assertCountEqual([layer['layer'] for layer in data['map']['layers']], [public_layer.pk, private_layer.pk])
+        self.assertCountEqual([layer['id'] for layer in data['layers']], [public_layer.slug, private_layer.slug, overlay.slug])
+        self.assertCountEqual(
+            [layer['layer'] for layer in data['map']['layers']], [public_layer.pk, private_layer.pk, overlay.pk],
+        )
 
     def test_matomo_configuration_is_safely_embedded_in_javascript(self):
         original_url = config.MATOMO_URL
