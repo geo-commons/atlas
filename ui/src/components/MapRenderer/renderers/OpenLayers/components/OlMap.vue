@@ -1,11 +1,13 @@
 <template>
   <div
+    id="interactive-map"
     ref="map"
     class="map"
     tabindex="0"
     role="application"
     aria-roledescription="map"
-    :aria-label="`Interactieve ${show3d ? '3D-' : ''}kaart - gebruik de pijltjestoetsen om te navigeren, + en - om in en uit te zoomen`"
+    :aria-label="`Interactieve ${show3d ? '3D-' : ''}kaart - gebruik de pijltjestoetsen om te navigeren, + of = om in te zoomen en - om uit te zoomen`"
+    @keydown.self.exact="onMapKeyDown"
     @keydown.self="handle3DKeyboardNavigation"
   >
     <slot></slot>
@@ -33,6 +35,7 @@ import { getPointResolution } from "ol/proj";
 import { getDefinitions } from "../../../../../utils/projections";
 import DoubleClickZoom from "ol/interaction/DoubleClickZoom";
 import DragPan from "ol/interaction/DragPan";
+import { zoomByDelta } from "ol/interaction/Interaction";
 import KeyboardPan from "ol/interaction/KeyboardPan";
 import KeyboardZoom from "ol/interaction/KeyboardZoom";
 import MouseWheelZoom from "ol/interaction/MouseWheelZoom";
@@ -121,6 +124,17 @@ export default {
     this.map.addControl(this.scaleline);
   },
   methods: {
+    onMapKeyDown(event) {
+      if (event.key !== "=") {
+        return;
+      }
+
+      event.preventDefault();
+      zoomByDelta(this.map.getView(), 1, undefined, this.show3d ? 0 : 100);
+      if (this.show3d) {
+        this.$emit("view-navigated");
+      }
+    },
     handle3DKeyboardNavigation(event) {
       if (!this.show3d || event.defaultPrevented) {
         return;
@@ -158,19 +172,17 @@ export default {
   height: 0;
 }
 
-.keyboard-user .map:focus {
+.map:focus-visible {
   outline: none;
   position: relative;
 }
 
-.keyboard-user .map:focus::before {
+.map:focus-visible::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   border: 3px solid var(--color-primary);
+  box-shadow: inset 0 0 0 2px white;
   pointer-events: none;
   z-index: 1000;
 }
