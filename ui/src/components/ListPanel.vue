@@ -65,7 +65,7 @@
         <span class="p-hidden-accessible" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
       </template>
       <template #option="{ option }">
-        <div>
+        <div @keydown.enter.stop @click="onOptionClick">
           <MarkdownTemplate
             class="tw-font-[var(--font-weight-bold)]"
             :source="titleTemplate"
@@ -171,6 +171,12 @@ const searchStatusMessage = computed(() =>
   filterQuery.value ? `Aantal resultaten: ${visibleOptions.value.length}` : "",
 );
 const showClearFiltersAction = computed(() => options.value.length === 0 && hasActiveLayerFilters.value);
+
+const onOptionClick = (event: MouseEvent) => {
+  if (event.target instanceof Element && event.target.closest("a[href]")) {
+    event.stopPropagation();
+  }
+};
 
 const showFeatureOnMap = (value: IListOption | null) => {
   // Listbox emits null when the user activates the selected result again.
