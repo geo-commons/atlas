@@ -48,21 +48,22 @@ def v3(request, slug=None):
 
     available_layers = _layers_with_prefetch(request)
     if request.user.is_anonymous:
-        login_required_base_layers = visible_map.map_layers.filter(MapLayer.LOGIN_REQUIRED_BASE_LAYER)
+        login_required_base_layers = visible_map.map_layers.filter(is_base=True, layer__login_required=True)
         available_layers = available_layers.exclude(pk__in=login_required_base_layers.values('layer_id'))
 
     layers = list(available_layers)
     available_layer_ids = {layer.pk for layer in layers}
-    map_layers = [
-        map_layer for map_layer in visible_map.map_layers.all()
-        if map_layer.layer_id in available_layer_ids
+    map_data = visible_map.to_dict()
+    map_data['layers'] = [
+        map_layer for map_layer in map_data['layers']
+        if map_layer['layer'] in available_layer_ids
     ]
 
     context = {
         'data': {
             'config': _get_config(request, visible_map),
             'user': user,
-            'map': visible_map.to_dict(map_layers=map_layers),
+            'map': map_data,
             'layers': [layer.to_dict(request.user, request) for layer in layers],
         }
     }
@@ -130,6 +131,14 @@ def _layers_with_prefetch(request):
 
 def _maps_with_prefetch(request):
     return Map.authorized.for_request(request).prefetch_related(
+        Prefetch(
+            'map_layers',
+            queryset=MapLayer.objects.select_related('map_category').order_by(
+                'map_category__ordering',
+                'ordering',
+                'layer__title',
+            ),
+        ),
         Prefetch(
             'map_categories',
             queryset=MapCategory.objects.select_related('category').order_by(
