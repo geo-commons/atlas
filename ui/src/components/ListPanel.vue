@@ -8,65 +8,73 @@
   >
     <p v-if="!layer" class="tw-mx-5 tw-my-[30px]">De lijstweergave is nog niet geconfigureerd.</p>
     <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
-    <!-- Let Tab follow the visible order: search field, clear button, then results. -->
-    <Listbox
-      v-else
-      ref="listbox"
-      class="!tw-flex tw-h-full tw-flex-col !tw-border-0 !tw-rounded-none !tw-shadow-none"
-      :pt="{
-        hiddenFirstFocusableEl: 'tw-hidden',
-        hiddenLastFocusableEl: 'tw-hidden',
-        list: { tabindex: 0 },
-        option: ({ context }) => ({ class: { 'focused-option': context.focused } }),
-        listContainer: 'tw-overscroll-y-contain',
-      }"
-      :model-value="selectedOption"
-      :options="visibleOptions"
-      data-key="feature.id"
-      empty-message="Geen resultaten gevonden."
-      selection-message="Resultaat geselecteerd"
-      empty-selection-message="Geen resultaat geselecteerd"
-      option-label="label"
-      :aria-label="layer.title"
-      :focus-on-hover="false"
-      scroll-height="none"
-      @update:model-value="showFeatureOnMap"
-    >
-      <template #header>
-        <div class="tw-relative">
-          <IconField>
-            <InputText
-              ref="searchField"
-              v-model="filterQuery"
-              fluid
-              type="text"
-              placeholder="Zoek in lijst"
-              role="searchbox"
-              autocomplete="off"
-              aria-label="Zoek in lijst"
-              @keydown="onSearchKeyDown"
-            />
-            <InputIcon>
-              <i v-if="!filterQuery" class="pi pi-search" aria-hidden="true"></i>
-            </InputIcon>
-          </IconField>
+    <div v-else class="tw-flex tw-h-full tw-flex-col tw-text-[var(--prime-text-color)]">
+      <div class="tw-relative tw-m-[var(--prime-list-header-padding)] tw-shrink-0">
+        <IconField>
+          <InputText
+            ref="searchField"
+            v-model="filterQuery"
+            fluid
+            type="text"
+            placeholder="Zoek in lijst"
+            role="searchbox"
+            autocomplete="off"
+            aria-label="Zoek in lijst"
+            @keydown.down.prevent="focusResult(0)"
+          />
+          <InputIcon>
+            <i v-if="!filterQuery" class="pi pi-search" aria-hidden="true"></i>
+          </InputIcon>
+        </IconField>
+        <button
+          v-if="filterQuery"
+          v-tippy="{ placement: 'bottom', theme: 'primary' }"
+          type="button"
+          class="tw-absolute tw-right-3 tw-top-1/2 tw-flex tw--translate-y-1/2 tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0"
+          content="Wis zoekopdracht"
+          aria-label="Wis zoekopdracht"
+          @mousedown.prevent
+          @click="clearSearch"
+        >
+          <i class="pi pi-times-circle" aria-hidden="true"></i>
+        </button>
+      </div>
+      <span class="tw-sr-only" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
+      <ul
+        v-if="visibleOptions.length"
+        ref="results"
+        :aria-label="layer.title"
+        aria-description="Gebruik de pijltjestoetsen om door de resultaten te gaan en Tab om naar een link te gaan."
+        class="tw-flex tw-flex-col tw-overflow-y-auto tw-overscroll-y-contain"
+      >
+        <li
+          v-for="(option, index) in visibleOptions"
+          :key="option.feature.id"
+          v-link-tabindex="index === activeIndex"
+          :class="[
+            'tw-relative tw-shrink-0 tw-px-4 tw-py-2',
+            'tw-border-0 tw-border-b tw-border-solid tw-border-[var(--color-grey-20)] last:tw-border-b-0',
+            'tw-transition-colors tw-duration-[var(--prime-transition-duration)] tw-ease-[ease] [&_a]:tw-relative',
+            'hover:tw-bg-[var(--color-hover)] hover:tw-text-[var(--prime-list-option-focus-color)]',
+            'focus-within:tw-bg-[var(--color-hover)] focus-within:tw-text-[var(--prime-list-option-focus-color)]',
+            selectedId === option.feature.id
+              ? 'tw-bg-[var(--color-hover)] tw-text-[var(--prime-list-option-focus-color)]'
+              : 'tw-text-[var(--prime-list-option-color)]',
+          ]"
+          @focusin="activeIndex = index"
+          @keydown.up.prevent="focusResult(index - 1)"
+          @keydown.down.prevent="focusResult(index + 1)"
+          @keydown.home.prevent="focusResult(0)"
+          @keydown.end.prevent="focusResult(visibleOptions.length - 1)"
+        >
           <button
-            v-if="filterQuery"
-            v-tippy="{ placement: 'bottom', theme: 'primary' }"
             type="button"
-            class="tw-absolute tw-right-3 tw-top-1/2 tw-flex tw--translate-y-1/2 tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0"
-            content="Wis zoekopdracht"
-            aria-label="Wis zoekopdracht"
-            @mousedown.prevent
-            @click="clearSearch"
-          >
-            <i class="pi pi-times-circle" aria-hidden="true"></i>
-          </button>
-        </div>
-        <span class="tw-sr-only" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
-      </template>
-      <template #option="{ option }">
-        <div @keydown.enter.stop @click="onOptionClick">
+            class="tw-absolute tw-inset-0 tw-bg-transparent"
+            :tabindex="index === activeIndex ? 0 : -1"
+            :aria-label="`Toon op de kaart: ${option.label}`"
+            :aria-current="selectedId === option.feature.id"
+            @click="showFeatureOnMap(option.feature)"
+          ></button>
           <MarkdownTemplate
             class="tw-font-[var(--font-weight-bold)]"
             :source="titleTemplate"
@@ -77,26 +85,25 @@
             :source="shortDescriptionTemplate"
             :data="option.feature.properties"
           />
-        </div>
-      </template>
-      <template #footer>
-        <div v-if="showClearFiltersAction" class="tw-px-4 tw-pb-4">
-          <Button
-            type="button"
-            label="Verwijder filters"
-            outlined
-            severity="secondary"
-            class="!tw-text-sm !tw-font-medium"
-            @click="clearFilters"
-          />
-        </div>
-      </template>
-    </Listbox>
+        </li>
+      </ul>
+      <p v-else class="tw-m-0 tw-px-4 tw-py-3" role="status">Geen resultaten gevonden.</p>
+      <div v-if="showClearFiltersAction" class="tw-px-4 tw-pb-4">
+        <Button
+          type="button"
+          label="Verwijder filters"
+          outlined
+          severity="secondary"
+          class="!tw-text-sm !tw-font-medium"
+          @click="clearFilters"
+        />
+      </div>
+    </div>
   </PanelDisplay>
 </template>
 
 <script setup lang="ts">
-import { computed, onWatcherCleanup, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, type DirectiveBinding, onWatcherCleanup, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { within } from "ol/format/filter";
 import type Geometry from "ol/geom/Geometry";
 import type { ILayer } from "@/types/layer";
@@ -115,11 +122,6 @@ interface IListFeature {
   properties: Record<string, unknown>;
 }
 
-interface IListOption {
-  feature: IListFeature;
-  label: string;
-}
-
 const props = defineProps<{
   layer?: ILayer | null;
   titleTemplate?: string;
@@ -134,10 +136,11 @@ const emit = defineEmits<{
 }>();
 const store = useMapStore(props.mapId);
 const panelDisplay = useTemplateRef("panelDisplay");
-const listbox = useTemplateRef("listbox");
+const results = useTemplateRef("results");
 const searchField = useTemplateRef("searchField");
 const features = shallowRef<IListFeature[]>([]);
-const selectedOption = shallowRef<IListOption | null>(null);
+const selectedId = ref<string | number | null>(null);
+const activeIndex = ref(0);
 const loading = ref(false);
 const error = ref("");
 const filterQuery = ref("");
@@ -169,19 +172,25 @@ const searchStatusMessage = computed(() =>
 );
 const showClearFiltersAction = computed(() => options.value.length === 0 && hasActiveLayerFilters.value);
 
-const onOptionClick = (event: MouseEvent) => {
-  if (event.target instanceof Element && event.target.closest("a[href]")) {
-    event.stopPropagation();
-  }
+watch(visibleOptions, () => {
+  activeIndex.value = 0;
+});
+
+// Markdown renders its own links. Only the active result's links belong in the tab order.
+const vLinkTabindex = (row: HTMLLIElement, { value }: DirectiveBinding<boolean>) => {
+  row.querySelectorAll("a[href]").forEach((link) => {
+    link.setAttribute("tabindex", value ? "0" : "-1");
+  });
 };
 
-const showFeatureOnMap = (value: IListOption | null) => {
-  // Listbox emits null when the user activates the selected result again.
-  const option = value ?? selectedOption.value;
-  if (!option || !props.layer) return;
-  // A fresh reference also restores the selection inside Listbox after a second activation.
-  selectedOption.value = { ...option };
-  emit("show-feature-on-map", option.feature, props.layer);
+const focusResult = (index: number) => {
+  results.value?.children[index]?.querySelector("button")?.focus();
+};
+
+const showFeatureOnMap = (feature: IListFeature) => {
+  if (!props.layer) return;
+  selectedId.value = feature.id;
+  emit("show-feature-on-map", feature, props.layer);
 };
 
 const clearSearch = () => {
@@ -193,13 +202,6 @@ const clearFilters = () => {
   if (!props.layer) return;
   panelDisplay.value?.focusCloseButton();
   store.resetFiltersForLayer(props.layer.id);
-};
-
-const onSearchKeyDown = (event: KeyboardEvent) => {
-  if (event.key !== "ArrowDown") return;
-  event.preventDefault();
-  const root: HTMLElement | undefined = listbox.value?.$el;
-  root?.querySelector<HTMLElement>('[role="listbox"]')?.focus();
 };
 
 const layerFilter = computed(() => {
@@ -220,7 +222,7 @@ const layerFilter = computed(() => {
 const fetchFeatures = async () => {
   const layer = props.layer;
   features.value = [];
-  selectedOption.value = null;
+  selectedId.value = null;
   error.value = "";
   if (!layer) {
     loading.value = false;
