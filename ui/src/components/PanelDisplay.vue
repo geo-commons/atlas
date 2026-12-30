@@ -1,5 +1,5 @@
 <template>
-  <div class="panel" :class="{ expand }" role="region" :aria-label="title" @keydown.esc.stop="emit('hidePanel')">
+  <div class="panel" :class="{ expand }" role="region" :aria-label="title" @keydown.esc.stop="emit('hide-panel')">
     <div class="panel-header tw-relative">
       <slot name="header">
         <button
@@ -22,7 +22,7 @@
           :aria-label="title + ' sluiten'"
           class="close-btn"
           size="large"
-          @on-button-click="emit('hidePanel')"
+          @on-button-click="emit('hide-panel')"
         >
           <close-icon class="icon __black" />
         </PrimaryButton>
@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import PrimaryButton from "./PrimaryButton.vue";
 import Spinner from "@/components/Spinner.vue";
 import CloseIcon from "../assets/icons/close-icon.svg";
@@ -45,19 +45,15 @@ import ChevronUpIcon from "../assets/icons/chevron-up-icon.svg";
 import ChevronDownIcon from "../assets/icons/chevron-down-icon.svg";
 
 defineProps<{ title: string; loading: boolean; badge?: number }>();
-const emit = defineEmits<{ hidePanel: [] }>();
+const emit = defineEmits<{ "hide-panel": [] }>();
 const expand = ref(false);
-const closeButton = ref<InstanceType<typeof PrimaryButton> | null>(null);
+const closeButton = useTemplateRef("closeButton");
 const focusCloseButton = () => closeButton.value?.$el.focus();
 onMounted(focusCloseButton);
 defineExpose({ focusCloseButton });
 </script>
 
 <style scoped>
-.p-badge {
-  background-color: var(--color-primary);
-}
-
 .panel {
   z-index: 2;
   background: white;
@@ -121,7 +117,7 @@ h3 {
   overflow-y: auto;
 }
 
-:deep(.p-listbox:has(:focus-visible) [data-p-focused="true"]) {
+:deep([role="listbox"]:focus-visible .focused-option) {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }

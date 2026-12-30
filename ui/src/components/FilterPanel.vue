@@ -1,5 +1,5 @@
 <template>
-  <PanelDisplay title="Verfijn resultaten" :loading="loading" :badge="count" @hide-panel="emit('hidePanel')">
+  <PanelDisplay title="Verfijn resultaten" :loading="loading" :badge="count" @hide-panel="emit('hide-panel')">
     <p v-if="!layer || !facets?.length" class="tw-mx-5 tw-my-[30px]">Er zijn nog geen filters geconfigureerd.</p>
     <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
     <div v-else>
@@ -15,7 +15,7 @@
           class="!tw-border-0 !tw-rounded-none !tw-shadow-none"
           :pt="{
             list: '!tw-py-0',
-            option: 'tw-gap-2',
+            option: ({ context }) => ({ class: ['tw-gap-2', { 'focused-option': context.focused }] }),
             optionBlankIcon:
               'tw-rounded-[var(--radius-small)] tw-border tw-border-solid tw-border-[var(--color-text-grey)]',
             optionCheckIcon:
@@ -51,7 +51,7 @@ import ExpandButton from "./ExpandButton.vue";
 import PanelDisplay from "./PanelDisplay.vue";
 
 const props = defineProps<{ mapId: string; facets?: string[]; layer?: ILayer | null; user?: IUser }>();
-const emit = defineEmits<{ hidePanel: [] }>();
+const emit = defineEmits<{ "hide-panel": [] }>();
 const store = useMapStore(props.mapId);
 const facetValues = shallowRef<Record<string, string[]>>({});
 const loading = ref(false);

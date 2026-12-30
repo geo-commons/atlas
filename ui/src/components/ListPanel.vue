@@ -4,7 +4,7 @@
     class="min-[1025px]:tw-w-[var(--width-detail)]"
     :title="layer?.title || 'Lijstweergave'"
     :loading="loading"
-    @hide-panel="emit('hidePanel')"
+    @hide-panel="emit('hide-panel')"
   >
     <p v-if="!layer" class="tw-mx-5 tw-my-[30px]">De lijstweergave is nog niet geconfigureerd.</p>
     <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
@@ -17,6 +17,7 @@
         hiddenFirstFocusableEl: 'tw-hidden',
         hiddenLastFocusableEl: 'tw-hidden',
         list: { tabindex: 0 },
+        option: ({ context }) => ({ class: { 'focused-option': context.focused } }),
         listContainer: 'tw-overscroll-y-contain',
       }"
       :model-value="selectedOption"
@@ -37,7 +38,7 @@
             <InputText
               ref="searchField"
               v-model="filterQuery"
-              class="p-listbox-filter"
+              fluid
               type="text"
               placeholder="Zoek in lijst"
               role="searchbox"
@@ -62,7 +63,7 @@
             <i class="pi pi-times-circle" aria-hidden="true"></i>
           </button>
         </div>
-        <span class="p-hidden-accessible" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
+        <span class="tw-sr-only" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
       </template>
       <template #option="{ option }">
         <div @keydown.enter.stop @click="onOptionClick">
@@ -95,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onWatcherCleanup, ref, shallowRef, watch } from "vue";
+import { computed, onWatcherCleanup, ref, shallowRef, useTemplateRef, watch } from "vue";
 import { within } from "ol/format/filter";
 import type Geometry from "ol/geom/Geometry";
 import type { ILayer } from "@/types/layer";
@@ -119,10 +120,6 @@ interface IListOption {
   label: string;
 }
 
-interface IListboxInstance {
-  $el: HTMLElement;
-}
-
 const props = defineProps<{
   layer?: ILayer | null;
   titleTemplate?: string;
@@ -132,13 +129,13 @@ const props = defineProps<{
   user?: IUser;
 }>();
 const emit = defineEmits<{
-  hidePanel: [];
+  "hide-panel": [];
   "show-feature-on-map": [feature: IListFeature, layer: ILayer];
 }>();
 const store = useMapStore(props.mapId);
-const panelDisplay = ref<{ focusCloseButton: () => void } | null>(null);
-const listbox = ref<IListboxInstance | null>(null);
-const searchField = ref<{ $el: HTMLInputElement } | null>(null);
+const panelDisplay = useTemplateRef("panelDisplay");
+const listbox = useTemplateRef("listbox");
+const searchField = useTemplateRef("searchField");
 const features = shallowRef<IListFeature[]>([]);
 const selectedOption = shallowRef<IListOption | null>(null);
 const loading = ref(false);
@@ -201,7 +198,8 @@ const clearFilters = () => {
 const onSearchKeyDown = (event: KeyboardEvent) => {
   if (event.key !== "ArrowDown") return;
   event.preventDefault();
-  listbox.value?.$el.querySelector<HTMLElement>(".p-listbox-list")?.focus();
+  const root: HTMLElement | undefined = listbox.value?.$el;
+  root?.querySelector<HTMLElement>('[role="listbox"]')?.focus();
 };
 
 const layerFilter = computed(() => {
