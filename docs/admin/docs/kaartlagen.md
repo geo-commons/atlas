@@ -43,7 +43,7 @@ Onder weergave vallen alle standaard weergaveopties voor de kaartlaag te configu
 
 !!! note "Objecten met meerdere punten"
 
-    Clustering werkt voor objecten met één punt (`Point`) en voor objecten met meerdere punten (`MultiPoint`). Een object met meerdere punten telt één keer mee. Atlas gebruikt het middelpunt van die punten om te bepalen of het object bij een cluster hoort. Staat het object los op de kaart, dan verschijnt het symbool op datzelfde middelpunt.
+    Clustering werkt voor objecten met één punt (`Point`) en voor objecten met meerdere punten (`MultiPoint`). Atlas gebruikt het middelpunt om te bepalen bij welk cluster een MultiPoint hoort. Het object telt één keer mee in dat cluster. Zodra het object los staat, zie je alle punten op hun oorspronkelijke plek. Klik je op een van die punten, dan selecteer je het hele object.
 
 
 - **Geselecteerde objecten niet highlighten:** Met het aanzetten van deze optie worden features van deze kaartlaag nog steeds opgehaald en getoond in de detail- en dataweergave, maar niet met de blauwe highlightstijl op de kaart weergegeven. Dit geldt ook wanneer een gebruiker vanuit de lijst-, detail- of dataweergave op **Bekijk** klikt. _Standaard_: uit.

@@ -38,10 +38,11 @@ export default class GeoJSONForClustering extends GeoJSON {
         sumY += y;
       }
 
-      // OL-Cesium renders the underlying source. Expose the original as the
-      // sole member so the existing style and selection code can resolve it.
+      // OL-Cesium renders the underlying source directly. Give it the full
+      // geometry and expose the original feature for styling and selection.
       const centroid = new Feature({
         geometry: new Point([sumX / coordinates.length, sumY / coordinates.length]),
+        olcs_3d_geometry: geometry,
         features: [feature],
       });
       centroid.setId(feature.getId());
@@ -62,10 +63,19 @@ export default class GeoJSONForClustering extends GeoJSON {
   /**
    * Builds a cluster with the original WFS features available for styling and selection.
    *
+   * @remarks
+   * A lone MultiPoint draws all its original points. Clusters with several members draw at the cluster position.
+   *
    * @param geometry - The cluster position calculated by OpenLayers.
    * @param points - The point features OpenLayers grouped into the cluster, including any MultiPoint centroids.
-   * @returns The cluster feature at the given position with the original features as members.
+   * @returns The feature to draw on the map, with the original WFS features as members.
    */
-  createCluster = (geometry: Point, points: Feature[]): Feature =>
-    new Feature({ geometry, features: points.map(this.getOriginalFeature) });
+  createCluster = (geometry: Point, points: Feature[]): Feature => {
+    const features = points.map(this.getOriginalFeature);
+    const originalGeometry = features.length === 1 ? features[0].getGeometry() : undefined;
+    return new Feature({
+      geometry: originalGeometry instanceof MultiPoint ? originalGeometry.clone() : geometry,
+      features,
+    });
+  };
 }

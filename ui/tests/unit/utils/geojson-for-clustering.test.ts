@@ -34,6 +34,7 @@ it("deduplicates centroids from overlapping loads by the original feature ID", (
   expect(original.getId()).toBe("mills.1");
   expect(original.get("category")).toBe("mill");
   expect(original.getGeometry()).toBeInstanceOf(MultiPoint);
+  expect(centroid.get("olcs_3d_geometry")).toBe(original.getGeometry());
 });
 
 it("groups a MultiPoint by its centroid and exposes the original cluster member", () => {
@@ -64,4 +65,13 @@ it("groups a MultiPoint by its centroid and exposes the original cluster member"
   expect(membersByX.get(105)).toHaveLength(2);
   expect(membersByX.get(105)).toContain(pointNearCentroid);
   expect(membersByX.get(105)).toContain(format.getOriginalFeature(centroid));
+
+  clusters.loadFeatures([-40, -40, 240, 40], 0.1, getProjection("EPSG:3857")!);
+  const original = format.getOriginalFeature(centroid);
+  const standalone = clusters.getFeatures().find((cluster) => cluster.get("features")[0] === original);
+  expect(standalone?.get("features")).toEqual([original]);
+  expect((standalone?.getGeometry() as MultiPoint).getCoordinates()).toEqual([
+    [0, 0],
+    [200, 0],
+  ]);
 });
