@@ -103,7 +103,8 @@ import { useMapStore } from "@/stores/map_store";
 import { getFetchParameters } from "@/utils/auth";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { getWfsTimeFilter } from "@/utils/wms-time";
-import { renderTemplate } from "@/utils/template-renderer";
+import { markdownToPlainText } from "@/utils/markdown-plain-text";
+import { renderHtmlTemplate } from "@/utils/template-renderer";
 import MarkdownTemplate from "./MarkdownTemplate.vue";
 import PanelDisplay from "./PanelDisplay.vue";
 
@@ -146,7 +147,7 @@ const getLabel = (feature: IListFeature) => {
   try {
     return (
       [props.titleTemplate, props.shortDescriptionTemplate]
-        .map((template) => renderTemplate(template, feature.properties))
+        .map((template) => markdownToPlainText(renderHtmlTemplate(template, feature.properties)))
         .join(" ")
         .trim() || String(feature.id)
     );

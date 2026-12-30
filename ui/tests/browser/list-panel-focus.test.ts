@@ -1,0 +1,73 @@
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { page } from "vitest/browser";
+import { createApp } from "vue";
+import PrimeVue from "openvue/config";
+import ListPanel from "@/components/ListPanel.vue";
+import { EPanelFilterOperator } from "@/types/mapStore";
+import { useMapStore } from "@/stores/map_store";
+import { createLayer } from "../unit/factories/layer.factory";
+
+const layer = createLayer({
+  id: "id_scholen",
+  name: "topp:scholen",
+  title: "Scholen",
+  url: "http://localhost/geoserver/wfs",
+  is_time_enabled: false,
+});
+
+const jsonResponse = (features: Array<{ id: string; properties: Record<string, unknown> }>) =>
+  ({
+    ok: true,
+    json: async () => ({ features }),
+  }) as Response;
+
+const mountFilteredEmptyList = async (reload: () => Promise<Response>) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("FILTER")) return jsonResponse([]);
+      return reload();
+    }),
+  );
+
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useMapStore("focus-test").updateFiltersForLayer(layer.id, {
+    plaatsnaam: { operator: EPanelFilterOperator.Equals, values: ["Middenbeemster"] },
+  });
+
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const app = createApp(ListPanel, {
+    mapId: "focus-test",
+    layer,
+    titleTemplate: "**{{ naam }}**",
+    shortDescriptionTemplate: "{{ plaats }}",
+  });
+  app.use(pinia);
+  app.use(PrimeVue);
+  app.mount(container);
+  onTestFinished(() => {
+    app.unmount();
+    container.remove();
+  });
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("matches a search across a formatted title and its description", async () => {
+  await mountFilteredEmptyList(async () =>
+    jsonResponse([
+      { id: "1", properties: { naam: "School", plaats: "Amsterdam" } },
+      { id: "2", properties: { naam: "School", plaats: "Utrecht" } },
+    ]),
+  );
+  await page.getByRole("button", { name: "Verwijder filters" }).click();
+  await page.getByRole("searchbox").fill("School Amsterdam");
+  await expect.element(page.getByRole("option", { name: "School Amsterdam" })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: "School Utrecht" })).not.toBeInTheDocument();
+});
