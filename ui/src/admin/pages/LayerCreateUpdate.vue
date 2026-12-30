@@ -624,7 +624,7 @@ export default {
               required: false,
               getDisabled: (values) => values.source_type !== "WFS",
               infoText:
-                "Cluster objecten die dicht bij elkaar staan op de kaart, deze optie is alleen beschikbaar voor WFS lagen.",
+                "Beschikbaar voor WFS kaartlagen. Met clustering ingeschakeld toont Atlas alleen objecten met één punt (Point) of meerdere punten (MultiPoint).",
             },
             {
               label: "Geselecteerde objecten niet highlighten",

@@ -39,7 +39,7 @@ Onder weergave vallen alle standaard weergaveopties voor de kaartlaag te configu
 - **Transparantie:** Onder het veld transparantie configureer je hoe transparent de kaartlaag is. _Veld eisen_: Dit veld kan een waarde hebben tussen de 0 en 1 en één cijfer achter de komma, bijvoorbeeld: Een waarde van 0.1 is goed, een waarde van 0.21 niet. _Standaard_: 0.9.
 
 - **Is selecteerbaar:** Met het aanzetten van de "is selecteerbaar" optie, zorg je ervoor dat de betreffende kaartlaag selecteerbaar is en je features op deze kaartlaag kan selecteren. _Standaard_: aan.
-- **Objecten clusteren:** Groepeert objecten die dicht bij elkaar staan tot één symbool met het aantal objecten. Bij inzoomen worden clusters automatisch opgesplitst. Deze optie is alleen beschikbaar voor een laag met brontype **WFS**. _Standaard_: uit.
+- **Objecten clusteren:** Beschikbaar voor WFS kaartlagen. Met clustering ingeschakeld toont Atlas alleen objecten met één punt (Point) of meerdere punten (MultiPoint).
 
 !!! note "Objecten met meerdere punten"
 
