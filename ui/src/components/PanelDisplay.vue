@@ -1,76 +1,54 @@
 <template>
-  <div class="panel" :class="{ expand }">
-    <div class="panel-header" @click="toggleExpand">
+  <div class="panel" :class="{ expand }" role="region" :aria-label="title" @keydown.esc.stop="emit('hidePanel')">
+    <div class="panel-header tw-relative">
       <slot name="header">
-        <ChevronUpIcon v-if="!expand" class="expand-icon" />
-        <ChevronDownIcon v-else class="expand-icon" />
-
+        <button
+          type="button"
+          class="expand-icon after:tw-absolute after:tw-inset-0"
+          :aria-label="expand ? 'Paneel verkleinen' : 'Paneel vergroten'"
+          @click="expand = !expand"
+        >
+          <ChevronUpIcon v-if="!expand" />
+          <ChevronDownIcon v-else />
+        </button>
         <h3>
           {{ title }}
         </h3>
         <div v-if="badge" class="counter tw-me-3">
           {{ badge }}
         </div>
-        <PrimaryButton class="close-btn" size="large" @on-button-click="hidePanel">
+        <PrimaryButton
+          ref="closeButton"
+          :aria-label="title + ' sluiten'"
+          class="close-btn"
+          size="large"
+          @on-button-click="emit('hidePanel')"
+        >
           <close-icon class="icon __black" />
         </PrimaryButton>
       </slot>
     </div>
-    <div ref="content" class="content">
-      <slot v-if="!loading"></slot>
-      <Spinner v-else :size="'medium'" />
+    <!-- Keep OpenVue's absolutely positioned focus targets inside the scrollable panel. -->
+    <div v-show="!loading" class="content" tabindex="-1">
+      <slot />
     </div>
+    <Spinner v-if="loading" class="!tw-min-h-0 tw-flex-1" size="medium" />
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
 import PrimaryButton from "./PrimaryButton.vue";
 import Spinner from "@/components/Spinner.vue";
 import CloseIcon from "../assets/icons/close-icon.svg";
 import ChevronUpIcon from "../assets/icons/chevron-up-icon.svg";
 import ChevronDownIcon from "../assets/icons/chevron-down-icon.svg";
 
-export default {
-  name: "PanelDisplay",
-  components: {
-    ChevronUpIcon,
-    ChevronDownIcon,
-    CloseIcon,
-    PrimaryButton,
-    Spinner,
-  },
-  props: {
-    id: Number,
-    title: String,
-    goBack: Function,
-    loading: Boolean,
-    badge: Number,
-  },
-  emits: ["hidePanel"],
-  data() {
-    return {
-      expand: false,
-    };
-  },
-  watch: {
-    id(newValue, oldValue) {
-      if (newValue != oldValue) {
-        this.scrollToTop();
-      }
-    },
-  },
-  methods: {
-    toggleExpand() {
-      this.expand = !this.expand;
-    },
-    hidePanel() {
-      this.$emit("hidePanel");
-    },
-    scrollToTop() {
-      this.$refs["content"].scrollTo(0, 0);
-    },
-  },
-};
+defineProps<{ title: string; loading: boolean; badge?: number }>();
+const emit = defineEmits<{ hidePanel: [] }>();
+const expand = ref(false);
+const closeButton = ref<InstanceType<typeof PrimaryButton> | null>(null);
+onMounted(() => closeButton.value?.$el.focus());
 </script>
 
 <style scoped>
@@ -136,6 +114,13 @@ h3 {
 }
 
 .content {
+  position: relative;
+  flex: 1;
   overflow-y: auto;
+}
+
+:deep(.p-listbox:has(:focus-visible) [data-p-focused="true"]) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 </style>

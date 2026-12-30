@@ -120,7 +120,7 @@
         :short-description-template="settings.short_description"
         :user="user"
         @hide-panel="toggleList"
-        @show-feature-on-map="showFeatureOnMap"
+        @show-feature-on-map="showFeatureFromList"
       />
       <FilterPanel
         v-if="showFilters"
@@ -208,6 +208,7 @@
             </div>
             <PrimaryButton
               v-if="!is3DViewActive && features.list && !showList"
+              ref="openList"
               size="large"
               label="Lijst"
               drop-shadow
@@ -217,6 +218,7 @@
             </PrimaryButton>
             <PrimaryButton
               v-if="!is3DViewActive && features.filters && !showFilters"
+              ref="openFilters"
               size="large"
               label="Verfijn"
               drop-shadow
@@ -1293,9 +1295,15 @@ export default {
     },
     toggleList() {
       this.showList = !this.showList;
+      if (!this.showList) {
+        this.$nextTick(() => this.$refs.openList?.$el.focus());
+      }
     },
     toggleFilters() {
       this.showFilters = !this.showFilters;
+      if (!this.showFilters) {
+        this.$nextTick(() => this.$refs.openFilters?.$el.focus());
+      }
     },
     toggleAbout() {
       this.showAbout = !this.showAbout;
@@ -1380,6 +1388,11 @@ export default {
     },
     onFit(position) {
       this.$refs.map.fit(position, { maxZoom: 19, duration: 1000 });
+    },
+    showFeatureFromList(feature, layer) {
+      // Keep List and Refine usable: open object information at the default width.
+      this.toggleInfoPanel(false);
+      this.showFeatureOnMap(feature, layer);
     },
     async showFeatureOnMap(feature, layer) {
       this.clear3DTilesSelection();

@@ -1,188 +1,124 @@
 <template>
-  <PanelDisplay
-    title="Verfijn resultaten"
-    :loading="loading"
-    :badge="countOfActiveSelectedFiltersForLayer"
-    @hide-panel="hidePanel"
-  >
-    <p v-if="facets.length <= 0 || !layer" class="info-text">Er zijn nog geen filters geconfigureerd.</p>
-    <div v-if="layer">
-      <ExpandButton v-for="facet in facets" :key="facet" :title="getTitle(facet)" is-open>
-        <ul v-if="facetValues[facet]">
-          <li v-for="value in facetValues[facet]" :key="value">
-            <CheckboxField
-              :name="facet"
-              :value="value"
-              :checked="
-                store.layerFilters &&
-                store.layerFilters[layer.id] &&
-                store.layerFilters[layer.id]['filters'][facet] &&
-                isFacetValueSelected(store.layerFilters[layer.id]['filters'][facet], value)
-              "
-              @click="onChangeFilter"
-            />
-          </li>
-        </ul>
+  <PanelDisplay title="Verfijn resultaten" :loading="loading" :badge="count" @hide-panel="emit('hidePanel')">
+    <p v-if="!layer || !facets?.length" class="tw-mx-5 tw-my-[30px]">Er zijn nog geen filters geconfigureerd.</p>
+    <div v-else>
+      <ExpandButton
+        v-for="(facet, index) in facets"
+        :id="`filter-${mapId}-${index}`"
+        :key="facet"
+        :title="getTitle(facet)"
+        is-open
+      >
+        <Listbox
+          v-if="facetValues[facet]"
+          class="!tw-border-0 !tw-rounded-none !tw-shadow-none"
+          :pt="{
+            list: '!tw-py-0',
+            option: 'tw-gap-2',
+            optionBlankIcon:
+              'tw-rounded-[var(--radius-small)] tw-border tw-border-solid tw-border-[var(--color-text-grey)]',
+            optionCheckIcon:
+              '!tw-m-0 tw-rounded-[var(--radius-small)] tw-bg-[var(--color-primary)] tw-p-0.5 !tw-text-white',
+          }"
+          scroll-height="none"
+          selection-message="Aantal geselecteerde waarden: {0}"
+          empty-selection-message="Geen waarden geselecteerd"
+          multiple
+          checkmark
+          :focus-on-hover="false"
+          :aria-label="getTitle(facet)"
+          :options="facetValues[facet]"
+          :model-value="getSelection(facet)"
+          empty-message="Geen waarden beschikbaar."
+          @update:model-value="updateFilter(facet, $event)"
+        />
       </ExpandButton>
     </div>
   </PanelDisplay>
 </template>
 
-<script>
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from "vue";
 import { useMapStore } from "@/stores/map_store";
+import type { ILayer } from "@/types/layer";
+import type { IUser } from "@/types/user";
 import { EPanelFilterOperator } from "@/types/mapStore";
+import { getFetchParameters } from "@/utils/auth";
 import { formatRawString } from "@/utils/string-helpers";
-import CheckboxField from "./CheckboxField";
-import ExpandButton from "./ExpandButton";
-import PanelDisplay from "./PanelDisplay";
+import ExpandButton from "./ExpandButton.vue";
+import PanelDisplay from "./PanelDisplay.vue";
 
-export default {
-  name: "FilterPanel",
-  components: {
-    PanelDisplay,
-    ExpandButton,
-    CheckboxField,
-  },
-  props: {
-    mapId: String,
-    facets: Array,
-    layer: Object,
-    user: Object,
-  },
-  emits: ["hidePanel"],
-  data() {
-    return {
-      facetValues: {},
-      loading: false,
-      store: null,
-    };
-  },
-  computed: {
-    countOfActiveSelectedFiltersForLayer() {
-      return this.store && this.facets
-        ? this.store.getActiveSelectedItemCountPerFilterForLayer(this.layer?.id, this.facets)
-        : 0;
-    },
-  },
-  watch: {
-    facets: {
-      handler() {
-        this.fetchFacetValues();
-      },
-      deep: true,
-    },
-  },
-  mounted() {
-    this.fetchFacetValues();
-  },
-  created() {
-    this.store = useMapStore(this.mapId);
-  },
-  methods: {
-    hidePanel() {
-      this.$emit("hidePanel");
-    },
-    async fetchFacetValues() {
-      if (!this.layer || !this.facets || !this.facets.length > 0) {
-        return;
-      }
-
-      this.loading = true;
-
-      const params = new URLSearchParams([
-        ["service", "WFS"],
-        ["version", "1.0.0"],
-        ["request", "GetFeature"],
-        ["typename", this.layer.name],
-        ["outputFormat", "application/json"],
-      ]);
-
-      const facetValues = {};
-
-      try {
-        const url = new URL(this.layer.url);
-        url.search = params.toString();
-
-        const result = await fetch(url.toString(), this.getFetchParameters());
-        const data = await result.json();
-
-        this.facets.forEach((facet) => {
-          facetValues[facet] = [];
-        });
-
-        data.features.forEach((feature) => {
-          this.facets.forEach((facet) => {
-            if (!feature.properties[facet]) {
-              return;
-            }
-
-            const value = feature.properties[facet];
-            if (!facetValues[facet].includes(value) && facetValues[facet].length < 100) {
-              facetValues[facet].push(value);
-            }
-          });
-        });
-
-        this.facets.forEach((facet) => {
-          facetValues[facet].sort();
-        });
-      } catch (e) {
-        console.error(e);
-      }
-
-      this.facetValues = facetValues;
-      this.loading = false;
-    },
-    getFetchParameters() {
-      if (this.layer.source && this.layer.source.authenticate && this.user && this.user.token) {
-        return {
-          headers: { Authorization: `Bearer ${this.user.token}` },
-        };
-      }
-
-      return {};
-    },
-    onChangeFilter(e) {
-      const { name, value, checked } = e.target;
-
-      let newFilters = { ...this.store.getFiltersForLayer(this.layer.id) };
-
-      if (!newFilters[name]) {
-        newFilters[name] = {
-          operator: EPanelFilterOperator.Equals,
-          values: [],
-        };
-      }
-
-      if (checked && !newFilters[name].values.includes(value)) {
-        newFilters[name].values.push(value);
-      }
-
-      if (!checked && newFilters[name].values.includes(value)) {
-        newFilters[name].values = newFilters[name].values.filter((v) => v !== value);
-      }
-
-      // somehow there sometimes ends up an element with key "undefined" in newFilters, this breaks Atlas. We also don't want filterKeys in this array with no values.
-      delete newFilters["undefined"];
-
-      this.store.updateFiltersForLayer(this.layer.id, newFilters);
-    },
-    getTitle(facet) {
-      if (this.layer.friendly_fields && this.layer.friendly_fields[facet]) {
-        return this.layer.friendly_fields[facet];
-      }
-
-      return formatRawString(facet);
-    },
-    isFacetValueSelected(filterValue, value) {
-      return filterValue?.operator === EPanelFilterOperator.Equals && filterValue.values.includes(value);
-    },
-  },
+const props = defineProps<{ mapId: string; facets?: string[]; layer?: ILayer | null; user?: IUser }>();
+const emit = defineEmits<{ hidePanel: [] }>();
+const store = useMapStore(props.mapId);
+const facetValues = shallowRef<Record<string, string[]>>({});
+const loading = ref(false);
+const count = computed(() =>
+  props.layer && props.facets ? store.getActiveSelectedItemCountPerFilterForLayer(props.layer.id, props.facets) : 0,
+);
+const getTitle = (facet: string) => props.layer?.friendly_fields?.[facet] || formatRawString(facet);
+const getSelection = (facet: string) => {
+  const filter = props.layer && store.getFiltersForLayer(props.layer.id)[facet];
+  return filter?.operator === EPanelFilterOperator.Equals ? filter.values : [];
 };
-</script>
+const updateFilter = (facet: string, values: string[]) => {
+  if (!props.layer) return;
+  const filters = { ...store.getFiltersForLayer(props.layer.id) };
+  if (values.length) filters[facet] = { operator: EPanelFilterOperator.Equals, values };
+  else delete filters[facet];
+  store.updateFiltersForLayer(props.layer.id, filters);
+};
 
-<style scoped>
-.info-text {
-  margin: 30px 20px;
-}
-</style>
+const fetchFacetValues = async () => {
+  if (!props.layer || !props.facets?.length) return;
+
+  loading.value = true;
+
+  const params = new URLSearchParams([
+    ["service", "WFS"],
+    ["version", "1.0.0"],
+    ["request", "GetFeature"],
+    ["typename", props.layer.name],
+    ["outputFormat", "application/json"],
+  ]);
+
+  const newFacetValues: Record<string, string[]> = {};
+
+  try {
+    const url = new URL(props.layer.url);
+    url.search = params.toString();
+
+    const result = await fetch(url.toString(), getFetchParameters(props.layer, props.user));
+    if (!result.ok) throw new Error(result.statusText);
+    const data = await result.json();
+
+    props.facets.forEach((facet) => {
+      newFacetValues[facet] = [];
+    });
+
+    data.features.forEach((feature: { properties: Record<string, unknown> }) => {
+      props.facets?.forEach((facet) => {
+        if (!feature.properties[facet]) {
+          return;
+        }
+
+        const value = String(feature.properties[facet]);
+        if (!newFacetValues[facet].includes(value) && newFacetValues[facet].length < 100) {
+          newFacetValues[facet].push(value);
+        }
+      });
+    });
+
+    props.facets.forEach((facet) => {
+      newFacetValues[facet].sort();
+    });
+  } catch (e) {
+    console.error(e);
+  }
+
+  facetValues.value = newFacetValues;
+  loading.value = false;
+};
+
+watch(() => props.facets, fetchFacetValues, { deep: true, immediate: true });
+</script>
