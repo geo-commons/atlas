@@ -44,6 +44,7 @@ import type { ILayer } from "@/types/layer";
 import type { IUser } from "@/types/user";
 import { EPanelFilterOperator } from "@/types/mapStore";
 import { getFetchParameters } from "@/utils/auth";
+import { getFacetOptions, getFacetSelection } from "@/utils/filter-facets";
 import { formatRawString } from "@/utils/string-helpers";
 import ExpandButton from "./ExpandButton.vue";
 import PanelDisplay from "./PanelDisplay.vue";
@@ -57,10 +58,8 @@ const count = computed(() =>
   props.layer && props.facets ? store.getActiveSelectedItemCountPerFilterForLayer(props.layer.id, props.facets) : 0,
 );
 const getTitle = (facet: string) => props.layer?.friendly_fields?.[facet] || formatRawString(facet);
-const getSelection = (facet: string) => {
-  const filter = props.layer && store.getFiltersForLayer(props.layer.id)[facet];
-  return filter?.operator === EPanelFilterOperator.Equals ? filter.values.map(String) : [];
-};
+const getSelection = (facet: string) =>
+  props.layer ? getFacetSelection(store.getFiltersForLayer(props.layer.id)[facet]) : [];
 const updateFilter = (facet: string, values: string[]) => {
   if (!props.layer) return;
   const filters = { ...store.getFiltersForLayer(props.layer.id) };
@@ -93,25 +92,7 @@ const fetchFacetValues = async () => {
     const data = await result.json();
 
     props.facets.forEach((facet) => {
-      newFacetValues[facet] = [];
-    });
-
-    data.features.forEach((feature: { properties: Record<string, unknown> }) => {
-      props.facets?.forEach((facet) => {
-        const rawValue = feature.properties[facet];
-        if (rawValue == null || rawValue === "") {
-          return;
-        }
-
-        const value = String(rawValue);
-        if (!newFacetValues[facet].includes(value) && newFacetValues[facet].length < 100) {
-          newFacetValues[facet].push(value);
-        }
-      });
-    });
-
-    props.facets.forEach((facet) => {
-      newFacetValues[facet].sort();
+      newFacetValues[facet] = getFacetOptions(data.features, facet);
     });
   } catch (e) {
     console.error(e);
