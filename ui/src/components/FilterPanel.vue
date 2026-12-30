@@ -59,7 +59,7 @@ const count = computed(() =>
 const getTitle = (facet: string) => props.layer?.friendly_fields?.[facet] || formatRawString(facet);
 const getSelection = (facet: string) => {
   const filter = props.layer && store.getFiltersForLayer(props.layer.id)[facet];
-  return filter?.operator === EPanelFilterOperator.Equals ? filter.values : [];
+  return filter?.operator === EPanelFilterOperator.Equals ? filter.values.map(String) : [];
 };
 const updateFilter = (facet: string, values: string[]) => {
   if (!props.layer) return;
@@ -98,11 +98,12 @@ const fetchFacetValues = async () => {
 
     data.features.forEach((feature: { properties: Record<string, unknown> }) => {
       props.facets?.forEach((facet) => {
-        if (!feature.properties[facet]) {
+        const rawValue = feature.properties[facet];
+        if (rawValue == null || rawValue === "") {
           return;
         }
 
-        const value = String(feature.properties[facet]);
+        const value = String(rawValue);
         if (!newFacetValues[facet].includes(value) && newFacetValues[facet].length < 100) {
           newFacetValues[facet].push(value);
         }
