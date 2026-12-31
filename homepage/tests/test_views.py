@@ -87,7 +87,7 @@ class HomepageViewsTest(TestCase):
         self.assertTrue(response.context['data']['map']['is_main'])
         self.assertEqual(response.context['data']['config']['position'], self.main_map.settings['position'])
 
-    def test_v3_hides_login_required_base_layer_from_anonymous_visitors(self):
+    def test_v3_uses_configured_layer_visibility_for_map_layers(self):
         private_layer = Layer.objects.create(
             title='Private base layer',
             slug='private-base-layer',
@@ -117,7 +117,7 @@ class HomepageViewsTest(TestCase):
 
         for show_only_accessible, expected_layers in (
             (True, [public_layer]),
-            (False, [public_layer, overlay]),
+            (False, [public_layer, private_layer, overlay]),
         ):
             with self.subTest(show_only_accessible=show_only_accessible):
                 with self.settings(SHOW_LAYERS_ONLY_WHEN_ACCESSIBLE=show_only_accessible):
@@ -129,6 +129,15 @@ class HomepageViewsTest(TestCase):
                 self.assertCountEqual(
                     [layer['layer'] for layer in data['map']['layers']], [layer.pk for layer in expected_layers],
                 )
+
+        with self.settings(SHOW_LAYERS_ONLY_WHEN_ACCESSIBLE=False):
+            response = self.client.get(f'/atlas/maps/{other_map.slug}')
+
+        self.assertEqual(response.status_code, 200)
+        data = response.context['data']
+        self.assertEqual(data['map']['slug'], other_map.slug)
+        self.assertEqual([layer['layer'] for layer in data['map']['layers']], [overlay.pk])
+        self.assertIn(overlay.slug, [layer['id'] for layer in data['layers']])
 
         self.client.force_login(get_user_model().objects.create_user(username='map-viewer'))
         response = self.client.get(url)

@@ -47,13 +47,9 @@ def v3(request, slug=None):
         visible_map = get_object_or_404(authorized_maps, is_main=True)
 
     available_layers = _layers_with_prefetch(request)
-    if request.user.is_anonymous:
-        login_required_base_layers = visible_map.map_layers.filter(is_base=True, layer__login_required=True)
-        available_layers = available_layers.exclude(pk__in=login_required_base_layers.values('layer_id'))
-
-    layers = list(available_layers)
-    available_layer_ids = {layer.pk for layer in layers}
+    available_layer_ids = set(available_layers.values_list('pk', flat=True))
     map_data = visible_map.to_dict()
+    # Keep map-layer references in sync with the layers sent to the frontend.
     map_data['layers'] = [
         map_layer for map_layer in map_data['layers']
         if map_layer['layer'] in available_layer_ids
@@ -64,7 +60,7 @@ def v3(request, slug=None):
             'config': _get_config(request, visible_map),
             'user': user,
             'map': map_data,
-            'layers': [layer.to_dict(request.user, request) for layer in layers],
+            'layers': [layer.to_dict(request.user, request) for layer in available_layers],
         }
     }
 
