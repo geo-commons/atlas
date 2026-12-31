@@ -41,6 +41,7 @@
       <p role="status" class="tw-my-1 tw-px-4 tw-text-[length:var(--font-size-small)]">
         {{ loading || error ? "" : searchStatusMessage }}
       </p>
+      <span :id="actionId" hidden>Toon op de kaart:</span>
       <Spinner v-if="loading" class="!tw-min-h-0 tw-flex-1" size="medium" />
       <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
       <ul
@@ -74,20 +75,23 @@
             type="button"
             class="tw-absolute tw-inset-0 tw-bg-transparent"
             :tabindex="index === activeIndex ? 0 : -1"
-            :aria-label="`Toon op de kaart: ${option.label}`"
+            :aria-labelledby="`${actionId} ${actionId}-result-${index}`"
             :aria-current="selectedId === option.feature.id"
             @click="showFeatureOnMap(option.feature)"
           ></button>
-          <MarkdownTemplate
-            class="tw-font-[var(--font-weight-bold)]"
-            :source="titleTemplate"
-            :data="option.feature.properties"
-          />
-          <MarkdownTemplate
-            class="tw-mt-1 tw-text-[length:var(--font-size-small)]"
-            :source="shortDescriptionTemplate"
-            :data="option.feature.properties"
-          />
+          <div :id="`${actionId}-result-${index}`">
+            <span v-if="!option.searchText" class="tw-sr-only">{{ option.feature.id }}</span>
+            <MarkdownTemplate
+              class="tw-font-[var(--font-weight-bold)]"
+              :source="titleTemplate"
+              :data="option.feature.properties"
+            />
+            <MarkdownTemplate
+              class="tw-mt-1 tw-text-[length:var(--font-size-small)]"
+              :source="shortDescriptionTemplate"
+              :data="option.feature.properties"
+            />
+          </div>
         </li>
       </ul>
       <div v-if="!loading && !error && showClearFiltersAction" class="tw-px-4 tw-pb-4">
@@ -105,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type DirectiveBinding, onWatcherCleanup, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, type DirectiveBinding, onWatcherCleanup, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { within } from "ol/format/filter";
 import type Geometry from "ol/geom/Geometry";
 import type { ILayer } from "@/types/layer";
@@ -114,8 +118,7 @@ import { useMapStore } from "@/stores/map_store";
 import { getFetchParameters } from "@/utils/auth";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
 import { getWfsTimeFilter } from "@/utils/wms-time";
-import { markdownToPlainText } from "@/utils/markdown-plain-text";
-import { renderHtmlTemplate } from "@/utils/template-renderer";
+import { renderTemplate } from "@/utils/template-renderer";
 import MarkdownTemplate from "./MarkdownTemplate.vue";
 import PanelDisplay from "./PanelDisplay.vue";
 import Spinner from "./Spinner.vue";
@@ -140,6 +143,7 @@ const emit = defineEmits<{
   "show-feature-on-map": [feature: IListFeature, layer: ILayer];
 }>();
 const store = useMapStore(props.mapId);
+const actionId = useId();
 const panelDisplay = useTemplateRef("panelDisplay");
 const results = useTemplateRef("results");
 const searchField = useTemplateRef("searchField");
@@ -151,25 +155,23 @@ const loading = ref(false);
 const error = ref("");
 const filterQuery = ref("");
 
-/** Render the visible Markdown text for both the search index and the map button label. */
-const getLabel = (feature: IListFeature) => {
+/** Render the list templates once per feature for case-insensitive searches. */
+const getSearchText = (feature: IListFeature) => {
   try {
-    return (
-      [props.titleTemplate, props.shortDescriptionTemplate]
-        .map((template) => markdownToPlainText(renderHtmlTemplate(template, feature.properties)))
-        .join(" ")
-        .trim() || String(feature.id)
-    );
+    const title = renderTemplate(props.titleTemplate, feature.properties);
+    const description = renderTemplate(props.shortDescriptionTemplate, feature.properties);
+    return `${title} ${description}`.trim().toLocaleLowerCase();
   } catch {
-    return String(feature.id);
+    return "";
   }
 };
 
-const options = computed(() => features.value.map((feature) => ({ feature, label: getLabel(feature) })));
+const options = computed(() => features.value.map((feature) => ({ feature, searchText: getSearchText(feature) })));
 const visibleOptions = computed(() => {
   const query = filterQuery.value.trim().toLocaleLowerCase();
   if (!query) return options.value;
-  return options.value.filter((option) => option.label.toLocaleLowerCase().includes(query));
+  const words = query.split(/\s+/);
+  return options.value.filter((option) => words.every((word) => option.searchText.includes(word)));
 });
 const hasActiveLayerFilters = computed(() =>
   props.layer ? store.getActiveFilterCountForLayer(props.layer.id) > 0 : false,
