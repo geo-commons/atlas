@@ -1,10 +1,11 @@
 <template>
   <div
-    class="app admin-app tw-ml-[var(--admin-navigation-width)] tw-flex tw-min-h-dvh tw-w-auto tw-flex-col tw-font-admin tw-text-admin-text [&_h1]:tw-mb-6 [&_h1]:tw-mt-2 [&_h1]:tw-text-[30px] [&_h1]:tw-font-bold [&_h1]:tw-tracking-[-0.6px] [&_h1]:tw-text-admin-text max-[760px]:[&_h1]:tw-text-[26px]"
+    class="app admin-app tw-ml-[var(--admin-navigation-width)] tw-flex tw-min-h-dvh tw-w-auto tw-flex-col tw-font-admin tw-text-admin-text tw-transition-[margin-left] tw-duration-200 tw-ease-in-out motion-reduce:tw-transition-none max-[760px]:tw-ml-16 max-[760px]:tw-transition-none [&_h1]:tw-mb-6 [&_h1]:tw-mt-2 [&_h1]:tw-text-[30px] [&_h1]:tw-font-bold [&_h1]:tw-tracking-[-0.6px] [&_h1]:tw-text-admin-text max-[760px]:[&_h1]:tw-text-[26px]"
     :class="$route.path.startsWith('/maps/update/') ? 'tw-h-dvh' : 'tw-h-auto'"
+    :style="{ '--admin-navigation-width': isNavigationCollapsed ? '64px' : '248px' }"
   >
     <Toast position="bottom-center" />
-    <AppMenu />
+    <AppMenu :collapsed="isNavigationCollapsed" @toggle-navigation="isNavigationCollapsed = !isNavigationCollapsed" />
     <main
       class="admin-workspace tw-flex tw-min-w-0 tw-flex-1 tw-flex-col"
       :class="{ 'admin-workspace--map tw-min-h-0 tw-overflow-hidden': $route.path.startsWith('/maps/update/') }"
@@ -23,6 +24,9 @@
 
 <script>
 import Cookies from "js-cookie";
+import { ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { useMediaQuery } from "@vueuse/core";
 import AppMenu from "./components/MainMenu.vue";
 import AdminBreadcrumb from "./components/AdminBreadcrumb.vue";
 import AdminEnvironmentIndicator from "@/admin/components/AdminEnvironmentIndicator.vue";
@@ -36,6 +40,25 @@ export default {
     AdminEnvironmentIndicator,
     AdminBreadcrumb,
     AppMenu,
+  },
+  setup() {
+    const route = useRoute();
+    const isCompactViewport = useMediaQuery("(max-width: 760px)");
+    const isNavigationCollapsed = ref(isCompactViewport.value);
+
+    watch(isCompactViewport, (isCompact) => {
+      isNavigationCollapsed.value = isCompact;
+    });
+    watch(
+      () => route.path,
+      () => {
+        if (isCompactViewport.value) {
+          isNavigationCollapsed.value = true;
+        }
+      },
+    );
+
+    return { isNavigationCollapsed };
   },
   data() {
     return {
@@ -90,7 +113,6 @@ export default {
 @import "vue-advanced-cropper/dist/style.css";
 
 :root {
-  --admin-navigation-width: 248px;
   --admin-text: #25334b;
   --admin-muted: #64748b;
   --admin-border: #e2e8f0;
@@ -103,12 +125,6 @@ body:has(.admin-app) {
   --color-admin-primary-active: color-mix(in srgb, var(--color-primary) 16%, white);
   --color-backdrop: var(--admin-surface);
   @apply tw-bg-admin-surface;
-}
-
-@media (max-width: 760px) {
-  :root {
-    --admin-navigation-width: 64px;
-  }
 }
 
 select {
