@@ -134,6 +134,7 @@
       />
       <PointInfoPanel
         v-if="!showPanoramaPanel"
+        ref="pointInfoPanel"
         :position="position"
         :show-panel="showInfoPanel"
         :tileset-feature="selectedTilesetFeature"
@@ -488,7 +489,6 @@ import MorePanel from "@/components/MorePanel.vue";
 import PrintModal from "@/components/PrintModal.vue";
 import { useGlobalStore } from "@/stores";
 import { useMapStore } from "@/stores/map_store";
-import { isMobile } from "@/utils/helpers";
 import { renderTemplate } from "@/utils/template-renderer";
 import GeoJSON from "ol/format/GeoJSON";
 import { transform } from "ol/proj";
@@ -536,7 +536,7 @@ import { getWmsFeatureInfoUrl } from "@/services/wms";
 
 const reverseGeocodingEndpoint = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse";
 const MAP_PADDING_RIGHT_INDEX = 3;
-const DEFAULT_PANEL_WIDTH = 280;
+const STACKED_PANEL_BREAKPOINT = 1024;
 
 export default {
   name: "MapRenderer",
@@ -798,7 +798,10 @@ export default {
   watch: {
     showInfoPanel(visible) {
       if (!visible) this.infoPanelExpanded = true;
-      this.setWindowInnerWidth();
+      this.fitSidePanels();
+    },
+    showDataPanel() {
+      this.fitSidePanels();
     },
     initialPosition: {
       handler(value) {
@@ -1048,7 +1051,7 @@ export default {
       );
     },
     onResizeWindow() {
-      this.setWindowInnerWidth();
+      this.fitSidePanels();
       this.setViewportHeight();
     },
     onSplitterResizeEnd() {
@@ -1245,62 +1248,75 @@ export default {
         this.selectGeometry = false;
         this.setTool("");
       }
-
-      this.setWindowInnerWidth();
     },
     toggleDataPanelFullScreen() {
       this.showDataPanelFullScreen = !this.showDataPanelFullScreen;
-      this.setWindowInnerWidth();
+      this.fitSidePanels();
     },
     toggleInfoPanel(expandInfoPanel) {
       this.infoPanelExpanded = expandInfoPanel;
-      this.setWindowInnerWidth();
+      this.fitSidePanels();
     },
     closeAbout() {
       this.showAbout = false;
       this.setWindowInnerWidth();
     },
-    setWindowInnerWidth() {
-      // Do not adjust the inner window padding for mobile screens.
-      if (isMobile()) {
-        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = 0;
-        return;
-      }
+    /**
+     * Keep one panel on small screens and reserve one panel width for the map on desktop.
+     * @param {"list" | "filters"} [openingPanel] - Panel to keep when switching between panels.
+     */
+    fitSidePanels(openingPanel) {
+      const stacked = window.innerWidth <= STACKED_PANEL_BREAKPOINT;
+      const container = this.$refs.mapContainer;
+      const panelWidth = parseFloat(getComputedStyle(container).getPropertyValue("--width-detail"));
+      const remainingWidth = container.clientWidth - this.getSidePanelWidth();
 
-      if (this.showDataPanel && !this.showDataPanelFullScreen) {
-        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = window.innerWidth * 0.5;
-
-        if (this.showList) {
-          const listWidth = this.$refs.listPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
-          this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[3] + listWidth;
+      if (stacked || remainingWidth < 2 * panelWidth) {
+        if (openingPanel) {
+          // Switching panels should keep the selected area available to the list.
+          this.showDataPanel = false;
+          if (this.showInfoPanel) this.navigateToPosition({ ...this.position, marker: null });
+        } else if (this.showDataPanel || this.showInfoPanel) {
+          this.showList = false;
+          this.showFilters = false;
         }
-
-        if (this.showFilters) {
-          const filterWidth = this.$refs.filterPanel?.$el?.getBoundingClientRect?.().width ?? DEFAULT_PANEL_WIDTH;
-          this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.mapPadding[MAP_PADDING_RIGHT_INDEX] + filterWidth;
-        }
-
-        return;
       }
 
-      if (this.showInfoPanel && window.innerWidth >= 1025) {
-        this.mapPadding[MAP_PADDING_RIGHT_INDEX] = this.infoPanelExpanded
-          ? this.$refs.mapContainer.clientWidth / 2
-          : parseFloat(getComputedStyle(this.$refs.mapContainer).getPropertyValue("--width-detail"));
-        return;
+      if (this.showList && this.showFilters && (stacked || remainingWidth < 3 * panelWidth)) {
+        if (openingPanel === "filters") this.showList = false;
+        else this.showFilters = false;
       }
-
-      // reset padding of the inner window.
-      this.mapPadding[MAP_PADDING_RIGHT_INDEX] = 0;
+      this.$nextTick(() => this.setWindowInnerWidth());
     },
+    /** Return the width reserved by the data or information panel. */
+    getSidePanelWidth() {
+      const container = this.$refs.mapContainer;
+      if (this.showDataPanel) return this.showDataPanelFullScreen ? container.clientWidth : container.clientWidth / 2;
+      if (!this.showInfoPanel) return 0;
+      if (this.infoPanelExpanded) return container.clientWidth / 2;
+      return parseFloat(getComputedStyle(container).getPropertyValue("--width-detail"));
+    },
+    /** Keep the map centered in the space left by the visible panels. */
+    setWindowInnerWidth() {
+      const listWidth = this.$refs.listPanel?.$el.offsetWidth ?? 0;
+      const filterWidth = this.$refs.filterPanel?.$el.offsetWidth ?? 0;
+      this.mapPadding[MAP_PADDING_RIGHT_INDEX] =
+        window.innerWidth <= STACKED_PANEL_BREAKPOINT || (this.showDataPanel && this.showDataPanelFullScreen)
+          ? 0
+          : this.getSidePanelWidth() + listWidth + filterWidth;
+    },
+    /** Restore focus to the list trigger only when the user explicitly closes the panel. */
     toggleList() {
       this.showList = !this.showList;
+      this.fitSidePanels(this.showList ? "list" : undefined);
       if (!this.showList) {
         this.$nextTick(() => this.$refs.openList?.$el.focus());
       }
     },
+    /** Restore focus to the filter trigger only when the user explicitly closes the panel. */
     toggleFilters() {
       this.showFilters = !this.showFilters;
+      this.fitSidePanels(this.showFilters ? "filters" : undefined);
       if (!this.showFilters) {
         this.$nextTick(() => this.$refs.openFilters?.$el.focus());
       }
@@ -1395,8 +1411,10 @@ export default {
       if (!layer.is_visible && canEnableLayer(layer, this.user)) {
         this.mapStore.toggleLayer({ selectedLayerId: layer.id, is_visible: true }, { preserveFilters: true });
       }
+      this.showDataPanel = false;
       this.toggleInfoPanel(false);
       await this.showFeatureOnMap(feature, layer, Math.min(19, layer.zoom_max ?? 19));
+      if (!this.showList) this.$refs.pointInfoPanel?.focusCloseButton();
     },
     /** Highlight a feature and open its details at the center of its geometry. */
     async showFeatureOnMap(feature, layer, maxZoom = 19) {
@@ -1627,6 +1645,7 @@ export default {
 @media (min-width: 1024px) {
   .top-left-panels.extra-padding {
     left: calc(var(--padding-screen) * 2);
+    max-width: calc(100% - var(--padding-screen) * 3);
   }
 }
 

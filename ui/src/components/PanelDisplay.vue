@@ -71,7 +71,7 @@ defineExpose({ focusCloseButton });
   border-bottom: 1px solid var(--color-grey-30);
 }
 
-@media (max-width: 575px) {
+@media (max-width: 1024px) {
   .panel {
     height: calc(40 * var(--vh));
   }
@@ -86,7 +86,7 @@ defineExpose({ focusCloseButton });
   }
 }
 
-@media (min-width: 576px) {
+@media (min-width: 1025px) {
   .panel {
     height: 100%;
     max-width: var(--width-detail);
