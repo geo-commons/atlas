@@ -51,12 +51,12 @@
             v-if="showSelectableControl"
             v-tippy="{ placement: 'right' }"
             class="iconbutton __xs __round"
-            :content="isSelectable ? 'Laag niet selecteerbaar maken' : 'Laag selecteerbaar maken'"
-            :aria-label="isSelectable ? 'Laag niet selecteerbaar maken' : 'Laag selecteerbaar maken'"
+            :content="selectionButtonLabel"
+            :aria-label="selectionButtonLabel"
             @click="toggleLayerSelectable"
           >
-            <SelectableIcon v-if="isSelectable" class="icon __smedium" />
-            <SelectableDisabledIcon v-if="!isSelectable" class="icon __smedium" />
+            <SelectableIcon v-if="layer.is_selectable" class="icon __smedium" />
+            <SelectableDisabledIcon v-else class="icon __smedium" />
           </button>
           <LayerInfo v-if="showInformationControl" :layer="layer" :show-always="true" />
           <button
@@ -140,6 +140,7 @@
 </template>
 
 <script>
+import { mapState } from "pinia";
 import Tag from "openvue/tag";
 import ExpandButton from "./ExpandButton";
 import LayerInfo from "./LayerInfo";
@@ -149,6 +150,7 @@ import CloseCircleIcon from "../assets/icons/close-circle-icon.svg";
 import OpacityIcon from "../assets/icons/opacity-icon.svg";
 import SelectableIcon from "../assets/icons/selectable-icon.svg";
 import SelectableDisabledIcon from "../assets/icons/selectable-disabled-icon.svg";
+import { useGlobalStore } from "@/stores";
 import { useMapStore } from "@/stores/map_store";
 import { fetchLegendImage } from "@/utils/legend-utils";
 import { getFetchParameters, layerRequiresAuthentication } from "@/utils/auth";
@@ -208,12 +210,11 @@ export default {
       errorLoadingLegend: false,
       legendImage: null,
       legendJson: null,
-      isSelectable: null,
-      initialIsSelectable: null,
       selectedLegendFilters: [],
     };
   },
   computed: {
+    ...mapState(useGlobalStore, { configuredLayers: "layers" }),
     layerHasLegend() {
       return (
         this.layer.source_type === ELayerTypes.WMS ||
@@ -234,9 +235,16 @@ export default {
     showTransparencyControl() {
       return !this.is3DLayerIn2DView && this.layerOpacityIsChangable && this.showTransparencyInLegend;
     },
+    selectionButtonLabel() {
+      return this.layer.is_selectable ? "Laag niet selecteerbaar maken" : "Laag selecteerbaar maken";
+    },
+    isSelectableByDefault() {
+      return this.configuredLayers.some((layer) => layer.id === this.layer.id && layer.is_selectable);
+    },
     /** Shows the selection control for layers that can return details in this view. */
     showSelectableControl() {
       return (
+        this.isSelectableByDefault &&
         !this.is3DLayerIn2DView &&
         this.showNotSelectableInLegend &&
         (!this.is3DViewActive || SELECTABLE_3D_LAYER_TYPES.includes(this.layer.source_type))
@@ -254,9 +262,6 @@ export default {
     },
   },
   async mounted() {
-    this.isSelectable = this.layer.is_selectable;
-    this.initialIsSelectable = this.layer.is_selectable;
-
     if (this.layerHasLegend) {
       await this.setLegend();
     }
@@ -289,14 +294,13 @@ export default {
     },
     toggleLayer() {
       // Make sure to restore is_selectable to its initial value.
-      if (this.initialIsSelectable && this.layer.is_selectable !== this.initialIsSelectable) {
+      if (this.isSelectableByDefault && !this.layer.is_selectable) {
         this.toggleLayerSelectable();
       }
       this.store.toggleLayer({ selectedLayerId: this.layer.id, is_visible: false });
     },
     toggleLayerSelectable() {
-      this.isSelectable = !this.isSelectable;
-      this.store.toggleLayerisSelectable({ selectedLayerId: this.layer.id, is_selectable: this.isSelectable });
+      this.store.toggleLayerisSelectable({ selectedLayerId: this.layer.id, is_selectable: !this.layer.is_selectable });
     },
     async fetchLegendAsJson() {
       const params = new URLSearchParams({
