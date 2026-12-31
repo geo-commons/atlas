@@ -1,5 +1,9 @@
 <template>
-  <div v-if="data" class="map-update" :class="{ environmentIndicator: showEnvironmentIndicator }">
+  <div
+    v-if="data"
+    class="map-update tw-flex tw-h-auto tw-min-h-0 tw-flex-1 tw-flex-row tw-overflow-auto [&_.map-frame.portalHeader]:!tw-h-full [&_.p-splitter]:!tw-h-full"
+    :class="{ environmentIndicator: showEnvironmentIndicator }"
+  >
     <MapLayers
       v-if="sidebar === 'layers'"
       :initial-data="data"
@@ -49,7 +53,7 @@
       @submit="saveMap"
       @show-panel="showSidebar"
     />
-    <div class="editor-map-wrapper">
+    <div class="editor-map-wrapper tw-min-h-0 tw-min-w-[280px]">
       <map-renderer
         ref="map"
         :initial-position="mapPosition"
@@ -492,16 +496,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.map-update {
-  display: flex;
-  height: 100%;
-  flex-direction: row;
-}
-
-.map-update.environmentIndicator {
-  height: calc(100dvh - 40px);
-}
-
 h2 {
   display: flex;
   align-items: center;

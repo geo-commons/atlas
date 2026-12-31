@@ -1,5 +1,7 @@
 <template>
-  <aside class="admin-side-panel">
+  <aside
+    class="admin-side-panel tw-border-0 tw-border-r tw-border-solid tw-border-admin-border tw-bg-white tw-shadow-none"
+  >
     <div class="header">
       <slot name="header"></slot>
     </div>
@@ -38,7 +40,6 @@ export default {
   position: relative;
   width: var(--width-detail);
   z-index: 1;
-  box-shadow: var(--shadow-normal);
 }
 
 :slotted(.admin-side-panel h1) {

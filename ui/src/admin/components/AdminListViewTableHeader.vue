@@ -26,7 +26,7 @@ export type TableHeaderRef = { sortKey: string; sortAscending: boolean };
     v-tippy="{ placement: 'bottom' }"
     aria-label="Sorteer kolom"
     content="Sorteer"
-    class="tw-min-h-8"
+    class="tw-min-h-8 tw-bg-transparent"
     @click="
       () =>
         emit(

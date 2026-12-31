@@ -1,5 +1,5 @@
 <template>
-  <div v-if="routeArray.length >= 1" class="breadcrumb-wrapper container __admin">
+  <div v-if="routeArray.length >= 1" class="breadcrumb-wrapper container __admin !tw-pb-2 !tw-pt-5 tw-text-sm">
     <ul class="breadcrumb">
       <li>
         <router-link class="text-button" to="/">Home</router-link>
@@ -54,16 +54,6 @@ export default {
 </script>
 
 <style scoped>
-.breadcrumb-wrapper {
-  padding: 12px 20px;
-}
-
-@media (min-width: 1024px) {
-  .breadcrumb-wrapper {
-    padding: 12px 32px;
-  }
-}
-
 ul.breadcrumb > li {
   display: flex;
   align-items: center;

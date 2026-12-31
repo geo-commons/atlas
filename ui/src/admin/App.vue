@@ -1,15 +1,23 @@
 <template>
-  <div class="app">
+  <div
+    class="app admin-app tw-ml-[var(--admin-navigation-width)] tw-flex tw-min-h-dvh tw-w-auto tw-flex-col tw-font-admin tw-text-admin-text [&_h1]:tw-mb-6 [&_h1]:tw-mt-2 [&_h1]:tw-text-[30px] [&_h1]:tw-font-bold [&_h1]:tw-tracking-[-0.6px] [&_h1]:tw-text-admin-text max-[760px]:[&_h1]:tw-text-[26px]"
+    :class="$route.path.startsWith('/maps/update/') ? 'tw-h-dvh' : 'tw-h-auto'"
+  >
     <Toast position="bottom-center" />
-    <AppMenu v-if="$route.meta.menu" />
-    <AdminEnvironmentIndicator
-      v-if="
-        config.application_environment !== 'production' &&
-        (!$route.query.admin_env_indicator || $route.query.admin_env_indicator?.toLowerCase() !== 'hide')
-      "
-    />
-    <admin-breadcrumb v-if="$route.meta.menu" />
-    <router-view v-if="readyToRenderAdmin"></router-view>
+    <AppMenu />
+    <main
+      class="admin-workspace tw-flex tw-min-w-0 tw-flex-1 tw-flex-col"
+      :class="{ 'admin-workspace--map tw-min-h-0 tw-overflow-hidden': $route.path.startsWith('/maps/update/') }"
+    >
+      <AdminEnvironmentIndicator
+        v-if="
+          config.application_environment !== 'production' &&
+          (!$route.query.admin_env_indicator || $route.query.admin_env_indicator?.toLowerCase() !== 'hide')
+        "
+      />
+      <admin-breadcrumb v-if="$route.meta.menu" />
+      <router-view v-if="readyToRenderAdmin"></router-view>
+    </main>
   </div>
 </template>
 
@@ -81,8 +89,26 @@ export default {
 @import "../assets/styles/main.css";
 @import "vue-advanced-cropper/dist/style.css";
 
-body {
-  background-color: var(--color-backdrop);
+:root {
+  --admin-navigation-width: 248px;
+  --admin-text: #25334b;
+  --admin-muted: #64748b;
+  --admin-border: #e2e8f0;
+  --admin-surface: #f5f7fb;
+}
+
+body:has(.admin-app) {
+  --color-admin-primary: var(--color-primary);
+  --color-admin-primary-hover: color-mix(in srgb, var(--color-primary) 8%, white);
+  --color-admin-primary-active: color-mix(in srgb, var(--color-primary) 16%, white);
+  --color-backdrop: var(--admin-surface);
+  @apply tw-bg-admin-surface;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --admin-navigation-width: 64px;
+  }
 }
 
 select {
@@ -98,14 +124,8 @@ select.__admin {
 }
 
 .container.__admin {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  font-family: var(--font-family-admin);
-  padding-bottom: 32px;
+  @apply tw-mx-auto tw-flex tw-w-full tw-max-w-[1480px] tw-flex-col tw-justify-center tw-px-8 tw-pb-8 tw-font-admin;
+  @apply max-[760px]:tw-px-4;
 }
 
 .section + .section {
@@ -233,60 +253,7 @@ select.__admin {
   padding-bottom: 40px;
 }
 
-.admin-title-link {
-  text-decoration: none;
-  color: var(--color-black);
-}
-
-.admin-title-link:hover {
-  text-decoration: underline;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--color-white);
-}
-
-.admin-table > tbody > tr:hover {
-  background-color: var(--color-admin-primary-hover);
-}
-
-.admin-table thead tr th {
-  text-align: left;
-  font-weight: var(--font-weight-normal);
-  color: var(--color-text-grey);
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
-.admin-table thead tr th:not(:last-child) {
-  padding-right: 8px;
-}
-
-.admin-table > tbody > tr.table-border:not(:last-child) > td,
-th {
-  border-bottom: 1px solid var(--color-grey-60);
-}
-
-.admin-table > tbody > tr > td:not(:nth-last-child(-n + 2)) {
-  padding-right: 8px;
-}
-
-.admin-table > tbody > tr > td.btn-col {
-  width: 50px;
-}
-
 .first-column-padding {
   padding-left: 12px;
-}
-</style>
-
-<style scoped>
-.app {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
 }
 </style>
