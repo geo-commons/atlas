@@ -24,7 +24,7 @@
     "@codemirror/lint": "6.9.7",
     "@codemirror/state": "6.7.0",
     "@cyclomedia/streetsmart-api": "26.1.1",
-    "@dnd-kit/helpers": "0.5.3",
+    "@dnd-kit/helpers": "0.5.4",
     "@dnd-kit/vue": "0.5.3",
     "@openvue/openicons": "1.4.0",
     "@openvue/themes": "1.2.0",
