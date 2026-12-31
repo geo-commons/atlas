@@ -186,7 +186,7 @@ onMounted(() => {
 .layer:hover .iconbutton,
 .sublayer:hover .iconbutton,
 .tippy-active > .iconbutton,
-.keyboard-user .iconbutton:focus {
+.iconbutton:focus-visible {
   opacity: 1;
 }
 
