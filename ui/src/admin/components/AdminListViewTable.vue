@@ -136,9 +136,13 @@ defineExpose({ resetSelection });
 </script>
 
 <template>
-  <div class="card !tw-text-md tw-overflow-x-scroll">
-    <table class="admin-table tw-rounded-md">
-      <thead>
+  <div
+    class="card !tw-text-md tw-overflow-auto tw-rounded-xl tw-border tw-border-solid tw-border-admin-border tw-shadow-[0_2px_6px_#25334b04]"
+  >
+    <table class="admin-table tw-w-full tw-border-collapse tw-rounded-md tw-bg-white tw-text-admin-text">
+      <thead
+        class="[&_th]:tw-border-admin-border [&_th]:tw-bg-slate-50 [&_th]:tw-py-3.5 [&_th]:tw-text-left [&_th]:tw-text-[13px] [&_th]:tw-font-bold [&_th]:tw-text-admin-muted"
+      >
         <tr class="table-border">
           <th v-if="items.length && props.enableActions" class="tw-w-8 tw-p-2">
             <Checkbox v-model="selectAllRows" :binary="true" @update:model-value="onSelectAllRows" />
@@ -155,8 +159,8 @@ defineExpose({ resetSelection });
           <th v-if="props.enableDelete"></th>
         </tr>
       </thead>
-      <tbody v-if="items.length">
-        <tr v-for="row in items" :key="row.id" class="table-border">
+      <tbody v-if="items.length" class="[&>tr>td]:tw-border-admin-border [&>tr>td]:tw-py-2 [&_p]:tw-my-1">
+        <tr v-for="row in items" :key="row.id" class="table-border hover:tw-bg-admin-primary-hover">
           <td v-if="props.enableActions" class="tw-w-8 tw-p-2">
             <Checkbox
               :model-value="selectedRowsCheckedValue[row.id]"
@@ -175,7 +179,7 @@ defineExpose({ resetSelection });
             />
             <router-link
               v-else-if="header.enableLink && getLinkUrl(row, header)"
-              class="admin-title-link"
+              class="admin-title-link tw-font-bold tw-text-admin-text tw-no-underline hover:tw-text-admin-primary hover:tw-underline"
               type="button"
               :aria-label="`${row[header.key]} configureren`"
               :to="getLinkUrl(row, header) || '/'"
@@ -226,11 +230,30 @@ defineExpose({ resetSelection });
           </td>
         </tr>
       </tbody>
-      <tbody v-else>
-        <tr class="table-border">
+      <tbody v-else class="[&>tr>td]:tw-border-admin-border [&>tr>td]:tw-py-2 [&_p]:tw-my-1">
+        <tr class="table-border hover:tw-bg-admin-primary-hover">
           <td class="tw-pl-4 tw-py-4">Geen resultaten gevonden</td>
         </tr>
       </tbody>
     </table>
   </div>
 </template>
+
+<style scoped>
+.admin-table thead th:not(:last-child) {
+  @apply tw-pr-2;
+}
+
+.admin-table > tbody > tr.table-border:not(:last-child) > td,
+.admin-table th {
+  @apply tw-border-0 tw-border-b tw-border-solid tw-border-admin-border;
+}
+
+.admin-table > tbody > tr > td:not(:nth-last-child(-n + 2)) {
+  @apply tw-pr-2;
+}
+
+.admin-table > tbody > tr > td.btn-col {
+  @apply tw-w-[50px];
+}
+</style>

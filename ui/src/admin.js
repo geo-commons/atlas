@@ -272,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const app = createApp(App)
     .use(PrimeVue, {
       theme: {
-        preset: AtlasPreset("#424bff"),
+        preset: AtlasPreset(),
         options: {
           prefix: "prime",
           darkModeSelector: "light",

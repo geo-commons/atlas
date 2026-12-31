@@ -4,20 +4,24 @@
     v-else
     v-slot="{ values }"
     ref="formRef"
+    class="admin-form tw-w-full tw-text-admin-text"
+    :class="{ 'admin-form--compact': createView || compactLayout }"
     :initial-values="initialValues"
     @submit="onSubmit"
     @invalid-submit="invalidSubmit"
   >
-    <div :class="{ 'create-view-container': createView || compactLayout }">
+    <div :class="{ 'tw-flex tw-flex-col tw-gap-6': createView || compactLayout }">
       <p v-if="unexpectedError" class="warning-text">{{ unexpectedError }}</p>
-      <div v-for="section in sections" :key="section.label">
-        <hr v-if="!createView && !compactLayout && section?.showIf !== undefined ? section.showIf : true" />
+      <div v-for="section in sections" :key="section.label" class="admin-form-section">
         <div
           v-if="section?.showIf !== undefined ? section.showIf : true"
           :class="{ 'config-section-wrapper': !createView && !compactLayout }"
         >
-          <div v-if="!createView && !compactLayout" class="section-label">
-            <h3>{{ section.label }}</h3>
+          <div
+            v-if="!createView && !compactLayout"
+            class="section-label tw-rounded tw-border-0 tw-border-l-[3px] tw-border-solid tw-border-admin-primary tw-px-4 tw-py-3 max-[760px]:tw-px-3"
+          >
+            <h3 class="tw-m-0 tw-text-[17px] tw-font-bold tw-leading-[1.5] tw-text-inherit">{{ section.label }}</h3>
           </div>
 
           <div v-if="section.label === 'Gerelateerde data'" class="section-questions">
@@ -72,7 +76,7 @@
               <div v-else-if="question.type === 'image'" class="image-wrapper">
                 <div
                   v-if="imageFieldValues[question.id]?.imagePath || imageFieldValues[question.id]?.previewUrl"
-                  class="preview-image-wrapper"
+                  class="tw-flex tw-flex-wrap tw-items-center tw-gap-6"
                 >
                   <div
                     v-if="imageFieldValues[question.id]?.imagePath"
@@ -192,7 +196,6 @@
                   <AdminFormInfoText
                     v-if="question.infoText && question.infoText !== ''"
                     :info-text="question.infoText"
-                    class="tw-ml-auto"
                   />
                 </span>
                 <div v-if="question.type === 'dropdown'" class="dropdown-wrapper">
@@ -267,12 +270,12 @@
                     @update:model-value="handleChange"
                   />
                 </vee-field>
-                <label v-else-if="question.type === 'label'">
+                <label v-else-if="question.type === 'label'" class="tw-block tw-min-h-10 tw-py-2">
                   <p class="tw-mt-0 tw-mb-0 tw-font-normal">
                     {{ initialValues[question.id] ? initialValues[question.id] : "-" }}
                   </p>
                 </label>
-                <label v-else-if="question.type === 'display_date'">
+                <label v-else-if="question.type === 'display_date'" class="tw-block tw-min-h-10 tw-py-2">
                   <p class="tw-mt-0 tw-mb-0 tw-font-normal">
                     {{ formatDateValue(initialValues[question.id]) }}
                   </p>
@@ -444,7 +447,6 @@
                   <InputText
                     :id="question.id"
                     :model-value="value"
-                    class="!tw-mb-2"
                     type="text"
                     fluid
                     :disabled="question.disabled"
@@ -812,60 +814,54 @@ export default {
 </script>
 
 <style scoped>
-h3 {
-  margin: 0;
+.admin-form {
+  --prime-inputtext-shadow: none;
+  --prime-textarea-shadow: none;
+  --prime-select-shadow: none;
+  --prime-multiselect-shadow: none;
+}
+
+.admin-form-section:has(> .config-section-wrapper) + .admin-form-section {
+  @apply tw-mt-7;
 }
 
 .section-label {
-  grid-area: section-label;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-backdrop));
 }
 
 .question-label {
-  font-weight: var(--font-weight-bold);
-}
-
-.create-view-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @apply tw-text-sm tw-font-bold;
 }
 
 .section-questions {
-  grid-area: section-questions;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-6;
 }
 
 .config-section-wrapper {
-  display: grid;
-  grid-template-areas: "section-label section-questions";
-  grid-template-columns: 1fr 2fr;
-  padding: 20px 0;
+  @apply tw-flex tw-flex-col tw-gap-5;
 }
 
-.config-section-wrapper .section-questions {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
+.config-section-wrapper > .section-questions {
+  @apply tw-px-4 max-[760px]:tw-px-0;
 }
 
 .config-section-wrapper .section-questions > * {
-  max-width: 100%;
-  min-width: 0;
+  @apply tw-min-w-0 tw-max-w-full;
 }
 
-@media (max-width: 576px) {
-  .config-section-wrapper {
-    grid-template-areas:
-      "section-label"
-      "section-questions";
-    grid-template-columns: 100%;
-  }
+.admin-form :deep(.p-inputtext),
+.admin-form :deep(.p-textarea),
+.admin-form :deep(.p-select),
+.admin-form :deep(.p-multiselect) {
+  @apply tw-rounded-lg tw-text-[15px];
+}
 
-  h3 {
-    margin-bottom: 20px;
-  }
+.admin-form :deep(.p-textarea) {
+  @apply tw-block;
+}
+
+.warning-text:empty {
+  @apply tw-hidden;
 }
 
 .config-select-wrapper {
@@ -874,20 +870,15 @@ h3 {
 }
 
 .label-info-text-wrapper {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  flex-wrap: nowrap;
-  flex-direction: row;
-  width: 100%;
+  @apply tw-mb-2 tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2;
 }
 
 .label-info-text-wrapper label {
-  display: inline-block;
-  margin-right: 0;
-  white-space: nowrap;
-  flex-shrink: 0;
-  width: auto;
+  @apply tw-mr-0 tw-inline-block tw-w-auto tw-whitespace-normal;
+}
+
+.admin-form :deep(.p-checkbox) + .label-info-text-wrapper {
+  @apply tw-mb-0;
 }
 
 .dropdown-wrapper {
@@ -897,19 +888,11 @@ h3 {
 }
 
 .config-btn-wrapper {
-  padding: 1rem 0;
-  position: sticky;
-  bottom: 0;
-  background-color: var(--color-backdrop);
-  z-index: 2;
-  border-top: 1px solid var(--color-grey-60);
+  @apply tw-sticky tw-bottom-0 tw-z-[2] tw-mt-8 tw-bg-admin-actionbar tw-py-5 tw-backdrop-blur-[12px];
 }
 
-.p-dialog .config-btn-wrapper {
-  position: relative;
-  background-color: transparent;
-  border-top: 0;
-  padding-bottom: 0;
+.admin-form--compact .config-btn-wrapper {
+  @apply tw-static tw-mt-6 tw-bg-transparent tw-pb-0 tw-backdrop-filter-none;
 }
 
 .width {
@@ -957,12 +940,6 @@ h3 {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-}
-
-.preview-image-wrapper {
-  display: flex;
-  gap: 80px;
-  align-items: center;
 }
 
 .picklist-header {

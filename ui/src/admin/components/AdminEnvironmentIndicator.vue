@@ -1,6 +1,8 @@
 <template>
-  <div class="indicator-container container" :class="environmentStyle">
-    <div class="environment-wrapper"><MediumWarningIcon />Let op: dit is de {{ applicationEnvironment }}!</div>
+  <div class="indicator-container container tw-min-h-9 !tw-py-1.5" :class="environmentStyle">
+    <div class="environment-wrapper tw-text-[13px] tw-font-normal">
+      <MediumWarningIcon />Let op: dit is de {{ applicationEnvironment }}!
+    </div>
   </div>
 </template>
 
@@ -36,7 +38,6 @@ export default {
 .indicator-container {
   font-family: var(--font-family-admin);
   display: flex;
-  min-height: 40px;
   align-items: center;
   justify-content: space-between;
 }
@@ -46,8 +47,6 @@ export default {
   align-items: center;
   gap: 4px;
   margin-left: 8px;
-  font-size: var(--font-size-normal);
-  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
