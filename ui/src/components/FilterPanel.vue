@@ -15,7 +15,7 @@
           class="!tw-border-0 !tw-rounded-none !tw-shadow-none"
           :pt="{
             list: '!tw-py-0',
-            option: ({ context }) => ({ class: ['tw-gap-2', { 'focused-option': context.focused }] }),
+            option: ({ context }) => ({ class: ['!tw-gap-1.5 !tw-py-1', { 'focused-option': context.focused }] }),
             optionBlankIcon:
               'tw-rounded-[var(--radius-small)] tw-border tw-border-solid tw-border-[var(--color-text-grey)]',
             optionCheckIcon:
@@ -59,9 +59,15 @@ const error = ref("");
 const count = computed(() =>
   props.layer && props.facets ? store.getActiveSelectedItemCountPerFilterForLayer(props.layer.id, props.facets) : 0,
 );
+
+/** Use the configured field label or a readable version of the field name. */
 const getTitle = (facet: string) => props.layer?.friendly_fields?.[facet] || formatRawString(facet);
+
+/** Read the selected values for this facet from the active layer filters. */
 const getSelection = (facet: string) =>
   props.layer ? getFacetSelection(store.getFiltersForLayer(props.layer.id)[facet]) : [];
+
+/** Update one facet without changing the other filters on the layer. */
 const updateFilter = (facet: string, values: string[]) => {
   if (!props.layer) return;
   const filters = { ...store.getFiltersForLayer(props.layer.id) };
@@ -70,6 +76,7 @@ const updateFilter = (facet: string, values: string[]) => {
   store.updateFiltersForLayer(props.layer.id, filters);
 };
 
+/** Load the available facet values independently of the current selection. */
 const fetchFacetValues = async () => {
   const { layer, facets } = props;
   facetValues.value = {};

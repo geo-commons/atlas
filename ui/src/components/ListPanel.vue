@@ -14,6 +14,7 @@
           <InputText
             ref="searchField"
             v-model="filterQuery"
+            class="focus-visible:!tw-outline focus-visible:!tw-outline-2 focus-visible:!tw-outline-[var(--color-primary)] focus-visible:!tw-outline-offset-[-2px]"
             fluid
             type="text"
             placeholder="Zoek in lijst"
@@ -30,7 +31,7 @@
           v-if="filterQuery"
           v-tippy="{ placement: 'bottom', theme: 'primary' }"
           type="button"
-          class="tw-absolute tw-right-3 tw-top-1/2 tw-flex tw--translate-y-1/2 tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0"
+          class="tw-absolute tw-right-1 tw-top-1/2 tw-flex tw-size-8 tw--translate-y-1/2 tw-items-center tw-justify-center tw-rounded-[var(--radius-normal)] tw-bg-transparent"
           content="Wis zoekopdracht"
           aria-label="Wis zoekopdracht"
           @mousedown.prevent
