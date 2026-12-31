@@ -26,5 +26,7 @@ export interface IConfig {
   organization_primary_color?: string;
   organization_title_color?: string;
   organization_text_color?: string;
+  suggest_municipalities_bag?: string;
+  suggest_municipalities_brk?: string;
   style: IConfigStyle;
 }
