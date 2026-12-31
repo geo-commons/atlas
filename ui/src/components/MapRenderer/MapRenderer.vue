@@ -1386,15 +1386,20 @@ export default {
         this.showBaseLayersPanel = false;
       }
     },
-    onFit(position) {
-      this.$refs.map.fit(position, { maxZoom: 19, duration: 1000 });
+    /** Fit the map to a geometry or extent without exceeding the requested zoom level. */
+    onFit(position, maxZoom = 19) {
+      this.$refs.map.fit(position, { maxZoom, duration: 1000 });
     },
-    showFeatureFromList(feature, layer) {
-      // Keep List and Refine usable: open object information at the default width.
+    /** Reveal the selected layer without losing its filters or zooming beyond its visible range. */
+    async showFeatureFromList(feature, layer) {
+      if (!layer.is_visible && canEnableLayer(layer, this.user)) {
+        this.mapStore.toggleLayer({ selectedLayerId: layer.id, is_visible: true }, { preserveFilters: true });
+      }
       this.toggleInfoPanel(false);
-      this.showFeatureOnMap(feature, layer);
+      await this.showFeatureOnMap(feature, layer, Math.min(19, layer.zoom_max ?? 19));
     },
-    async showFeatureOnMap(feature, layer) {
+    /** Highlight a feature and open its details at the center of its geometry. */
+    async showFeatureOnMap(feature, layer, maxZoom = 19) {
       this.clear3DTilesSelection();
       const readOptions = {
         dataProjection: feature.crs ? undefined : "EPSG:28992",
@@ -1420,7 +1425,7 @@ export default {
       }
 
       this.highlightedFeatures = layer?.disable_highlighted_style ? [] : [geoFeature];
-      this.onFit(geometry);
+      this.onFit(geometry, maxZoom);
     },
     setColor(color) {
       this.color = color;
