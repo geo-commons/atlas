@@ -16,7 +16,7 @@
         :placeholder="searchLabel"
         :aria-label="searchLabel"
         :pt="autocompleteAttributes"
-        :empty-search-message="isOpen ? emptyMessage : ' '"
+        :empty-search-message="isLoading ? 'Zoeken…' : isOpen ? emptyMessage : ' '"
         search-message="Aantal suggesties: {0}."
         option-label="label"
         class="tw-group/address-search tw-min-w-0 tw-flex-1"
@@ -106,6 +106,7 @@ const inputId = useId();
 const listId = `${inputId}-suggestions`;
 const searchButtonId = `${inputId}-search-button`;
 const isOpen = ref(false);
+const isLoading = ref(false);
 let activePdokRequest: AbortController | undefined;
 let allowInputCompletion = false;
 
@@ -149,6 +150,8 @@ const autocompleteAttributes = computed(() => ({
 const cancelSearch = () => {
   allowInputCompletion = false;
   activePdokRequest?.abort();
+  activePdokRequest = undefined;
+  isLoading.value = false;
 };
 
 /**
@@ -215,7 +218,8 @@ const updateQuery = (value: string | ISearchSuggestion) => {
 
   globalStore.setSearchQuery({ title: value });
   allowInputCompletion = true;
-  emptyMessage.value = "Zoeken…";
+  emptyMessage.value = noResultsMessage;
+  isLoading.value = Boolean(value.trim());
   if (!value.trim()) {
     autocomplete.value?.hide();
   }
@@ -237,7 +241,7 @@ const clearSearch = () => {
  * @returns The parsed coordinates, or `null` for another search format.
  */
 const parseRdCoordinates = (input: string): RdCoordinates | null => {
-  const coordinatePair = /^\(?\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*\)?$/.exec(input);
+  const coordinatePair = /^\(?\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*\)?$/.exec(input.trim());
   return coordinatePair ? [Number(coordinatePair[1]), Number(coordinatePair[2])] : null;
 };
 
@@ -306,6 +310,7 @@ const parsePdokSuggestions = (results: IPdokResult[]): ISearchSuggestion[] =>
 const loadPdokSuggestions = async (input: string) => {
   const controller = new AbortController();
   activePdokRequest = controller;
+  isLoading.value = true;
   try {
     const response = await fetch(buildPdokSuggestionUrl(input), { signal: controller.signal });
     if (!response.ok) {
@@ -326,6 +331,7 @@ const loadPdokSuggestions = async (input: string) => {
   } finally {
     if (activePdokRequest === controller) {
       activePdokRequest = undefined;
+      isLoading.value = false;
     }
   }
 };
@@ -345,6 +351,7 @@ const completeSearch = async ({ query: input, originalEvent }: AutoCompleteCompl
   const coordinates = parseRdCoordinates(input);
   if (coordinates) {
     showCoordinateSuggestion(coordinates);
+    isLoading.value = false;
     return;
   }
 
