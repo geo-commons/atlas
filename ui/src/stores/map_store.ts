@@ -299,7 +299,8 @@ export function useMapStore(mapName: string) {
           this.selectedBaseLayer = layer;
         }
       },
-      toggleLayer(selectedLayerProps: IToggleLayerProps) {
+      /** Keep the filters that produced a list result when revealing its layer. */
+      toggleLayer(selectedLayerProps: IToggleLayerProps, { preserveFilters = false } = {}) {
         const selectedLayer = this.layers.find((layer) => layer.id === selectedLayerProps.selectedLayerId);
 
         // Time-enabled layers are mutually exclusive because the time slider can target only one layer at a time.
@@ -339,7 +340,7 @@ export function useMapStore(mapName: string) {
           this.resetTimeSlider(selectedLayerProps.selectedLayerId);
           this.timeSlider = true;
           this.showTimeSliderPanel = true;
-          this.resetFiltersForLayer(selectedLayerProps.selectedLayerId);
+          if (!preserveFilters) this.resetFiltersForLayer(selectedLayerProps.selectedLayerId);
           return;
         }
 
@@ -347,7 +348,7 @@ export function useMapStore(mapName: string) {
           layer.is_visible = selectedLayerProps.is_visible;
         });
 
-        this.resetFiltersForLayer(selectedLayerProps.selectedLayerId);
+        if (!preserveFilters) this.resetFiltersForLayer(selectedLayerProps.selectedLayerId);
       },
       setLayerOpacity(selectedLayerProps: ISetLayerOpacityProps) {
         this.updateLayer(selectedLayerProps.selectedLayerId, (layer) => {

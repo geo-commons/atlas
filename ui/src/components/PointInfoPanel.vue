@@ -53,6 +53,7 @@
           </div>
         </div>
         <button
+          ref="closeButton"
           v-tippy="{ placement: 'right' }"
           class="iconbutton __normal __outline"
           type="button"
@@ -190,6 +191,10 @@ export default {
     this.mapStore = useMapStore(this.mapId);
   },
   methods: {
+    /** Receive keyboard focus when a list selection replaces the list with this panel. */
+    focusCloseButton() {
+      this.$refs.closeButton?.focus();
+    },
     closeInfoPanel() {
       this.searchQuery = "";
       this.resetDetails();
