@@ -1,7 +1,7 @@
 <template>
   <button
     v-tippy="{ placement: 'bottom' }"
-    class="iconbutton tw-relative tw-w-[var(--width-button-large)] tw-border-r tw-border-solid tw-border-r-[var(--color-grey-50)]"
+    class="iconbutton tw-relative tw-w-[var(--width-button-large)] tw-border-0 tw-border-r tw-border-solid tw-border-r-[var(--color-grey-50)]"
     :class="{ isActive: showDataPanel }"
     type="button"
     :content="showDataPanel ? 'Verberg data' : 'Toon data'"
