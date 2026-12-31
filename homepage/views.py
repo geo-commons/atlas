@@ -37,22 +37,30 @@ LAYER_PREFETCH_FIELDS = (
 @xframe_options_exempt
 @ensure_csrf_cookie
 def v3(request, slug=None):
-    authorized_layers = _layers_with_prefetch(request)
     user = _get_user(request)
     authorized_maps = _maps_with_prefetch(request)
-    
+
     if slug:
         visible_map = get_object_or_404(
             authorized_maps, slug=slug)
     else:
         visible_map = get_object_or_404(authorized_maps, is_main=True)
-    
+
+    available_layers = _layers_with_prefetch(request)
+    available_layer_ids = set(available_layers.values_list('pk', flat=True))
+    map_data = visible_map.to_dict()
+    # Keep map-layer references in sync with the layers sent to the frontend.
+    map_data['layers'] = [
+        map_layer for map_layer in map_data['layers']
+        if map_layer['layer'] in available_layer_ids
+    ]
+
     context = {
         'data': {
             'config': _get_config(request, visible_map),
             'user': user,
-            'map': visible_map.to_dict(),
-            'layers': [layer.to_dict(request.user, request) for layer in authorized_layers],
+            'map': map_data,
+            'layers': [layer.to_dict(request.user, request) for layer in available_layers],
         }
     }
 
