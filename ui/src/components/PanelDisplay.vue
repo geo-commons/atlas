@@ -44,10 +44,12 @@ import CloseIcon from "../assets/icons/close-icon.svg";
 import ChevronUpIcon from "../assets/icons/chevron-up-icon.svg";
 import ChevronDownIcon from "../assets/icons/chevron-down-icon.svg";
 
-defineProps<{ title: string; loading: boolean; badge?: number }>();
+defineProps<{ title: string; loading?: boolean; badge?: number }>();
 const emit = defineEmits<{ "hide-panel": [] }>();
 const expand = ref(false);
 const closeButton = useTemplateRef("closeButton");
+
+/** Give the panel a stable focus target when its content changes. */
 const focusCloseButton = () => closeButton.value?.$el.focus();
 onMounted(focusCloseButton);
 defineExpose({ focusCloseButton });

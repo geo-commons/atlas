@@ -3,11 +3,9 @@
     ref="panelDisplay"
     class="min-[1025px]:tw-w-[var(--width-detail)]"
     :title="layer?.title || 'Lijstweergave'"
-    :loading="loading"
     @hide-panel="emit('hide-panel')"
   >
     <p v-if="!layer" class="tw-mx-5 tw-my-[30px]">De lijstweergave is nog niet geconfigureerd.</p>
-    <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
     <div v-else class="tw-flex tw-h-full tw-flex-col tw-text-[var(--prime-text-color)]">
       <div class="tw-relative tw-m-[var(--prime-list-header-padding)] tw-shrink-0">
         <IconField>
@@ -40,9 +38,13 @@
           <i class="pi pi-times-circle" aria-hidden="true"></i>
         </button>
       </div>
-      <span class="tw-sr-only" role="status" aria-live="polite">{{ searchStatusMessage }}</span>
+      <p role="status" class="tw-my-1 tw-px-4 tw-text-[length:var(--font-size-small)]">
+        {{ loading || error ? "" : searchStatusMessage }}
+      </p>
+      <Spinner v-if="loading" class="!tw-min-h-0 tw-flex-1" size="medium" />
+      <p v-else-if="error" role="alert" class="tw-mx-5 tw-my-[30px]">{{ error }}</p>
       <ul
-        v-if="visibleOptions.length"
+        v-else-if="visibleOptions.length"
         ref="results"
         :aria-label="layer.title"
         aria-description="Gebruik de pijltjestoetsen om door de resultaten te gaan en Tab om naar een link te gaan."
@@ -88,8 +90,7 @@
           />
         </li>
       </ul>
-      <p v-else class="tw-m-0 tw-px-4 tw-py-3" role="status">Geen resultaten gevonden.</p>
-      <div v-if="showClearFiltersAction" class="tw-px-4 tw-pb-4">
+      <div v-if="!loading && !error && showClearFiltersAction" class="tw-px-4 tw-pb-4">
         <Button
           type="button"
           label="Verwijder filters"
@@ -117,6 +118,9 @@ import { markdownToPlainText } from "@/utils/markdown-plain-text";
 import { renderHtmlTemplate } from "@/utils/template-renderer";
 import MarkdownTemplate from "./MarkdownTemplate.vue";
 import PanelDisplay from "./PanelDisplay.vue";
+import Spinner from "./Spinner.vue";
+
+const FEATURE_LIMIT = 5000;
 
 interface IListFeature {
   id: string | number;
@@ -140,12 +144,14 @@ const panelDisplay = useTemplateRef("panelDisplay");
 const results = useTemplateRef("results");
 const searchField = useTemplateRef("searchField");
 const features = shallowRef<IListFeature[]>([]);
+const numberMatched = ref<number | null>(null);
 const selectedId = ref<string | number | null>(null);
 const activeIndex = ref(0);
 const loading = ref(false);
 const error = ref("");
 const filterQuery = ref("");
 
+/** Render the visible Markdown text for both the search index and the map button label. */
 const getLabel = (feature: IListFeature) => {
   try {
     return (
@@ -168,37 +174,51 @@ const visibleOptions = computed(() => {
 const hasActiveLayerFilters = computed(() =>
   props.layer ? store.getActiveFilterCountForLayer(props.layer.id) > 0 : false,
 );
-const searchStatusMessage = computed(() =>
-  filterQuery.value ? `Aantal resultaten: ${visibleOptions.value.length}` : "",
-);
+const searchStatusMessage = computed(() => {
+  const count = visibleOptions.value.length;
+  const loaded = features.value.length;
+  const results = count === 1 ? "1 resultaat" : `${count} resultaten`;
+  if (numberMatched.value !== null && numberMatched.value > loaded) {
+    const range = `de eerste ${loaded} van ${numberMatched.value} resultaten`;
+    return filterQuery.value.trim() ? `${results} binnen ${range}.` : `Je ziet en doorzoekt ${range}.`;
+  }
+  if (numberMatched.value === null && loaded === FEATURE_LIMIT) {
+    return `${results}. Je doorzoekt maximaal ${FEATURE_LIMIT} resultaten.`;
+  }
+  return count ? results : "Geen resultaten gevonden.";
+});
 const showClearFiltersAction = computed(() => options.value.length === 0 && hasActiveLayerFilters.value);
 
 watch(visibleOptions, () => {
   activeIndex.value = 0;
 });
 
-// Markdown renders its own links. Only the active result's links belong in the tab order.
+/** Keep only the active result's Markdown links in the tab order. */
 const vLinkTabindex = (row: HTMLLIElement, { value }: DirectiveBinding<boolean>) => {
   row.querySelectorAll("a[href]").forEach((link) => {
     link.setAttribute("tabindex", value ? "0" : "-1");
   });
 };
 
+/** Focus a result by index, leaving focus in place at either end of the list. */
 const focusResult = (index: number) => {
   results.value?.children[index]?.querySelector("button")?.focus();
 };
 
+/** Select a result and ask the map to display the corresponding feature. */
 const showFeatureOnMap = (feature: IListFeature) => {
   if (!props.layer) return;
   selectedId.value = feature.id;
   emit("show-feature-on-map", feature, props.layer);
 };
 
+/** Clear the local search and return focus to the input. */
 const clearSearch = () => {
   filterQuery.value = "";
   searchField.value?.$el.focus();
 };
 
+/** Move focus before resetting filters removes the reset button. */
 const clearFilters = () => {
   if (!props.layer) return;
   panelDisplay.value?.focusCloseButton();
@@ -220,9 +240,11 @@ const layerFilter = computed(() => {
   return getLayerFilter(store.layerFilters, layer.id, undefined, additionalFilters);
 });
 
+/** Load results for the current layer and filters, cancelling superseded requests. */
 const fetchFeatures = async () => {
   const layer = props.layer;
   features.value = [];
+  numberMatched.value = null;
   selectedId.value = null;
   error.value = "";
   if (!layer) {
@@ -242,7 +264,7 @@ const fetchFeatures = async () => {
       ["request", "GetFeature"],
       ["typeNames", layer.name],
       ["outputFormat", "application/json"],
-      ["count", "5000"],
+      ["count", String(FEATURE_LIMIT)],
     ]);
 
     if (layerFilter.value) {
@@ -258,7 +280,13 @@ const fetchFeatures = async () => {
     const response = await fetch(url, { ...getFetchParameters(layer, props.user), signal: controller.signal });
     if (!response.ok) throw new Error(response.statusText);
     const data = await response.json();
-    if (!controller.signal.aborted) features.value = data.features ?? [];
+    if (controller.signal.aborted) return;
+
+    features.value = data.features ?? [];
+    numberMatched.value =
+      [data.numberMatched, data.totalFeatures]
+        .map(Number)
+        .find((total) => Number.isInteger(total) && total >= features.value.length) ?? null;
   } catch (reason) {
     if (controller.signal.aborted) return;
     console.error(reason);
