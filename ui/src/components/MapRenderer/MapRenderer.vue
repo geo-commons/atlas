@@ -197,6 +197,17 @@
 
       <div v-show="!showDataPanel || !showDataPanelFullScreen" class="ui-container">
         <div class="top-left-panels" :class="{ 'extra-padding': showDataPanel || showInfoPanel }">
+          <SearchPanel
+            v-if="features.searchbar"
+            class="search-panel"
+            :position="position"
+            :has-visible-data-layers="dataLayers.length > 0 || showDataPanel"
+            :features="features"
+            :map-id="mapId"
+            :show-data-panel="showDataPanel"
+            @set-position="navigateToPosition"
+            @toggle-data-panel="toggleDataPanel"
+          />
           <div class="toggle-buttons" :class="{ 'position-top': !features.searchbar }">
             <div
               v-if="
@@ -246,16 +257,6 @@
               <i class="pi pi-refresh"></i>
             </PrimaryButton>
           </div>
-          <SearchPanel
-            v-if="features.searchbar"
-            :position="position"
-            :has-visible-data-layers="dataLayers.length > 0 || showDataPanel"
-            :features="features"
-            :map-id="mapId"
-            :show-data-panel="showDataPanel"
-            @set-position="navigateToPosition"
-            @toggle-data-panel="toggleDataPanel"
-          />
         </div>
 
         <div class="top-right-panels">
@@ -1672,6 +1673,10 @@ export default {
   width: var(--width-button-normal);
   height: var(--width-button-normal);
   font-weight: 600;
+}
+
+.search-panel {
+  z-index: 2;
 }
 
 .toggle-buttons {

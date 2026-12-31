@@ -1,6 +1,15 @@
 <template>
   <div class="app" data-testid="app">
-    <header-menu v-if="!isEmbed && config.features.portal" />
+    <template v-if="!isEmbed && config.features.portal">
+      <a
+        v-if="readyToRenderMap"
+        href="#interactive-map"
+        class="tw-fixed tw-left-2 -tw-top-20 tw-z-50 tw-bg-white tw-px-4 tw-py-2 focus:tw-top-2"
+      >
+        Ga direct naar de kaart
+      </a>
+      <header-menu />
+    </template>
     <map-renderer
       v-if="readyToRenderMap"
       ref="map"
