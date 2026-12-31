@@ -28,6 +28,7 @@
 
     <markdown
       v-if="!error && template.headers.length === 0"
+      class="template-content"
       :inline="false"
       :source="renderString(template.template, fetchedData)"
     />
@@ -135,6 +136,11 @@ export default {
 </script>
 
 <style scoped>
+.template-content :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
 .template-table {
   font-size: var(--font-size-small);
   overflow-wrap: break-word;

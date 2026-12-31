@@ -15,7 +15,7 @@
       <h3 class="tw-m-0 tw-text-base">{{ feature.label || feature.title }}</h3>
     </div>
 
-    <table-list>
+    <table-list fixed-layout>
       <table>
         <tbody>
           <tr v-for="field in feature.detailViewFields" :key="field">

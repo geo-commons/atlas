@@ -1,13 +1,11 @@
 <template>
-  <div class="table-wrapper">
+  <div class="table-wrapper" :class="{ 'fixed-layout': fixedLayout }">
     <slot></slot>
   </div>
 </template>
 
-<script>
-export default {
-  name: "TableList",
-};
+<script setup lang="ts">
+defineProps<{ fixedLayout?: boolean }>();
 </script>
 
 <style scoped>
@@ -20,6 +18,16 @@ export default {
 :slotted(.table-wrapper table) {
   width: 100%;
   border-collapse: collapse;
+}
+
+.fixed-layout :slotted(table) {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.fixed-layout :deep(img) {
+  max-width: 100%;
+  height: auto;
 }
 
 :slotted(.table-wrapper thead tr) {

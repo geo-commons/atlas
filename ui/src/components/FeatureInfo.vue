@@ -6,7 +6,7 @@
         <p v-if="tilesetProperties && filterProperties(feature.properties).length === 0" class="tw-px-5">
           Voor dit object zijn geen eigenschappen beschikbaar.
         </p>
-        <table-list>
+        <table-list fixed-layout>
           <table>
             <tbody>
               <tr v-for="property in filterProperties(feature.properties)" :key="property">
