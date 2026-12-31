@@ -10,7 +10,7 @@
 
       <slot></slot>
 
-      <div class="buttons">
+      <div v-if="!hideSearchButton" class="buttons">
         <button
           v-tippy="{ placement: 'bottom', theme: 'primary' }"
           class="iconbutton search-button"
@@ -47,6 +47,7 @@ export default {
     hasVisibleLayers: Boolean,
     features: Object,
     disableDataPanelButton: Boolean,
+    hideSearchButton: Boolean,
     showDataPanel: Boolean,
     mapId: String,
   },

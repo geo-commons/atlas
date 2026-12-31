@@ -1,7 +1,7 @@
 <template>
   <button
     v-tippy="{ placement: 'bottom' }"
-    class="iconbutton toggle-button"
+    class="iconbutton tw-relative tw-w-[var(--width-button-large)] tw-border-0 tw-border-r tw-border-solid tw-border-r-[var(--color-grey-50)]"
     :class="{ isActive: showDataPanel }"
     type="button"
     :content="showDataPanel ? 'Verberg data' : 'Toon data'"
@@ -12,7 +12,12 @@
     <FormIcon />
   </button>
   <transition name="fade">
-    <div v-if="activeFilters > 0" class="counter visible-layer-counter">{{ activeFilters }}</div>
+    <div
+      v-if="activeFilters > 0"
+      class="counter tw-pointer-events-none tw-absolute tw-left-[30px] tw-top-[2px] tw-z-[1] !tw-h-[18px]"
+    >
+      {{ activeFilters }}
+    </div>
   </transition>
 </template>
 
@@ -50,27 +55,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-.toggle-button {
-  width: var(--width-button-large);
-  border-right: 1px solid var(--color-grey-50);
-  position: relative;
-}
-
-.iconbutton:not([disabled]):hover:before {
-  background: var(--color-grey-40);
-}
-
-.iconbutton:not([disabled]):active:before {
-  background: var(--color-grey-50);
-}
-
-.visible-layer-counter {
-  position: absolute;
-  left: 30px;
-  top: 2px;
-  height: 18px !important;
-  width: 18px !important;
-}
-</style>
