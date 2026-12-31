@@ -21,7 +21,7 @@ import {
 } from "ol/format/filter";
 import type Filter from "ol/format/filter/Filter";
 import { ELayerFilterSource, EPanelFilterOperator } from "@/types/mapStore";
-import type { ILayerFilters, IPanelFilterValue } from "@/types/mapStore";
+import type { GeoStylerLegendFilter, ILayerFilters, IPanelFilterValue, LegendFilter } from "@/types/mapStore";
 
 type IComparisonFilterFactory = (propertyName: string, value: string | number) => Filter;
 
@@ -38,6 +38,10 @@ interface ILikePredicate {
   right: string;
   hasNot: boolean | null;
 }
+
+type LegendFilterDialect = { source: "geostyler" } | { source: "cql"; matchCase: boolean };
+
+const geoStylerDialect: LegendFilterDialect = { source: "geostyler" };
 
 const cqlParser = new CqlParser();
 
@@ -67,12 +71,12 @@ const comparisonFilterFactories: Partial<Record<EPanelFilterOperator, ICompariso
   [EPanelFilterOperator.LessThanOrEqual]: lessThanOrEqualTo as unknown as IComparisonFilterFactory,
 };
 
-const geoStylerComparisonFilterFactories: Partial<Record<string, IComparisonFilterFactory>> = {
-  "<": lessThan as unknown as IComparisonFilterFactory,
-  "<=": lessThanOrEqualTo as unknown as IComparisonFilterFactory,
-  ">": greaterThan as unknown as IComparisonFilterFactory,
-  ">=": greaterThanOrEqualTo as unknown as IComparisonFilterFactory,
-};
+const geoStylerComparisonFilterFactories = new Map<string, IComparisonFilterFactory>([
+  ["<", lessThan as unknown as IComparisonFilterFactory],
+  ["<=", lessThanOrEqualTo as unknown as IComparisonFilterFactory],
+  [">", greaterThan as unknown as IComparisonFilterFactory],
+  [">=", greaterThanOrEqualTo as unknown as IComparisonFilterFactory],
+]);
 
 /**
  * Creates an OpenLayers filter for a single panel filter value.
@@ -115,14 +119,13 @@ const getSearchFilter = (searchProperties: string[], searchValue: string): Filte
 };
 
 /**
- * Combines filters using a logical AND while avoiding invalid single-child AND expressions.
+ * Combines filters without creating invalid empty or single-child logical expressions.
  * @param filters - The filter expressions to combine.
+ * @param operator - The logical operator to apply, AND by default.
  * @returns The combined filter, a single input filter, or null for no filters.
  */
-const combineFilters = (filters: Filter[]): Filter | null => {
-  if (filters.length === 0) return null;
-  return filters.length === 1 ? filters[0] : and(...filters);
-};
+const combineFilters = (filters: Filter[], operator: typeof and | typeof or = and): Filter | null =>
+  filters.length > 1 ? operator(...filters) : (filters[0] ?? null);
 
 /**
  * Checks whether a GeoStyler parser value represents a CQL IN predicate.
@@ -141,75 +144,106 @@ const isLikePredicate = (value: unknown): value is ILikePredicate =>
   typeof value === "object" && value !== null && (value as { type?: string }).type === "LikePredicate";
 
 /**
+ * Escapes characters reserved by the OpenLayers LIKE filter.
+ * @param value - Literal text to match.
+ * @returns Text that the filter will match literally.
+ */
+const escapeLikeLiteral = (value: string): string => value.replace(/[!*.]/g, "!$&");
+
+/**
  * Converts a CQL LIKE pattern to the wildcard syntax expected by OpenLayers.
  * @param value - The CQL LIKE pattern.
  * @returns The escaped OpenLayers wildcard pattern.
  */
-const getCqlLikePattern = (value: string): string =>
-  value.replace(/!/g, "!!").replace(/\*/g, "!*").replace(/\./g, "!.").replace(/%/g, "*").replace(/_/g, ".");
+const getCqlLikePattern = (value: string): string => escapeLikeLiteral(value).replace(/%/g, "*").replace(/_/g, ".");
 
 /**
- * Converts a GeoStyler CQL parser AST node to an OpenLayers filter.
- * @param filter - The parsed GeoStyler filter node.
- * @param matchCase - Whether LIKE comparisons are case-sensitive.
+ * Converts a GeoStyler style filter or parsed CQL node to an OpenLayers filter.
+ * @param filter - The GeoStyler filter node.
+ * @param dialect - The filter source and, for CQL, its LIKE case sensitivity.
  * @returns An OpenLayers filter, or null for unsupported AST nodes.
  */
-const getGeoStylerFilter = (filter: unknown, matchCase = true): Filter | null => {
-  if (isInExpressionListPredicate(filter)) {
-    const comparisons = filter.right.map((value) => equalTo(filter.left, value));
-    const inFilter = comparisons.length === 1 ? comparisons[0] : or(...comparisons);
-    return filter.hasNot ? not(inFilter) : inFilter;
+const convertLegendFilterNode = (filter: unknown, dialect: LegendFilterDialect): Filter | null => {
+  if (!Array.isArray(filter)) {
+    if (dialect.source === "geostyler") return null;
+
+    if (isInExpressionListPredicate(filter)) {
+      const comparisons = filter.right.map((value) => equalTo(filter.left, value));
+      const inFilter = combineFilters(comparisons, or);
+      return filter.hasNot && inFilter ? not(inFilter) : inFilter;
+    }
+
+    if (isLikePredicate(filter)) {
+      const likeFilter = like(filter.left, getCqlLikePattern(filter.right), "*", ".", "!", dialect.matchCase);
+      return filter.hasNot ? not(likeFilter) : likeFilter;
+    }
+    return null;
   }
 
-  if (isLikePredicate(filter)) {
-    const likeFilter = like(filter.left, getCqlLikePattern(filter.right), "*", ".", "!", matchCase);
-    return filter.hasNot ? not(likeFilter) : likeFilter;
-  }
+  const [operator, ...operands] = filter;
+  if (typeof operator !== "string") return null;
 
-  if (!Array.isArray(filter) || typeof filter[0] !== "string") return null;
-
-  const [operator, propertyName, value] = filter;
   if (operator === "&&" || operator === "||") {
-    const filters = filter
-      .slice(1)
-      .map((child) => getGeoStylerFilter(child, matchCase))
-      .filter((child): child is Filter => !!child);
-    if (filters.length === 0) return null;
-    return operator === "&&" ? combineFilters(filters) : filters.length === 1 ? filters[0] : or(...filters);
+    const children: Filter[] = [];
+    for (const operand of operands) {
+      const child = convertLegendFilterNode(operand, dialect);
+      // A clickable style rule must never apply only part of its filter.
+      if (!child && dialect.source === "geostyler") return null;
+      if (child) children.push(child);
+    }
+    return combineFilters(children, operator === "&&" ? and : or);
   }
 
   if (operator === "!") {
-    const child = getGeoStylerFilter(propertyName, matchCase);
+    if (dialect.source === "geostyler" && operands.length !== 1) return null;
+    const child = convertLegendFilterNode(operands[0], dialect);
     return child ? not(child) : null;
   }
 
+  const [propertyName, value] = operands;
   if (typeof propertyName !== "string") return null;
+  if (dialect.source === "geostyler") {
+    if (operands.length !== 2 || !propertyName.trim()) return null;
+    if (value !== null && typeof value !== "string" && typeof value !== "number") return null;
+  }
   if (operator === "==") {
     return value === null ? isNull(propertyName) : equalTo(propertyName, value as string | number);
   }
-  if (operator === "!=" || operator === "<>") {
+  if (operator === "!=" || (dialect.source === "cql" && operator === "<>")) {
     return value === null ? not(isNull(propertyName)) : notEqualTo(propertyName, value as string | number);
   }
   if (operator === "*=" && typeof value === "string") {
-    return like(propertyName, getCqlLikePattern(value), "*", ".", "!", matchCase);
+    return dialect.source === "geostyler"
+      ? like(propertyName, `*${escapeLikeLiteral(value)}*`, "*", ".", "!", true)
+      : like(propertyName, getCqlLikePattern(value), "*", ".", "!", dialect.matchCase);
   }
 
-  const filterFactory = geoStylerComparisonFilterFactories[operator];
+  const filterFactory = geoStylerComparisonFilterFactories.get(operator);
   return filterFactory && (typeof value === "string" || typeof value === "number")
     ? filterFactory(propertyName, value)
     : null;
 };
 
 /**
- * Parses a GeoServer legend CQL expression and converts it to an OpenLayers filter.
- * @param cqlFilter - The CQL expression returned in a legend rule.
+ * Checks whether a GeoStyler rule can be used as a legend filter.
+ * @param filter - The rule's filter from the configured GeoStyler JSON.
+ * @returns Whether the entire filter can be translated to a WFS request.
+ */
+export const isGeoStylerLegendFilter = (filter: unknown): filter is GeoStylerLegendFilter =>
+  convertLegendFilterNode(filter, geoStylerDialect) !== null;
+
+/**
+ * Converts the selected legend entry to an OpenLayers filter.
+ * @param filter - A GeoServer CQL expression or a filter from a GeoStyler rule.
  * @returns An OpenLayers filter, or null when the expression is unsupported.
  */
-const getLegendFilter = (cqlFilter: string): Filter | null => {
-  const normalizedCql = cqlFilter.trim().replace(/^\[([\s\S]*)\]$/, "$1");
+const getLegendFilter = (filter: LegendFilter): Filter | null => {
+  if (typeof filter !== "string") return convertLegendFilterNode(filter, geoStylerDialect);
+
+  const normalizedCql = filter.trim().replace(/^\[([\s\S]*)\]$/, "$1");
   const isCaseInsensitive = /\bILIKE\b/i.test(normalizedCql);
   const parsedFilter = cqlParser.read(normalizedCql.replace(/\bILIKE\b/gi, "LIKE"));
-  return getGeoStylerFilter(parsedFilter, !isCaseInsensitive);
+  return convertLegendFilterNode(parsedFilter, { source: "cql", matchCase: !isCaseInsensitive });
 };
 
 /**
@@ -233,12 +267,9 @@ export const getLayerFilterExpression = (
   if (!layerFilter) return combineFilters(filters);
 
   if (layerFilter.source === ELayerFilterSource.Legend) {
-    const legendFilters = (layerFilter.legendFilters ?? [])
-      .map(getLegendFilter)
-      .filter((filter): filter is Filter => filter !== null);
-    if (legendFilters.length > 0) {
-      filters.push(legendFilters.length === 1 ? legendFilters[0] : or(...legendFilters));
-    }
+    const legendFilters = (layerFilter.legendFilters ?? []).map(getLegendFilter).filter((filter) => filter !== null);
+    const legendFilter = combineFilters(legendFilters, or);
+    if (legendFilter) filters.push(legendFilter);
     return combineFilters(filters);
   }
 

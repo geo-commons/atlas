@@ -19,7 +19,7 @@ import { getFetchParameters } from "@/utils/auth";
 import { getLayerTimeRange } from "@/utils/wms-time";
 import type { IUser } from "@/types/user";
 import { Geometry } from "ol/geom";
-import type { ILayerFilter, IPanelFilterValue } from "@/types/mapStore";
+import type { ILayerFilter, IPanelFilterValue, LegendFilter } from "@/types/mapStore";
 
 const visibleSourceTypes = [ELayerTypes.WMS_WFS, ELayerTypes.WFS];
 const createDefaultTimeSliderStartDate = () => new Date(1969, 0, 1);
@@ -105,7 +105,7 @@ export function useMapStore(mapName: string) {
           source: ELayerFilterSource.Panel,
         };
       },
-      updateLegendFiltersForLayer(layerId: string, legendFilters: string[]) {
+      updateLegendFiltersForLayer(layerId: string, legendFilters: LegendFilter[]) {
         this.layerFilters[layerId] = {
           ...(this.layerFilters[layerId] ?? createEmptyLayerFilter()),
           filters: {},

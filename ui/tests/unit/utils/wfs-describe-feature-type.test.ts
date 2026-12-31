@@ -1,9 +1,64 @@
 import { DOMParser } from "@xmldom/xmldom";
 import { beforeAll, describe, expect, it } from "vitest";
-import { parseWfsDescribeFeatureType } from "@/utils/wfs-describe-feature-type";
+import {
+  EWfsGeometryType,
+  parseWfsDescribeFeatureType,
+  parseWfsGeometryTypes,
+} from "@/utils/wfs-describe-feature-type";
 
 beforeAll(() => {
   Object.assign(globalThis, { DOMParser });
+});
+
+describe("parseWfsGeometryTypes", () => {
+  it.each([
+    ["PointPropertyType", EWfsGeometryType.Point],
+    ["MultiPointPropertyType", EWfsGeometryType.Point],
+    ["LineStringPropertyType", EWfsGeometryType.Line],
+    ["MultiCurvePropertyType", EWfsGeometryType.Line],
+    ["PolygonPropertyType", EWfsGeometryType.Polygon],
+    ["MultiSurfacePropertyType", EWfsGeometryType.Polygon],
+  ])("reads %s from the requested feature type", (type, geometryType) => {
+    const schema = `
+      <schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml32="http://www.opengis.net/gml/3.2" xmlns:test="urn:test">
+        <element name="feature" type="test:FeatureSchema" />
+        <complexType name="UnrelatedType"><sequence>
+          <element name="geom" type="gml32:PointPropertyType" />
+        </sequence></complexType>
+        <complexType name="FeatureSchema"><sequence>
+          <element name="description" type="string" />
+          <element name="geom" type="gml32:${type}" />
+        </sequence></complexType>
+      </schema>`;
+
+    expect(parseWfsGeometryTypes("test:feature", schema)).toEqual([geometryType]);
+  });
+
+  it("returns each declared geometry family only once", () => {
+    const schema = `
+      <schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml">
+        <complexType name="featureType"><sequence>
+          <element name="location" type="gml:PointPropertyType" />
+          <element name="entrances" type="gml:MultiPointPropertyType" />
+          <element name="footprint" type="gml:PolygonPropertyType" />
+        </sequence></complexType>
+      </schema>`;
+
+    expect(parseWfsGeometryTypes("test:feature", schema)).toEqual([EWfsGeometryType.Point, EWfsGeometryType.Polygon]);
+  });
+
+  it("returns no known types for a generic geometry or missing feature schema", () => {
+    const schema = `
+      <schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2">
+        <complexType name="featureType"><sequence>
+          <element name="location" type="gml:PointPropertyType" />
+          <element name="geom" type="gml:GeometryPropertyType" />
+        </sequence></complexType>
+      </schema>`;
+
+    expect(parseWfsGeometryTypes("test:feature", schema)).toEqual([]);
+    expect(parseWfsGeometryTypes("test:feature", "<ExceptionReport />")).toEqual([]);
+  });
 });
 
 describe("parseWfsDescribeFeatureType", () => {

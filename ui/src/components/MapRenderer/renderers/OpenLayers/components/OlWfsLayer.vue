@@ -10,35 +10,16 @@ import { bbox as bboxStrategy } from "ol/loadingstrategy";
 import GeoJSON from "ol/format/GeoJSON";
 import Cluster from "ol/source/Cluster";
 import VectorSource from "ol/source/Vector";
-import { Circle, Fill, Stroke, Style, Text } from "ol/style";
+import { Circle, Fill, Style, Text } from "ol/style";
 import { toFunction } from "ol/style/Style";
 import OpenLayersParser from "geostyler-openlayers-parser";
 import GeoJSONForClustering from "@/components/MapRenderer/utils/geojson-for-clustering";
 import { useMapStore } from "@/stores/map_store";
 import { getLayerFilter } from "@/utils/layer-filter-wfs";
+import { DEFAULT_WFS_STYLE, getWfsClientStyle } from "@/utils/wfs-style";
 import { SELECTION_STYLE } from "../selection-style";
 
 const olParser = new OpenLayersParser();
-
-const DEFAULT_STYLE = [
-  new Style({
-    stroke: new Stroke({
-      color: "blue",
-      width: 3,
-    }),
-    fill: new Fill({
-      color: "rgba(0, 0, 255, 0.1)",
-    }),
-  }),
-  new Style({
-    image: new Circle({
-      radius: 10,
-      fill: new Fill({
-        color: "blue",
-      }),
-    }),
-  }),
-];
 
 const props = defineProps({
   id: String,
@@ -95,18 +76,17 @@ const loadVisibleFeaturesIn3D = () => {
 };
 
 const getStyle = async (inputStyle) => {
-  if (!inputStyle || Object.keys(inputStyle).length === 0) {
-    return DEFAULT_STYLE;
-  }
+  const clientStyle = getWfsClientStyle(inputStyle);
+  if (!clientStyle) return DEFAULT_WFS_STYLE;
 
   try {
-    const olStyle = await olParser.writeStyle(toRaw(inputStyle));
+    const olStyle = await olParser.writeStyle(toRaw(clientStyle));
     return olStyle.output;
   } catch (e) {
     console.error("Unable to parse style", props.name, e);
   }
 
-  return DEFAULT_STYLE;
+  return DEFAULT_WFS_STYLE;
 };
 
 /**
@@ -119,7 +99,8 @@ const getClusterStyle = (individualStyle) => {
 
   return (feature, resolution) => {
     const clusteredFeatures = feature.get("layer_id") ? undefined : feature.get("features");
-    if (!clusteredFeatures || clusteredFeatures.length === 1) {
+    if (!clusteredFeatures?.length || clusteredFeatures.length === 1) {
+      // GeoStyler filters read WFS attributes that are absent from the cluster wrapper.
       return individualStyle(clusteredFeatures?.[0] ?? feature, resolution);
     }
 
@@ -235,9 +216,7 @@ onMounted(async () => {
     maxZoom: props.maxZoom ? props.maxZoom : undefined,
   });
 
-  const style = await getStyle(
-    props.clientStyle && props.clientStyle["default"] ? props.clientStyle["default"] : props.clientStyle,
-  );
+  const style = await getStyle(props.clientStyle);
   if (!tileLayer) {
     return;
   }
