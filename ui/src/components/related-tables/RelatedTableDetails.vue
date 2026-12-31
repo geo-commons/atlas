@@ -27,7 +27,7 @@
 
     <div v-if="!loading && !errorMessage && relatedTableData">
       <div class="tw-px-2">
-        <table-list>
+        <table-list fixed-layout>
           <table>
             <tbody>
               <tr v-for="(value, index) in tableItems" :key="index">

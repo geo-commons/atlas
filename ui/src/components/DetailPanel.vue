@@ -174,6 +174,11 @@ a {
   list-style-type: disc;
 }
 
+.description :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
 .featured-image {
   width: 100%;
   margin-top: calc(var(--padding-screen) * -1 + var(--width-button-large) * -1);
